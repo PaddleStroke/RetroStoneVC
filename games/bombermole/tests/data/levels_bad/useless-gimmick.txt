@@ -1,0 +1,57 @@
+# KNOWN BAD: a pressure plate far from every path (check_levels must say USELESS GIMMICK).
+# STUB: a generated level (tools/make_stub_levels.py). Replace it with a real design (DESIGN.md).
+# Planned: corn maze and beehives
+# Layout A: three depths with a loop (two holes down, a ladder back), an enemy on each depth, a grub
+# hidden in a block on each depth (only its glow shows it), the season's feature near the paths.
+name: Bad Gimmick
+season: summer
+arc: 2
+level: 2
+status: stub
+hint: A generated level: three depths, a grub hidden on each.
+
+surface:
+####################
+#M..d...rr...www..g#
+#...d.g.rr...w.w...#
+#dd.dd......ddd..v.#
+#..........r.dGd...#
+#.rr.ww.d..r.ddd...#
+#.rQ.ww.d......C...#
+#.rr....ddd.rr.....#
+#.....v.....rr.ww..#
+#.ddd......d....w..#
+#.dGd..ww..d..rr...#
+#.ddd..ww.....rg...#
+#.......E......d...#
+####################
+under1:
+####################
+#dddddddddddddddddd#
+#dd.g....ddd...dddd#
+#dd.dddd.rdd.d..d^d#
+#dd.d..d..d..F.dd.d#
+#dd...dd.dddd.dd..d#
+#dddd.dd.v..d..dddd#
+#dd.....tt..dd.Gddd#
+#dd.ddHdd.ddd.ddddd#
+#dd.d...d.....ddddd#
+#dd...d.dddd.dddddd#
+#dd.ddd......r.gddd#
+#dddddddddddddddddd#
+####################
+under2:
+####################
+#dddddddddddddddddd#
+#dddddddddddddddddd#
+#ddddd.....dddddddd#
+#dddd..rQr..ddddddd#
+#dddd..r.r..F.ddddd#
+#dddd.b..^.....dddd#
+#dddddd..ddd.g.dddd#
+#dddddddddddddddddd#
+#dddddddddddddddddd#
+#dddddddddddddddddd#
+#dddddddddddddddddd#
+#Pddddddddddddddddd#
+####################
