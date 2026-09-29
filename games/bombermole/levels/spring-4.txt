@@ -1,5 +1,6 @@
 # Bomber Mole - spring 4. Gimmicks: thin floors (a blast opens a hole; the rubble stuns what is below),
-# sealed chambers on both undergrounds, a pressure plate that opens a timed gate.
+# sealed chambers on both undergrounds, a timed gate with a pressure plate on EACH side (the first
+# version had the plate outside only: entering the exit enclosure early trapped the mole).
 name: Thin Floors
 season: spring
 arc: 1
@@ -23,7 +24,7 @@ surface:
 #...........P......#
 #.ddd..............#
 #.dgd......###T###.#
-#.ddd......#.....#.#
+#.ddd......#P....#.#
 #..........#..E..#.#
 #...h......#######.#
 ####################
