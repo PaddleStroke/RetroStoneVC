@@ -1,3 +1,4 @@
 Liten
 Middels
 Stor
+Kjempestor

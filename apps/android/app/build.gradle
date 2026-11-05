@@ -58,6 +58,7 @@ android {
             java.srcDirs = [appJava, sdlJava] + (iap ? [iapJava] : [])
             jniLibs.srcDirs = [new File(out, "jniLibs")]
             res.srcDirs += [new File(out, "res")]
+            assets.srcDirs += [new File(out, "assets")]  // the board games' pictures (build.sh), when there
         }
     }
     signingConfigs {

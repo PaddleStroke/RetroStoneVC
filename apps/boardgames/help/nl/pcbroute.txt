@@ -1,0 +1,14 @@
+Printplaat routeren
+# Het doel
+Routeer een printplaat, zoals een ingenieur dat in een CAD-programma doet. De dunne luchtlijnen (ratsnest) tonen welke pads bij elkaar horen: verbind de pads van elk net met koperen sporen.
+# Een zet
+Sleep vanaf een pad om een spoor te tekenen, recht of onder 45 graden; bereik een pad van hetzelfde net om het te verbinden. Koper van twee nets raakt elkaar nooit, en sporen kruisen elkaar nooit op dezelfde laag.
+- Tik op een spoor om het weg te halen; Ongedaan maken neemt de laatste zet terug.
+- Dikke sporen (voeding, massa) hebben ruimte nodig: geen ander koper direct ernaast, links, rechts, erboven of eronder.
+- Keepouts (montagegaten, sleuven, de behuizingen van onderdelen) krijgen geen koper, op één laag of op alle lagen.
+- Op een printplaat met twee lagen of meer kiezen de knoppen de laag waarop je tekent, en sporen op verschillende lagen mogen elkaar kruisen. Through-hole-pads gaan door alle lagen; SMD-pads (opbouwmontage) liggen maar aan één kant.
+- Om midden in een spoor van laag te wisselen, houd je je vinger stil: daar wordt een via geboord en het spoor gaat verder op de volgende laag. Blijf vasthouden om de lagen daarna te bereiken.
+# Het einde van het spel
+De printplaat is klaar als elk net verbonden is.
+# Levels en sterren
+Een printplaat kost zijn lengte (10 per rechte stap, 14 per diagonale) plus 40 per via. Voor de kosten van het vlaggetje of minder: 3 sterren; tot 15% meer: 2 sterren; anders 1. Met een hint hoogstens 2 sterren; met drie, 1.

@@ -1,0 +1,14 @@
+Jalur PCB
+# Tujuan
+Rutekan sebuah papan sirkuit cetak, seperti yang dilakukan insinyur di program CAD. Airwire tipis (ratsnest) menunjukkan pad mana yang saling terhubung: hubungkan pad setiap net dengan jalur tembaga.
+# Satu langkah
+Seret dari sebuah pad untuk menggambar jalur, lurus atau miring 45 derajat; capai pad dari net yang sama untuk menghubungkannya. Tembaga dua net tidak pernah bersentuhan, dan jalur tidak pernah bersilangan di lapisan yang sama.
+- Ketuk jalur untuk mencabutnya; Batalkan mengambil kembali langkah terakhir.
+- Jalur tebal (daya, ground) butuh ruang: tidak boleh ada tembaga lain tepat di sebelahnya, di kiri, kanan, atas, atau bawah.
+- Area keepout (lubang pemasangan, celah, badan komponen) tidak boleh berisi tembaga, di satu lapisan atau di semua lapisan.
+- Pada papan dua lapisan atau lebih, tombol memilih lapisan tempatmu menggambar, dan jalur di lapisan berbeda boleh bersilangan. Pad through-hole menembus semua lapisan; pad SMD (pemasangan permukaan) hanya ada di satu sisi.
+- Untuk berpindah lapisan di tengah jalur, tahan jarimu tanpa bergerak: sebuah via dibor di sana dan jalur berlanjut di lapisan berikutnya. Terus tahan untuk mencapai lapisan-lapisan sesudahnya.
+# Akhir permainan
+Papan selesai saat setiap net sudah terhubung.
+# Level dan bintang
+Biaya papan adalah panjangnya (10 per langkah lurus, 14 per langkah diagonal) ditambah 40 per via. Sama dengan biaya pada bendera atau kurang: 3 bintang; lebih paling banyak 15%: 2 bintang; selain itu 1. Dengan petunjuk, paling banyak 2 bintang; dengan tiga, 1.

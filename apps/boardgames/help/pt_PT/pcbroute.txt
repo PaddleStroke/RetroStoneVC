@@ -1,0 +1,14 @@
+Traçado de pistas
+# O objetivo
+Faz o traçado de uma placa de circuito impresso, como um engenheiro num programa de CAD. As finas linhas de ligação (ratsnest) mostram que pads vão juntos: liga os pads de cada rede com pistas de cobre.
+# Uma jogada
+Arrasta a partir de um pad para traçar uma pista, a direito ou a 45 graus; chega a um pad da mesma rede para o ligar. O cobre de duas redes nunca se toca, e as pistas nunca se cruzam na mesma camada.
+- Toca numa pista para a remover; Anular retira a última jogada.
+- As pistas grossas (alimentação, massa) precisam de espaço: nenhum outro cobre mesmo ao lado delas, à esquerda, à direita, em cima ou em baixo.
+- As zonas de exclusão (furos de fixação, ranhuras, corpos dos componentes) não aceitam cobre, numa camada ou em todas.
+- Numa placa de duas camadas ou mais, os botões escolhem a camada em que desenhas, e pistas em camadas diferentes podem cruzar-se. Os pads de furo passante atravessam todas as camadas; os pads de montagem em superfície (SMD) ficam só de um lado.
+- Para mudar de camada a meio de uma pista, mantém o dedo parado: é furada ali uma via e a pista continua na camada seguinte. Continua a premir para chegar às camadas depois dessa.
+# O fim do jogo
+A placa fica pronta quando todas as redes estão ligadas.
+# Níveis e estrelas
+Uma placa custa o seu comprimento (10 por passo a direito, 14 por passo na diagonal) mais 40 por via. Ao custo da bandeira ou menos: 3 estrelas; até 15% a mais: 2 estrelas; senão, 1. Com uma dica, no máximo 2 estrelas; com três, 1.

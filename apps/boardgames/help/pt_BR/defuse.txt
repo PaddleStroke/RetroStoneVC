@@ -1,8 +1,14 @@
 Desarmar a bomba
 # O objetivo
-Desarme a bomba antes que o cronômetro chegue a zero: acenda a lâmpada verde DISARM ou apague a lâmpada laranja POWER. Se a lâmpada vermelha DETONATE acender enquanto a bomba tem energia, mesmo por um instante, ela explode.
+Desarme a bomba antes que a contagem regressiva chegue a zero. As trilhas da placa chegam ao módulo da contagem, no alto: POWER, a luz redonda ao lado do visor, e A e B, as luzes quadradas juntas na outra ponta. Dê sinal a A e a B (um módulo com uma só luz quadrada precisa só de A) ou tire o sinal de POWER: a bomba morre, o visor e as luzes se apagam. A placa está presa sobre bananas de explosivo, e os pavios delas se juntam num terminal da placa, perto do módulo: a trilha que chega ali é DETONATE. Se ela receber sinal enquanto POWER tem um, mesmo por um instante, a bomba explode.
+# Lendo a placa
+Siga cada trilha do interruptor até onde ela vai de verdade: um interruptor muitas vezes chega a vários lugares.
+- Uma placa pode ter duas camadas: as trilhas da de baixo são mais pálidas e passam por baixo das outras sem tocá-las. Um pequeno anel duplo (uma via) leva uma trilha de uma camada à outra.
+- Uma gota onde trilhas se encontram é uma junção: elas estão ligadas.
+- Uma trilha que termina num pequeno anel é um beco sem saída.
+- Um cabo colorido liga dois pontos distantes da placa, em arco por cima dela.
 # Uma jogada
-Uma jogada vira um interruptor ou corta um cabo. Tudo é um só circuito alimentado pela bateria: uma jogada muitas vezes muda as três lâmpadas de uma vez, então a ordem importa.
+Uma jogada vira um interruptor (para cima: ligado) ou corta um cabo. Uma trilha com sinal (1) mostra uma linha clara no meio; uma sem sinal (0), não.
 - Um cabo cortado leva 0 depois do corte, para sempre.
 - NOT inverte sua entrada. AND dá 1 quando todas as entradas valem 1, OR quando alguma vale, XOR quando só uma vale. NAND e NOR invertem AND e OR.
 - Um flip-flop vira de estado cada vez que sua entrada passa de 0 para 1.

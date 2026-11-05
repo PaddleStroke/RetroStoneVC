@@ -1,8 +1,14 @@
 Desactivar la bomba
 # El objetivo
-Desactiva la bomba antes de que su temporizador llegue a cero: enciende la lámpara verde DISARM o apaga la lámpara naranja POWER. Si la lámpara roja DETONATE se enciende mientras la bomba tiene corriente, aunque sea un instante, explota.
+Desactiva la bomba antes de que su cuenta atrás llegue a cero. Las pistas de la placa llegan al módulo de cuenta atrás, arriba: POWER, la luz redonda junto a la pantalla, y A y B, las luces cuadradas juntas en el otro extremo. Da señal a A y a B (un módulo con una sola luz cuadrada solo necesita A), o quítale la señal a POWER: la bomba muere, su pantalla y sus luces se apagan. La placa está atada sobre cartuchos de explosivo, y sus mechas se juntan en un borne de la placa, junto al módulo: la pista que llega ahí es DETONATE. Si recibe señal mientras POWER tiene, aunque sea un instante, la bomba explota.
+# Leer la placa
+Sigue cada pista desde su interruptor hasta donde llega de verdad: un interruptor suele llegar a varios sitios.
+- Una placa puede tener dos capas: las pistas de la de abajo son más pálidas y pasan por debajo de las otras sin tocarlas. Un pequeño anillo doble (una vía) lleva una pista de una capa a la otra.
+- Una gota donde se juntan pistas es una unión: están conectadas.
+- Una pista que acaba en un pequeño anillo es un callejón sin salida.
+- Un cable de color une dos puntos lejanos de la placa, en arco por encima.
 # Una jugada
-Una jugada acciona un interruptor o corta un cable. Todo es un solo circuito alimentado por la pila: una jugada suele cambiar las tres lámparas a la vez, así que el orden importa.
+Un movimiento acciona un interruptor (arriba: encendido) o corta un cable. Una pista con señal (1) muestra una línea clara por el centro; una sin señal (0), no.
 - Un cable cortado lleva 0 más allá del corte, para siempre.
 - NOT invierte su entrada. AND da 1 cuando todas sus entradas valen 1, OR cuando una de ellas vale 1, XOR cuando solo una vale 1. NAND y NOR invierten AND y OR.
 - Un biestable cambia de estado cada vez que su entrada pasa de 0 a 1.

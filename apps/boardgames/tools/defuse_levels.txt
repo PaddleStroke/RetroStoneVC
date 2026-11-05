@@ -1,0 +1,1034 @@
+Defuse the Bomb's levels (tools/defuse_gen.c reads them; defuse.h: the text). A level starts at "%%".
+The first '#' line: the level's name; the second: its idea. A level is a whole board, or a spec: its logic written by
+hand, its board placed and routed from "@seed n" (df_draw, defuse_rules.c; the seed the tidiest of many: defuse_gen
+-best). One layer for the first fifteen levels, two after. The rules (df_parse, df_design): every trace runs from a
+pin to pins, every part reaches the module or DETONATE, and DETONATE comes from logic that shares a switch (or the
+timer) with POWER, A or B: the danger is in the interaction, never in a lone switch.
+
+%%
+# Follow the wire
+# Two switches reach A; one of them also runs to DETONATE, with a switch that is on.
+size 14 24
+layers 1
+P: k
+A: r
+D: g
+k: BAT
+a: SW 0
+b: SW 0
+c: SW 1
+r: OR a b
+g: AND a c
+@seed 14
+%%
+# The dot
+# A's switch also runs through a dot to DETONATE, with a switch that is on: that one off first.
+size 13 21
+layers 1
+P: k
+A: a
+D: g
+k: BAT
+a: SW 0
+b: SW 1
+g: AND a b
+@seed 22
+%%
+# Upside down
+# A takes the opposite of a switch that is on; so does DETONATE.
+size 13 22
+layers 1
+P: k
+A: n
+D: g
+k: BAT
+a: SW 1
+b: SW 1
+n: NOT a
+g: AND n b
+@seed 14
+%%
+# Pull the plug
+# POWER runs through a switch that is on: off, the bomb is dead. A's way is longer, and B's switch meets DETONATE.
+size 14 23
+layers 1
+P: e
+A: h
+D: g
+k: BAT
+p: SW 1
+a: SW 0
+b: SW 0
+c: SW 1
+e: AND k p
+h: AND a b
+g: AND b c
+@seed 29
+%%
+# Either way
+# B takes either of two switches; one of them meets a switch that is on at DETONATE.
+size 14 24
+layers 1
+P: k
+A: a
+B: r
+D: g
+k: BAT
+a: SW 0
+b: SW 0
+c: SW 0
+d: SW 1
+r: OR b c
+g: AND c d
+@seed 60
+%%
+# Switch it on to be safe
+# DETONATE takes A's switch and the opposite of a switch that is off: turn that one on first.
+size 14 22
+layers 1
+P: k
+A: h
+D: g
+k: BAT
+a: SW 0
+b: SW 0
+c: SW 0
+n: NOT c
+h: AND a b
+g: AND b n
+@seed 37
+%%
+# Two plugs
+# POWER has two ways from the battery; switching off the second while the first still runs lights DETONATE.
+size 16 27
+layers 1
+P: r
+A: h
+D: j
+k: BAT
+p: SW 1
+q: SW 1
+a: SW 0
+b: SW 0
+e: AND k p
+r: OR e q
+h: AND a b
+m: NOT q
+j: AND m p
+@seed 29
+%%
+# Two keys
+# DISARM needs A and B. B's switch also reaches DETONATE through an AND with a switch that is on.
+size 14 22
+layers 1
+P: k
+A: a
+B: b
+D: g
+k: BAT
+a: SW 0
+b: SW 0
+c: SW 1
+g: AND b c
+@seed 19
+%%
+# Two NOTs
+# A NOT feeding a NOT: the one in the middle also reaches DETONATE, with B's switch.
+size 15 26
+layers 1
+P: k
+A: m
+B: c
+D: g
+k: BAT
+a: SW 0
+c: SW 0
+n: NOT a
+m: NOT n
+g: AND n c
+@seed 24
+%%
+# One after another
+# A wants one switch on and B's switch off; B then needs its other one, which meets a switch that is on at DETONATE.
+size 16 26
+layers 1
+P: k
+A: h
+B: r
+D: g
+k: BAT
+a: SW 0
+b: SW 1
+c: SW 0
+d: SW 1
+n: NOT b
+h: AND a n
+r: OR b c
+g: AND c d
+@seed 32
+%%
+# First cut
+# The battery reaches POWER through a jumper cable: cut it and the bomb is dead.
+size 14 22
+layers 1
+P: ~k
+A: g
+D: h
+k: BAT
+a: SW 0
+b: SW 0
+c: SW 1
+g: AND a b
+h: AND b c
+@seed 49
+%%
+# Under the NOT
+# Each cable feeds a NOT: cut one and its NOT lights. One NOT is A; the other meets A's switch at DETONATE.
+size 14 23
+layers 1
+P: k
+A: n
+D: g
+k: BAT
+a: SW 1
+b: SW 1
+n: NOT ~a
+m: NOT ~b
+g: AND m a
+@seed 17
+%%
+# Cut the danger
+# A's switch also reaches DETONATE, through a cable: cut that one, then turn A's switch.
+size 13 21
+layers 1
+P: k
+A: a
+B: b
+D: g
+k: BAT
+a: SW 0
+b: SW 1
+g: AND ~a b
+@seed 2
+%%
+# The wrong cable
+# Two cables carry the same switch: one to A, one towards DETONATE. Cut the other one and A is lost for good.
+size 14 23
+layers 1
+P: k
+A: ~a
+D: g
+k: BAT
+a: SW 0
+c: SW 1
+g: AND ~a c
+@seed 24
+%%
+# Cut is forever
+# Cutting looks quick, but A needs what runs through the cable; a switch does it instead.
+size 14 23
+layers 1
+P: k
+A: g
+D: h
+k: BAT
+a: SW 0
+b: SW 1
+c: SW 1
+g: AND a ~b
+h: AND a c
+@seed 18
+%%
+# Two cords
+# POWER has a cable and a switch: both must go. Or light A and B, the long way.
+size 15 26
+layers 2
+P: r
+A: h
+B: b
+D: g
+k: BAT
+q: SW 1
+a: SW 0
+b: SW 0
+c: SW 1
+e: AND k q
+r: OR ~k e
+h: AND a b
+g: AND b c
+@seed 51
+%%
+# The relay
+# A cable carries A's OR into DETONATE: follow the pads to see which switch is behind it.
+size 15 26
+layers 2
+P: k
+A: r
+B: m
+D: g
+k: BAT
+a: SW 0
+b: SW 1
+c: SW 0
+r: OR ~a c
+m: NOT b
+g: AND ~r b
+@seed 24
+%%
+# B behind a cable
+# B lights when its cable is cut; DETONATE draws on A's switch and the battery, through another cable.
+size 14 25
+layers 2
+P: k
+A: a
+B: n
+D: g
+k: BAT
+a: SW 0
+b: SW 1
+n: NOT ~b
+g: AND a ~k
+@seed 14
+%%
+# Three cables
+# Cut the wrong cable and A is gone; cut the right one and the switch is safe.
+size 16 27
+layers 2
+P: k
+A: h
+B: m
+D: g
+k: BAT
+a: SW 0
+b: SW 1
+c: SW 1
+d: SW 0
+h: AND a ~b
+n: NOT c
+m: AND n d
+g: AND ~a c
+@seed 36
+%%
+# Crossed cords
+# B lights through an OR with a cable; the switch that keeps it lit also feeds DETONATE.
+size 15 26
+layers 2
+P: k
+A: h
+B: r
+D: g
+k: BAT
+a: SW 0
+b: SW 1
+c: SW 0
+d: SW 1
+h: AND a d
+r: OR c ~b
+g: AND ~a b
+@seed 57
+%%
+# Flip-flop
+# A flip-flop turns over when its input rises: switch it on once. While it is at 1 it arms DETONATE with another switch.
+size 13 22
+layers 2
+P: k
+A: n
+D: g
+k: BAT
+a: SW 0
+b: SW 0
+f: FF 1 a
+n: NOT f
+g: AND f b
+@seed 8
+%%
+# Off, then on
+# The flip-flop's switch is on: it must fall before it rises, and its fall reaches DETONATE through a NOT.
+size 14 23
+layers 2
+P: k
+A: f
+D: g
+k: BAT
+a: SW 1
+c: SW 1
+f: FF 0 a
+n: NOT a
+g: AND n c
+@seed 32
+%%
+# Count the edges
+# Turning the flip-flop's switch on also lights DETONATE through an AND, unless its partner goes first.
+size 13 22
+layers 2
+P: k
+A: f
+D: g
+k: BAT
+a: SW 0
+b: SW 1
+f: FF 0 a
+g: AND a b
+@seed 61
+%%
+# Back and forth
+# A needs the flip-flop at 1 and its switch at 0: up, then down. Up also meets a switch at DETONATE.
+size 14 24
+layers 2
+P: k
+A: g
+D: h
+k: BAT
+a: SW 0
+d: SW 1
+f: FF 0 a
+n: NOT a
+g: AND f n
+h: AND a d
+@seed 43
+%%
+# Two counters
+# Two flip-flops on one switch, one through a NOT: every move turns one of them.
+size 15 25
+layers 2
+P: k
+A: f
+B: e
+D: g
+k: BAT
+a: SW 0
+b: SW 1
+n: NOT a
+f: FF 0 a
+e: FF 1 n
+g: AND f b
+@seed 35
+%%
+# Two in a row
+# One flip-flop feeds another: three moves of one switch, and the first rise meets a switch at DETONATE.
+size 15 25
+layers 2
+P: k
+A: g
+D: h
+k: BAT
+a: SW 0
+b: SW 1
+f: FF 0 a
+e: FF 0 f
+n: NOT f
+g: AND e n
+h: AND f b
+@seed 9
+%%
+# The memory
+# The flip-flop keeps A lit after its switch goes off: B's other switch also feeds DETONATE with it.
+size 14 24
+layers 2
+P: k
+A: f
+B: r
+D: g
+k: BAT
+a: SW 0
+b: SW 0
+c: SW 1
+f: FF 0 a
+r: OR b c
+g: AND a c
+@seed 14
+%%
+# Flip-flop guard
+# DETONATE waits on a flip-flop that is at 1: one rise turns it off, and A's switch makes it.
+size 15 25
+layers 2
+P: k
+A: h
+B: b
+D: g
+k: BAT
+a: SW 0
+b: SW 0
+c: SW 0
+f: FF 1 c
+h: AND a c
+g: AND f b
+@seed 23
+%%
+# Flip-flop on a cable
+# The flip-flop's input comes through a cable: cutting it is a fall, never a rise.
+size 14 24
+layers 2
+P: k
+A: f
+B: b
+D: g
+k: BAT
+a: SW 1
+b: SW 0
+c: SW 1
+f: FF 0 ~a
+g: AND b c
+@seed 6
+%%
+# Edge and cable
+# The flip-flop sits behind an OR fed through a cable: cutting is a fall, a switch makes the rise.
+size 15 26
+layers 2
+P: k
+A: f
+B: n
+D: g
+k: BAT
+a: SW 1
+b: SW 1
+c: SW 1
+r: OR ~a b
+f: FF 0 r
+n: NOT c
+g: AND f c
+@seed 64
+%%
+# Charging
+# A capacitor fills from a switch that is on: in three seconds it fires into DETONATE. A wants that switch off.
+size 14 23
+layers 2
+P: k
+A: h
+D: c
+k: BAT
+a: SW 1
+b: SW 0
+n: NOT a
+h: AND b n
+c: CAP 3 a
+@seed 4
+%%
+# The pulse
+# A capacitor's pulse turns A's flip-flop over; A also wants a switch that meets the pulse at DETONATE.
+size 14 23
+layers 2
+P: k
+A: h
+D: g
+k: BAT
+a: SW 0
+b: SW 1
+c: CAP 2 a
+f: FF 0 c
+g: AND c b
+h: AND f b
+@seed 61
+%%
+# Pulled plug, live pulse
+# POWER runs through a switch and the capacitor fires into DETONATE: which comes first?
+size 15 25
+layers 2
+P: e
+A: h
+D: r
+k: BAT
+p: SW 1
+a: SW 1
+b: SW 0
+d: SW 0
+e: AND k p
+c: CAP 3 a
+r: OR c d
+h: AND b d
+@seed 51
+%%
+# Against the clock
+# The capacitor fills from A's own switch: two more switches for A before it fires.
+size 14 24
+layers 2
+P: k
+A: g
+D: c
+k: BAT
+a: SW 1
+b: SW 0
+e: SW 0
+h: AND b e
+g: AND a h
+c: CAP 2 a
+@seed 2
+%%
+# Pulse, not blast
+# The pulse that turns A's flip-flop also meets B's switch at DETONATE: B last.
+size 14 24
+layers 2
+P: k
+A: f
+B: b
+D: g
+k: BAT
+a: SW 0
+b: SW 0
+c: CAP 2 a
+f: FF 0 c
+g: AND c b
+@seed 48
+%%
+# Pulse on a cable
+# The capacitor feeds A's flip-flop directly and DETONATE through a cable.
+size 14 23
+layers 2
+P: k
+A: f
+D: ~c
+k: BAT
+a: SW 0
+c: CAP 3 a
+f: FF 0 c
+@seed 32
+%%
+# Two pulses
+# The flip-flop wants one pulse; the capacitor keeps firing while fed, and B's switch meets the pulse.
+size 15 25
+layers 2
+P: k
+A: g
+B: b
+D: h
+k: BAT
+a: SW 0
+b: SW 0
+c: CAP 2 a
+f: FF 0 c
+n: NOT a
+g: AND f n
+h: AND c b
+@seed 19
+%%
+# Empty it
+# A needs the switch that fills the capacitor: off and on again empties it and buys time.
+size 15 25
+layers 2
+P: k
+A: g
+B: m
+D: c
+k: BAT
+a: SW 1
+b: SW 0
+e: SW 0
+h: SW 0
+g: AND a b
+m: AND e h
+c: CAP 2 a
+@seed 24
+%%
+# Slow fuse
+# The capacitor fills from either of two switches, and A needs one of them: no stopping it, be quick.
+size 15 26
+layers 2
+P: k
+A: h
+B: n
+D: c
+k: BAT
+a: SW 1
+b: SW 0
+e: SW 0
+q: SW 1
+r: OR a b
+h: AND b e
+n: NOT q
+c: CAP 4 r
+@seed 8
+%%
+# Capacitor maze
+# Two capacitors, one flip-flop, a cable: time it.
+size 16 27
+layers 2
+P: k
+A: f
+B: b
+D: r
+k: BAT
+a: SW 0
+b: SW 0
+d: SW 1
+c: CAP 2 a
+e: CAP 4 d
+f: FF 0 c
+r: OR e ~c
+@seed 50
+%%
+# Wait for it
+# The board timer turns A on by itself, and DETONATE too unless its partner goes off.
+size 14 23
+layers 2
+T60
+P: k
+A: g
+D: h
+k: BAT
+z: TIMER 6
+a: SW 0
+b: SW 1
+g: AND z a
+h: AND z b
+@seed 50
+%%
+# One or the other
+# XOR: exactly one of its two switches. Both at once is nothing.
+size 14 23
+layers 2
+P: k
+A: x
+D: g
+k: BAT
+a: SW 1
+b: SW 1
+c: SW 0
+x: XOR a b
+g: AND b c
+@seed 18
+%%
+# The timer's edge
+# When the board timer runs out it rises once: a flip-flop counts it, and meets a switch at DETONATE.
+size 14 23
+layers 2
+P: k
+A: h
+D: g
+k: BAT
+z: TIMER 5
+a: SW 1
+b: SW 0
+f: FF 0 z
+g: AND f a
+h: AND f b
+@seed 52
+%%
+# Time runs out on POWER
+# The board timer takes POWER away by itself in eight seconds; the capacitor fires in four.
+size 15 26
+layers 2
+P: e
+A: h
+D: q
+k: BAT
+z: TIMER 8
+a: SW 1
+b: SW 0
+c: SW 0
+n: NOT z
+e: AND k n
+r: OR a b
+h: AND b c
+q: CAP 4 r
+@seed 16
+%%
+# Timer and capacitor
+# The timer lights A in four seconds; B's switch charges a capacitor that fires in two: B last.
+size 15 26
+layers 2
+P: k
+A: f
+B: b
+D: c
+k: BAT
+z: TIMER 4
+a: SW 1
+b: SW 0
+f: FF 0 z
+g: AND a b
+c: CAP 2 g
+@seed 51
+%%
+# XOR and NOT
+# An XOR of a switch and the opposite of another: both on is off.
+size 14 24
+layers 2
+P: k
+A: x
+B: c
+D: g
+k: BAT
+a: SW 1
+b: SW 1
+c: SW 0
+n: NOT b
+x: XOR a n
+g: AND a c
+@seed 61
+%%
+# XOR on a cable
+# Cutting one input of an XOR flips it.
+size 15 25
+layers 2
+P: k
+A: x
+B: b
+D: g
+k: BAT
+a: SW 1
+b: SW 0
+c: SW 1
+x: XOR ~a c
+g: AND b ~c
+@seed 26
+%%
+# XOR maze
+# An XOR through a cable, the board timer and a NOT: the timer arms DETONATE.
+size 16 27
+layers 2
+P: k
+A: x
+B: n
+D: g
+k: BAT
+z: TIMER 9
+a: SW 1
+b: SW 1
+c: SW 1
+x: XOR a ~b
+n: NOT c
+g: AND z ~c
+@seed 29
+%%
+# The deadline
+# The timer fires DETONATE through an AND with a switch A needs: no stopping it, beat it.
+size 15 26
+layers 2
+P: k
+A: m
+B: n
+D: g
+k: BAT
+z: TIMER 3
+a: SW 0
+b: SW 0
+c: SW 1
+d: SW 1
+h: AND a b
+m: AND h d
+n: NOT c
+g: AND z d
+@seed 36
+%%
+# Parity
+# A takes three switches through two XORs; B wants two of them; DETONATE waits on the third.
+size 15 26
+layers 2
+P: k
+A: y
+B: h
+D: g
+k: BAT
+a: SW 0
+b: SW 0
+c: SW 0
+d: SW 1
+x: XOR a b
+y: XOR x c
+h: AND b c
+g: AND a d
+@seed 1
+%%
+# NAND
+# POWER passes a NAND of two switches: both on is the plug, but one of them meets DETONATE: that one last.
+size 17 28
+layers 2
+P: e
+A: h
+D: g
+k: BAT
+p: SW 0
+q: SW 0
+a: SW 0
+b: SW 0
+c: SW 1
+m: NAND p q
+e: AND k m
+n: NOT c
+j: AND b n
+h: AND a j
+g: AND q c
+@seed 35
+%%
+# Two clocks
+# A capacitor fires in two seconds, the board timer arms DETONATE with B's switch in six: stop one, beat the other.
+size 16 27
+layers 2
+T75
+P: k
+A: h
+D: r
+k: BAT
+z: TIMER 6
+a: SW 0
+e: SW 0
+b: SW 0
+c: SW 1
+j: AND a e
+h: AND j b
+q: CAP 2 c
+y: AND z b
+r: OR q y
+@seed 19
+%%
+# Ripple
+# A chain of flip-flops fed by a capacitor's pulses; the pulse meets B's switch at DETONATE.
+size 16 28
+layers 2
+T90
+P: k
+A: g
+B: b
+D: h
+k: BAT
+a: SW 0
+b: SW 0
+c: CAP 2 a
+f: FF 0 c
+e: FF 0 f
+n: NOT f
+g: AND e n
+h: AND c b
+@seed 63
+%%
+# The trap door
+# A NAND lights A when either switch goes off, but each one off opens a way to DETONATE.
+size 17 28
+layers 2
+T75
+P: k
+A: m
+B: r
+D: g
+k: BAT
+a: SW 1
+b: SW 1
+c: SW 1
+d: SW 1
+m: NAND a b
+r: OR c d
+n: NOT a
+o: NOT b
+x: AND n c
+y: AND o d
+g: OR x y
+@seed 28
+%%
+# NOR
+# A NOR lights only when both its inputs are 0.
+size 15 26
+layers 2
+P: k
+A: r
+B: f
+D: g
+k: BAT
+a: SW 1
+b: SW 0
+c: SW 1
+d: SW 0
+r: NOR a b
+f: FF 0 d
+g: AND c d
+@seed 35
+%%
+# Spaghetti
+# Three cables cross over the board: one feeds A and DETONATE, one holds B back.
+size 16 28
+layers 2
+T75
+P: k
+A: h
+B: n
+D: g
+k: BAT
+a: SW 0
+b: SW 0
+c: SW 1
+h: AND ~a b
+n: NOT ~c
+g: AND ~a c
+@seed 21
+%%
+# Last wire
+# The capacitor fills from a switch A needs; its pulse reaches DETONATE through a cable: race it, or cut it.
+size 17 28
+layers 2
+T90
+P: k
+A: h
+B: x
+D: ~q
+k: BAT
+a: SW 1
+b: SW 1
+c: SW 1
+d: SW 1
+f: FF 0 a
+h: AND f d
+x: XOR b c
+q: CAP 2 d
+@seed 10
+%%
+# Everything at once
+# A flip-flop, a capacitor, a cable and the board timer on one board.
+size 16 28
+layers 2
+T75
+P: k
+A: f
+B: h
+D: r
+k: BAT
+z: TIMER 9
+a: SW 0
+b: SW 1
+c: SW 0
+e: CAP 3 c
+f: FF 0 a
+h: AND b ~z
+r: OR e g
+g: AND a b
+@seed 18
+%%
+# The long night
+# A flip-flop, an XOR through a cable and a NAND guarding DETONATE: four moves, in one order.
+size 16 27
+layers 2
+T75
+P: k
+A: f
+B: x
+D: g
+k: BAT
+a: SW 0
+b: SW 0
+c: SW 1
+d: SW 0
+f: FF 0 a
+x: XOR b ~c
+n: NAND b d
+g: AND a n
+@seed 6
+%%
+# Defused
+# Two flip-flops in a chain, an XOR through a cable, a capacitor on the clock: the last board.
+size 17 28
+layers 2
+T90
+P: k
+A: g
+B: x
+D: q
+k: BAT
+a: SW 0
+b: SW 1
+c: SW 1
+d: SW 1
+f: FF 0 a
+e: FF 1 f
+g: AND f e
+x: XOR ~b c
+r: OR d a
+q: CAP 4 r
+@seed 11

@@ -492,7 +492,8 @@ int arx_make(arx_map *m, const arx_spec *sp, uint32_t seed)
     memset(m, 0, sizeof *m);
     m->w = sp->w < 2 ? 2 : sp->w > ARX_MAXW ? ARX_MAXW : sp->w;
     m->h = sp->h < 2 ? 2 : sp->h > ARX_MAXH ? ARX_MAXH : sp->h;
-    arx_shape(sp->shape, m->w, m->h, m->shape);
+    if (sp->mask && sp->w == m->w && sp->h == m->h) memcpy(m->shape, sp->mask, (size_t)m->w * m->h);
+    else arx_shape(sp->shape, m->w, m->h, m->shape);
     int sym = sp->sym, cells = 0;
     for (int c = 0; c < m->w * m->h && sym < 2; c++) {   /* the shape must be the same under the symmetry (a heart
                                                             * turned half round is not: mirrored then) */
@@ -605,9 +606,10 @@ int arx_script(arx_game *g, const char *moves)
 void arx_variant(int v, arx_spec *sp)
 {
     static const arx_spec V[ARX_VARIANTS] = {
-        {9, 9, ARX_RECT, 0, 3, 7, 60, 40, 70},
-        {14, 14, ARX_OCTAGON, 0, 3, 9, 65, 45, 85},
-        {20, 20, ARX_RECT, 0, 3, 8, 65, 35, 95},
+        {9, 9, ARX_RECT, 0, 3, 7, 60, 40, 70, NULL},
+        {14, 14, ARX_OCTAGON, 0, 3, 9, 65, 45, 85, NULL},
+        {20, 20, ARX_RECT, 0, 3, 8, 65, 35, 95, NULL},
+        {25, 25, ARX_RECT, 0, 3, 16, 80, 60, 100, NULL},   /* (the last chapter's: the longest arrows, the biggest board) */
     };
     *sp = V[v < 0 || v >= ARX_VARIANTS ? 0 : v];
 }
@@ -624,9 +626,10 @@ int arx_level(arx_game *g, int level)
 
 void arx_random(arx_game *g, int variant, uint32_t seed)
 {
-    static const uint8_t LO[ARX_VARIANTS] = {4, 7, 9};
+    static const uint8_t LO[ARX_VARIANTS] = {4, 7, 9, 14};
     static const int SHAPES[ARX_VARIANTS][3] = {
-        {ARX_RECT, ARX_DIAMOND, ARX_OCTAGON}, {ARX_OCTAGON, ARX_ROUND, ARX_HEART}, {ARX_RECT, ARX_ROUND, ARX_OCTAGON}};
+        {ARX_RECT, ARX_DIAMOND, ARX_OCTAGON}, {ARX_OCTAGON, ARX_ROUND, ARX_HEART}, {ARX_RECT, ARX_ROUND, ARX_OCTAGON},
+        {ARX_RECT, ARX_ROUND, ARX_OCTAGON}};
     arx_spec sp;
     arx_variant(variant, &sp);
     int v = variant < 0 || variant >= ARX_VARIANTS ? 0 : variant;

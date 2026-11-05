@@ -14,8 +14,8 @@
  * free arrows in any order can always be cleared, and the only thing to lose is stars (mistakes, hints: the shell's
  * ui_logic_stars). The depth: the rounds of taking every free arrow at once that clear the board (arx_rounds).
  * The boards: made by arx_make (the levels' tool tools/arrowescape_gen.c, offline, and at random alike) backwards
- * from an empty board: arrows laid one by one (in symmetric pairs) onto the squares of a shape (a heart, a
- * diamond...), each with its way out clear of the arrows laid before it (it leaves before them), its body winding
+ * from an empty board: arrows laid one by one (in symmetric pairs when the shape allows) onto the squares of a shape
+ * (the levels': a silhouette drawn by hand, arrowescape_shapes.h; the random boards': a rectangle, a round...), each with its way out clear of the arrows laid before it (it leaves before them), its body winding
  * through the free squares, over their ways out (they must wait for it). The squares left at the end are taken by
  * the tails of arrows nearby when that keeps every way out clear; a few may stay empty (the board draws no squares).
  * A board as text: rows from the top split by '|', one character a square: '.' empty, 'U' 'R' 'D' 'L' an arrow's head
@@ -37,7 +37,7 @@
 #define ARX_HIST 512
 #define ARX_LEVELS 150
 #define ARX_CHAPTERS 6
-#define ARX_VARIANTS 3
+#define ARX_VARIANTS 4
 #define ARX_TEXT (ARX_CELLS + ARX_MAXH + 2)
 #define ARX_NONE 0xFF
 
@@ -74,6 +74,7 @@ typedef struct {
     int turn;                                   /* how much the bodies like to bend, 0..100 */
     int hug;                                    /* how much the bodies like to run along others (interlocks), 0..100 */
     int deep;                                   /* how much the maker likes blocking the arrows laid before, 0..100 */
+    const uint8_t *mask;                        /* a shape drawn by hand (w x h, 1: a square), or NULL: shape */
 } arx_spec;
 
 int  arx_parse(arx_map *m, const char *text);   /* 0: not a board */

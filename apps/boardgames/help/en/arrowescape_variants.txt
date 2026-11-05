@@ -1,3 +1,4 @@
 Small
 Medium
 Large
+Huge

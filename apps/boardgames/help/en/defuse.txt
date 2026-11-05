@@ -1,8 +1,14 @@
 Defuse the Bomb
 # The aim
-Disarm the bomb before its timer reaches zero: light the green DISARM lamp, or put out the amber POWER lamp. If the red DETONATE lamp lights while the bomb has power, even for an instant, it explodes.
+Disarm the bomb before its countdown reaches zero. The traces of the circuit board run into the countdown module at the top: POWER, the round light beside the display, and A and B, the square lights together at the other end. Give a signal to both A and B (a module with one square light needs A alone), or take the signal away from POWER: the bomb dies, its display and its lights go dark. The board is strapped on sticks of explosive, and their fuses meet at one terminal on the board, by the module: the trace that ends there is DETONATE. If it gets a signal while POWER has one, even for an instant, the bomb explodes.
+# Reading the board
+Follow each trace from its switch to where it really goes: one switch often reaches several places.
+- A board may have two layers: the traces of the lower one are paler and pass under the others without touching them. A small double ring (a via) takes a trace from one layer to the other.
+- A blob where traces meet is a junction: they are joined.
+- A trace that ends in a small ring is a dead end.
+- A coloured cable joins two far points of the board, arching over it.
 # A move
-A move flips a switch or cuts a cable. Everything is one circuit fed by the battery: a move often changes all three lamps at once, so the order of your moves matters.
+A move flips a switch (up: on) or cuts a cable. A trace carrying a signal (1) shows a bright line down its middle; a trace without one (0) does not.
 - A cut cable carries 0 beyond the cut, for good.
 - NOT reverses its input. AND gives 1 when all its inputs are 1, OR when any is, XOR when exactly one is. NAND and NOR reverse AND and OR.
 - A flip-flop turns over each time its input goes from 0 to 1.

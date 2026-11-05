@@ -1,0 +1,14 @@
+Kretskortruting
+# Målet
+Rut et kretskort, slik en ingeniør gjør i et CAD-program. De tynne luftlinjene (ratsnest) viser hvilke pads som hører sammen: koble padene i hvert nett med lederbaner av kobber.
+# Et trekk
+Dra fra en pad for å tegne en lederbane, rett eller på 45 grader; nå en pad i samme nett for å koble den til. Kobber fra to nett berører aldri hverandre, og lederbaner krysser aldri hverandre i samme lag.
+- Trykk på en lederbane for å rive den opp; Angre tar tilbake siste trekk.
+- Tykke lederbaner (forsyning, jord) trenger plass: ikke noe annet kobber rett ved siden av, til venstre, til høyre, over eller under.
+- Sperreområder (festehull, slisser, komponentkropper) tar ikke kobber, i ett lag eller i alle.
+- På et kort med to lag eller flere velger knappene laget du tegner i, og lederbaner i ulike lag kan krysse hverandre. Hullmonterte pads går gjennom alle lag; overflatemonterte pads (SMD) sitter bare på én side.
+- For å bytte lag midt i en lederbane holder du fingeren i ro: der bores en via, og lederbanen fortsetter i neste lag. Hold videre for å nå lagene etter.
+# Slutten på spillet
+Kortet er ferdig når hvert nett er koblet.
+# Nivåer og stjerner
+Et kort koster lengden sin (10 per rett steg, 14 per diagonalt) pluss 40 per via. Flaggets kostnad eller mindre: 3 stjerner; opptil 15 % mer: 2 stjerner; ellers 1. Med et hint høyst 2 stjerner; med tre, 1.

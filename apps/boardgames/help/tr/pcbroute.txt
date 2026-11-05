@@ -1,0 +1,14 @@
+Devre Yolları
+# Amaç
+Bir mühendisin CAD programında yaptığı gibi bir baskılı devre kartının yollarını çiz. İnce hava hatları (ratsnest) hangi pad'lerin birbirine ait olduğunu gösterir: her netin pad'lerini bakır yollarla bağla.
+# Bir hamle
+Bir yol çizmek için bir pad'den sürükle, düz ya da 45 derece; bağlamak için aynı netteki bir pad'e ulaş. İki netin bakırı asla birbirine değmez ve yollar aynı katmanda asla kesişmez.
+- Bir yolu sökmek için ona dokun; geri al son hamleyi geri alır.
+- Kalın yollar (besleme, toprak) yer ister: hemen yanlarında, solda, sağda, üstte ya da altta başka bakır olamaz.
+- Yasak bölgeler (montaj delikleri, yarıklar, parça gövdeleri) bir katmanda ya da hepsinde bakır almaz.
+- İki ya da daha çok katmanlı bir kartta düğmeler çizdiğin katmanı seçer ve farklı katmanlardaki yollar kesişebilir. Delikli (through-hole) pad'ler tüm katmanlardan geçer; yüzey montaj (SMD) pad'ler yalnızca bir yüzdedir.
+- Bir yolun ortasında katman değiştirmek için parmağını sabit tut: oraya bir via delinir ve yol sonraki katmanda devam eder. Daha ötedeki katmanlara ulaşmak için basılı tutmaya devam et.
+# Oyunun sonu
+Her net bağlandığında kart tamamlanır.
+# Seviyeler ve yıldızlar
+Bir kartın maliyeti uzunluğudur (düz adım 10, çapraz adım 14), artı her via için 40. Bayrağın maliyeti ya da daha azı: 3 yıldız; en fazla %15 fazlası: 2 yıldız; yoksa 1. İpucuyla en fazla 2 yıldız; üç ipucuyla 1.

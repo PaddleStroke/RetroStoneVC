@@ -1,3 +1,4 @@
 Kecil
 Sedang
 Besar
+Raksasa

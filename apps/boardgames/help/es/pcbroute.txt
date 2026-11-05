@@ -1,0 +1,14 @@
+Enrutado de placas
+# El objetivo
+Enruta una placa de circuito impreso, como hace un ingeniero en un programa de CAD. Las finas líneas de conexión (ratsnest) muestran qué pads van juntos: une los pads de cada red con pistas de cobre.
+# Una jugada
+Arrastra desde un pad para trazar una pista, recta o a 45 grados; llega a un pad de la misma red para unirlo. El cobre de dos redes nunca se toca, y las pistas nunca se cruzan en la misma capa.
+- Toca una pista para borrarla; Deshacer retira la última jugada.
+- Las pistas gruesas (alimentación, masa) necesitan espacio: ningún otro cobre justo a su lado, a la izquierda, a la derecha, arriba o abajo.
+- Las zonas prohibidas (agujeros de montaje, ranuras, cuerpos de componentes) no admiten cobre, en una capa o en todas.
+- En una placa de dos capas o más, los botones eligen la capa en la que dibujas, y las pistas de capas distintas pueden cruzarse. Los pads de agujero pasante atraviesan todas las capas; los pads de montaje superficial (SMD) están solo en una cara.
+- Para cambiar de capa en mitad de una pista, deja el dedo quieto: allí se taladra una vía y la pista sigue en la capa siguiente. Sigue pulsando para llegar a las capas de más allá.
+# El final de la partida
+La placa está terminada cuando todas las redes están unidas.
+# Niveles y estrellas
+Una placa cuesta su longitud (10 por paso recto, 14 por paso en diagonal) más 40 por vía. Al coste de la bandera o menos: 3 estrellas; hasta un 15 % más: 2 estrellas; si no, 1. Con una ayuda, 2 estrellas como mucho; con tres, 1.

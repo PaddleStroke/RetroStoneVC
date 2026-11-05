@@ -1,8 +1,14 @@
 Desarmer bomben
 # Målet
-Desarmer bomben før tidsuret når null: tenn den grønne lampen DISARM, eller slukk den oransje lampen POWER. Lyser den røde lampen DETONATE mens bomben har strøm, om så bare et øyeblikk, eksploderer den.
+Desarmer bomben før nedtellingen når null. Kretskortets baner går inn i nedtellingsmodulen øverst: POWER, det runde lyset ved siden av skjermen, og A og B, de firkantede lysene sammen i den andre enden. Gi både A og B et signal (en modul med bare ett firkantet lys trenger bare A), eller ta signalet fra POWER: bomben dør, skjermen og lysene slukner. Kortet er spent fast på dynamittstaver, og luntene deres møtes ved én klemme på kortet, ved modulen: banen som ender der, er DETONATE. Får den et signal mens POWER har et, bare et øyeblikk, eksploderer bomben.
+# Slik leser du kortet
+Følg hver bane fra bryteren sin til dit den egentlig går: én bryter når ofte flere steder.
+- Et kort kan ha to lag: banene i det nederste er blekere og går under de andre uten å røre dem. En liten dobbeltring (en via) fører en bane fra det ene laget til det andre.
+- En klatt der baner møtes, er et knutepunkt: de er koblet sammen.
+- En bane som ender i en liten ring, er en blindvei.
+- En farget kabel kobler to fjerne punkter på kortet i en bue over det.
 # Et trekk
-Et trekk slår om en bryter eller klipper over en kabel. Alt er én krets fra batteriet: et trekk endrer ofte alle tre lampene samtidig, så rekkefølgen teller.
+Et trekk slår om en bryter (opp: på) eller klipper en kabel. En bane med signal (1) har en lys strek midt i; en bane uten (0) har ikke.
 - En overklippet kabel fører 0 etter klippet, for godt.
 - NOT snur inngangen sin. AND gir 1 når alle inngangene er 1, OR når en av dem er det, XOR når nøyaktig én er det. NAND og NOR snur AND og OR.
 - En vippe slår om hver gang inngangen dens går fra 0 til 1.

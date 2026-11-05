@@ -29,7 +29,9 @@ GEN    := $(B)/gen
 # system's fonts-noto-cjk)
 TEXT   := $(GEN)/text_data.c
 # the pictures (art/: the tarot's 1898 faces, JPEG) as bytes: tools/gen_art.py (python3)
-ART    := $(GEN)/art_data.c
+# ART_FILES=1 (apps/android/build.sh): the pictures stay files in the APK's assets, one copy for every ABI; the table
+# only names them (art_files.c)
+ART    := $(GEN)/$(if $(ART_FILES),art_files.c,art_data.c)
 # the edition: the app's name, the games and levels playable, the paid app (tools/gen_edition.py, from its .conf;
 # written only when it changes)
 EDITION ?= board
@@ -77,7 +79,7 @@ $(TEXT): $(wildcard $(D)/help/*/*.txt $(D)/help/*.txt) $(D)/tools/gen_text.py \
          $(if $(ARCADE),$(ARC_DATA) $(wildcard $(ARC_GEN)/text/*/*.txt))
 	python3 $(D)/tools/gen_text.py --out $(GEN) $(TEXT_EXTRA)
 $(ART): $(wildcard $(D)/art/*/*.jpg) $(D)/tools/gen_art.py
-	python3 $(D)/tools/gen_art.py --out $(GEN)
+	python3 $(D)/tools/gen_art.py --out $(GEN) $(if $(ART_FILES),--files)
 # looked at on every build (the edition asked for may differ from the last one); its date moves only when it changes
 $(ED): FORCE
 	@python3 $(D)/tools/gen_edition.py --conf $(CONF) --out $(GEN)

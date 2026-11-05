@@ -1,8 +1,14 @@
 Bombe entschärfen
 # Das Ziel
-Entschärfe die Bombe, bevor ihr Zeitzünder null erreicht: Bring die grüne Lampe DISARM zum Leuchten oder lösche die orange Lampe POWER. Leuchtet die rote Lampe DETONATE auf, solange die Bombe Strom hat, auch nur einen Augenblick, explodiert sie.
+Entschärfe die Bombe, bevor ihr Countdown null erreicht. Die Leiterbahnen der Platine laufen in das Countdown-Modul oben: POWER, das runde Licht neben der Anzeige, und A und B, die eckigen Lichter zusammen am anderen Ende. Gib A und B ein Signal (ein Modul mit nur einem eckigen Licht braucht nur A), oder nimm POWER das Signal weg: Die Bombe stirbt, ihre Anzeige und ihre Lichter werden dunkel. Die Platine ist auf Sprengstoffstangen geschnallt, deren Zündschnüre sich an einer Klemme auf der Platine beim Modul treffen: Die Bahn, die dort endet, ist DETONATE. Bekommt sie ein Signal, während POWER eins hat, auch nur einen Augenblick, explodiert die Bombe.
+# Die Platine lesen
+Folge jeder Bahn von ihrem Schalter bis dorthin, wo sie wirklich hinführt: Ein Schalter erreicht oft mehrere Stellen.
+- Eine Platine kann zwei Lagen haben: Die Bahnen der unteren sind blasser und laufen unter den anderen hindurch, ohne sie zu berühren. Ein kleiner Doppelring (eine Durchkontaktierung) führt eine Bahn von einer Lage in die andere.
+- Ein Klecks, wo Bahnen sich treffen, ist eine Verbindung: Sie sind verbunden.
+- Eine Bahn, die in einem kleinen Ring endet, ist eine Sackgasse.
+- Ein farbiges Kabel verbindet zwei entfernte Punkte der Platine in einem Bogen darüber.
 # Ein Zug
-Ein Zug legt einen Schalter um oder schneidet ein Kabel durch. Alles ist ein einziger Stromkreis an der Batterie: Ein Zug ändert oft alle drei Lampen zugleich, darum zählt die Reihenfolge.
+Ein Zug legt einen Schalter um (oben: an) oder schneidet ein Kabel durch. Eine Bahn mit Signal (1) zeigt eine helle Linie in ihrer Mitte, eine Bahn ohne Signal (0) nicht.
 - Ein durchgeschnittenes Kabel führt hinter dem Schnitt 0, für immer.
 - NOT kehrt seinen Eingang um. AND gibt 1, wenn alle Eingänge 1 sind, OR, wenn einer es ist, XOR, wenn genau einer es ist. NAND und NOR kehren AND und OR um.
 - Ein Flipflop kippt jedes Mal um, wenn sein Eingang von 0 auf 1 steigt.

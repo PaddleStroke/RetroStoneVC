@@ -1,8 +1,14 @@
 Désamorcer la bombe
 # Le but
-Désamorce la bombe avant que son minuteur n'atteigne zéro : allume la lampe verte DISARM, ou éteins la lampe orange POWER. Si la lampe rouge DETONATE s'allume pendant que la bombe est alimentée, même un instant, elle explose.
+Désamorce la bombe avant que son compte à rebours n'atteigne zéro. Les pistes de la carte arrivent au module de compte à rebours, en haut : POWER, le voyant rond à côté de l'afficheur, et A et B, les voyants carrés réunis à l'autre bout. Envoie un signal à A et à B (un module avec un seul voyant carré ne demande que A), ou coupe le signal de POWER : la bombe meurt, son afficheur et ses voyants s'éteignent. La carte est sanglée sur des bâtons d'explosif, dont les mèches se rejoignent sur une borne de la carte, près du module : la piste qui y arrive est DETONATE. Si elle reçoit un signal pendant que POWER en a un, même un instant, la bombe explose.
+# Lire la carte
+Suis chaque piste depuis son interrupteur jusqu'à là où elle va vraiment : un interrupteur atteint souvent plusieurs endroits.
+- Une carte peut avoir deux couches : les pistes de celle du dessous sont plus pâles et passent sous les autres sans les toucher. Un petit double anneau (un via) fait passer une piste d'une couche à l'autre.
+- Une goutte où des pistes se rejoignent est une jonction : elles sont reliées.
+- Une piste qui finit sur un petit anneau est une impasse.
+- Un câble de couleur relie deux points éloignés de la carte, en arc par-dessus.
 # Un coup
-Un coup bascule un interrupteur ou coupe un câble. Tout est un seul circuit alimenté par la pile : un coup change souvent les trois lampes à la fois, alors l'ordre de tes coups compte.
+Un coup bascule un interrupteur (en haut : allumé) ou coupe un câble. Une piste qui porte un signal (1) montre un trait clair en son milieu ; une piste sans signal (0), non.
 - Un câble coupé porte 0 au-delà de la coupure, pour de bon.
 - NOT inverse son entrée. AND donne 1 quand toutes ses entrées valent 1, OR quand l'une d'elles vaut 1, XOR quand une seule vaut 1. NAND et NOR inversent AND et OR.
 - Une bascule change d'état chaque fois que son entrée passe de 0 à 1.

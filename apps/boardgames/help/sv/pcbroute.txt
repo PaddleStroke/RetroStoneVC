@@ -1,0 +1,14 @@
+Kretskortsdragning
+# Målet
+Routa ett mönsterkort, som en ingenjör gör i ett CAD-program. De tunna luftlinjerna (ratsnest) visar vilka pads som hör ihop: förbind padsen i varje nät med ledare av koppar.
+# Ett drag
+Dra från en pad för att rita en ledare, rak eller i 45 grader; nå en pad i samma nät för att ansluta den. Koppar från två nät rör aldrig varandra, och ledare korsar aldrig varandra i samma lager.
+- Tryck på en ledare för att riva upp den; Ångra tar tillbaka det senaste draget.
+- Tjocka ledare (matning, jord) behöver utrymme: ingen annan koppar precis intill, till vänster, till höger, ovanför eller nedanför.
+- Spärrområden (monteringshål, slitsar, komponenternas kroppar) tar ingen koppar, i ett lager eller i alla.
+- På ett kort med två lager eller fler väljer knapparna lagret du ritar i, och ledare i olika lager får korsa varandra. Hålmonterade pads går genom alla lager; ytmonterade pads (SMD) finns bara på ena sidan.
+- För att byta lager mitt i en ledare håller du fingret stilla: där borras en via och ledaren fortsätter i nästa lager. Håll kvar för att nå lagren därefter.
+# Partiets slut
+Kortet är klart när varje nät är förbundet.
+# Banor och stjärnor
+Ett kort kostar sin längd (10 per rakt steg, 14 per diagonalt) plus 40 per via. Högst flaggans kostnad: 3 stjärnor; upp till 15 % mer: 2 stjärnor; annars 1. Med en ledtråd högst 2 stjärnor; med tre, 1.

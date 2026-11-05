@@ -5,8 +5,10 @@
  * shared); every level: read back as written, its arrows apart and each on the board, every head pointing the way
  * its body travels, cleared by the test's own search (any order of free arrows, arrow by arrow), not all free at the
  * start, every arrow leaving at some point, past chapter 1 at most 15% of its arrows straight or
- * single squares, the chapters' lengths, no two levels alike; the boards made at random (the same checks, the same
- * from the same seed, the time they take); whole games from a seed (random taps, hints, undo back to the start).
+ * single squares, the chapters' lengths (from chapter 3 on, each chapter's arrows longer than the one before), no two
+ * levels alike; the boards made at random (the same checks, the same from the same seed, the time they take; the
+ * hardest variant's long arrows on the biggest board, as deep as the last chapter); whole games from a seed (random
+ * taps, hints, undo back to the start).
  * MIT licence, (c) 2026 Pierre-Louis Boyer (8BCraft).
  */
 #include <stdio.h>
@@ -149,7 +151,7 @@ int main(void)
         CHECK(!o.overlap && !o.off && necks_behind(&g.m));
         int f0, rounds = arx_rounds(&g.m, &f0);
         CHECK(rounds >= (lv < 3 ? 2 : 3) && f0 < g.m.n);   /* (past level 3: three rounds deep at least) */
-        if (lv / per == ARX_CHAPTERS - 1) CHECK(g.m.w * g.m.h >= 380 && g.m.n >= 45);   /* the last: big */
+        if (lv / per == ARX_CHAPTERS - 1) CHECK(g.m.w * g.m.h >= 380 && g.m.n >= 30);   /* the last: big */
         CHECK(own_clears(&g.m, (uint32_t)lv + 1) && own_clears(&g.m, (uint32_t)lv + 1000));
         t = g;
         CHECK(arx_script(&t, "=") && arx_solved(&t) && t.mistakes == 0);
@@ -168,12 +170,15 @@ int main(void)
         printf("arrowescape: chapter %d, arrows %.1f squares long on average, %.0f%% single squares\n", ch + 1,
                cells_ch[ch] / arrows_ch[ch], 100 * single_ch[ch] / arrows_ch[ch]);
     CHECK(cells_ch[1] / arrows_ch[1] > cells_ch[0] / arrows_ch[0] && cells_ch[2] / arrows_ch[2] >= 5);
-    CHECK(arrows_ch[ARX_CHAPTERS - 1] / per >= 60);   /* the last chapter: dozens of arrows a board */
+    for (int ch = 3; ch < ARX_CHAPTERS; ch++)   /* (the long arrows' chapters: longer and longer) */
+        CHECK(cells_ch[ch] / arrows_ch[ch] > cells_ch[ch - 1] / arrows_ch[ch - 1]);
+    CHECK(cells_ch[ARX_CHAPTERS - 1] / arrows_ch[ARX_CHAPTERS - 1] >= 9);
+    CHECK(arrows_ch[ARX_CHAPTERS - 1] / per >= 35);   /* the last chapter: dozens of (long) arrows a board */
     CHECK(!arx_level(&g, ARX_LEVELS) && !arx_level(&g, -1));
 
     /* the boards made at random */
     for (int v = 0; v < ARX_VARIANTS; v++) {
-        double worst = 0;
+        double worst = 0, cells = 0, arrows = 0;
         int lo = 99, hi = 0;
         for (uint32_t seed = 1; seed <= 20; seed++) {
             clock_t t0 = clock();
@@ -186,11 +191,16 @@ int main(void)
             own o;
             own_from(&g.m, &o);
             CHECK(rounds >= 3 && f0 * 2 <= g.m.n && own_clears(&g.m, seed) && !o.overlap && !o.off && necks_behind(&g.m));
+            for (int i = 0; i < g.m.n; i++) cells += g.m.p[i].len;
+            arrows += g.m.n;
+            if (v == ARX_VARIANTS - 1) CHECK(g.m.w * g.m.h >= 500 && rounds >= 14);   /* the hardest: big, deep */
             arx_random(&t, v, seed);
             CHECK(!memcmp(&t.m, &g.m, sizeof g.m));
         }
         CHECK(worst < 400);
-        printf("arrowescape: random variant %d, depth %d .. %d, the slowest %.1f ms\n", v, lo, hi, worst);
+        if (v == ARX_VARIANTS - 1) CHECK(cells / arrows >= 9);   /* (the last chapter's long arrows) */
+        printf("arrowescape: random variant %d, depth %d .. %d, arrows %.1f squares long, the slowest %.1f ms\n", v, lo,
+               hi, cells / arrows, worst);
     }
 
     /* whole games: random taps (mistakes counted), a hint now and then, undo to the start */

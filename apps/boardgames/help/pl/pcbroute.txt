@@ -1,0 +1,14 @@
+Prowadzenie ścieżek
+# Cel gry
+Poprowadź ścieżki na płytce drukowanej, jak inżynier w programie CAD. Cienkie linie połączeń (ratsnest) pokazują, które pady należą do siebie: połącz pady każdej sieci miedzianymi ścieżkami.
+# Ruch
+Przeciągnij od pada, aby narysować ścieżkę, prosto lub pod kątem 45 stopni; dojdź do pada tej samej sieci, aby go połączyć. Miedź dwóch sieci nigdy się nie styka, a ścieżki nigdy nie krzyżują się na tej samej warstwie.
+- Dotknij ścieżki, aby ją usunąć; cofnięcie zabiera ostatni ruch.
+- Grube ścieżki (zasilanie, masa) potrzebują miejsca: żadnej innej miedzi tuż obok nich, z lewej, z prawej, powyżej ani poniżej.
+- Obszary zabronione (otwory montażowe, szczeliny, korpusy elementów) nie przyjmują miedzi, na jednej warstwie albo na wszystkich.
+- Na płytce z dwiema lub więcej warstwami przyciski wybierają warstwę, na której rysujesz, a ścieżki na różnych warstwach mogą się krzyżować. Pady przewlekane (THT) przechodzą przez wszystkie warstwy; pady SMD (montaż powierzchniowy) są tylko po jednej stronie.
+- Aby zmienić warstwę w połowie ścieżki, przytrzymaj palec nieruchomo: zostaje tam wywiercona przelotka, a ścieżka biegnie dalej na następnej warstwie. Trzymaj dalej, aby dotrzeć do kolejnych warstw.
+# Koniec gry
+Płytka jest gotowa, gdy każda sieć jest połączona.
+# Poziomy i gwiazdki
+Płytka kosztuje tyle, ile wynosi jej długość (10 za prosty krok, 14 za ukośny), plus 40 za każdą przelotkę. Za koszt z chorągiewki lub mniej: 3 gwiazdki; do 15% więcej: 2 gwiazdki; inaczej 1. Z podpowiedzią najwyżej 2 gwiazdki, z trzema 1.

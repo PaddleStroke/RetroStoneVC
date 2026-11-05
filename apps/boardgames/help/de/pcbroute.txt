@@ -1,0 +1,14 @@
+Platine entflechten
+# Das Ziel
+Entflechte eine Leiterplatte, wie es ein Ingenieur im CAD-Programm tut. Die dünnen Luftlinien zeigen, welche Pads zusammengehören: Verbinde die Pads jedes Netzes mit Leiterbahnen aus Kupfer.
+# Ein Zug
+Ziehe von einem Pad aus, um eine Leiterbahn zu zeichnen, gerade oder im 45-Grad-Winkel; erreiche ein Pad desselben Netzes, um es anzuschließen. Kupfer zweier Netze berührt sich nie, und Leiterbahnen kreuzen sich nie auf derselben Lage.
+- Tippe auf eine Leiterbahn, um sie zu entfernen; Rückgängig nimmt den letzten Zug zurück.
+- Dicke Leiterbahnen (Versorgung, Masse) brauchen Platz: kein anderes Kupfer direkt daneben, links, rechts, oben oder unten.
+- Sperrflächen (Befestigungslöcher, Schlitze, Bauteilkörper) nehmen kein Kupfer auf, auf einer Lage oder auf allen.
+- Auf einer Platine mit zwei oder mehr Lagen wählen die Knöpfe die Lage, auf der du zeichnest, und Leiterbahnen auf verschiedenen Lagen dürfen sich kreuzen. Bedrahtete Pads (THT) gehen durch alle Lagen; SMD-Pads liegen nur auf einer Seite.
+- Um mitten in einer Leiterbahn die Lage zu wechseln, halte den Finger still: Dort wird ein Via gebohrt, und die Leiterbahn geht auf der nächsten Lage weiter. Halte weiter, um die Lagen danach zu erreichen.
+# Das Ende der Partie
+Die Platine ist fertig, wenn jedes Netz verbunden ist.
+# Level und Sterne
+Eine Platine kostet ihre Länge (10 für einen geraden Schritt, 14 für einen diagonalen) plus 40 für jedes Via. Zu den Kosten der Fahne oder weniger: 3 Sterne; bis zu 15 % mehr: 2 Sterne; sonst 1. Mit einem Tipp höchstens 2 Sterne, mit dreien 1.

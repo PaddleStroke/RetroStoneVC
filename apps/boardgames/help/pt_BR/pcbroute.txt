@@ -1,0 +1,14 @@
+Roteamento de placa
+# O objetivo
+Roteie uma placa de circuito impresso, como um engenheiro faz num programa de CAD. As finas linhas de conexão (ratsnest) mostram quais pads andam juntos: ligue os pads de cada rede com trilhas de cobre.
+# Uma jogada
+Arraste de um pad para traçar uma trilha, reta ou a 45 graus; chegue a um pad da mesma rede para ligá-lo. O cobre de duas redes nunca se toca, e as trilhas nunca se cruzam na mesma camada.
+- Toque uma trilha para removê-la; Desfazer retira a última jogada.
+- Trilhas grossas (alimentação, terra) precisam de espaço: nenhum outro cobre logo ao lado delas, à esquerda, à direita, acima ou abaixo.
+- Áreas de exclusão (furos de fixação, rasgos, corpos de componentes) não aceitam cobre, numa camada ou em todas.
+- Numa placa de duas camadas ou mais, os botões escolhem a camada em que você desenha, e trilhas em camadas diferentes podem se cruzar. Pads de furo passante atravessam todas as camadas; pads de montagem em superfície (SMD) ficam só de um lado.
+- Para trocar de camada no meio de uma trilha, deixe o dedo parado: uma via é furada ali e a trilha segue na camada seguinte. Continue segurando para chegar às camadas depois dela.
+# O fim da partida
+A placa está pronta quando todas as redes estão ligadas.
+# Níveis e estrelas
+Uma placa custa seu comprimento (10 por passo reto, 14 por passo na diagonal) mais 40 por via. No custo da bandeira ou menos: 3 estrelas; até 15% a mais: 2 estrelas; senão, 1. Com uma dica, no máximo 2 estrelas; com três, 1.

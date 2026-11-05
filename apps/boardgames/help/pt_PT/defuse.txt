@@ -1,8 +1,14 @@
 Desarmar a bomba
 # O objetivo
-Desarma a bomba antes que o temporizador chegue a zero: acende a lâmpada verde DISARM ou apaga a lâmpada laranja POWER. Se a lâmpada vermelha DETONATE acender enquanto a bomba tem energia, mesmo por um instante, ela explode.
+Desativa a bomba antes de a contagem decrescente chegar a zero. As pistas da placa chegam ao módulo da contagem, em cima: POWER, a luz redonda ao lado do mostrador, e A e B, as luzes quadradas juntas na outra ponta. Dá sinal a A e a B (um módulo com uma só luz quadrada só precisa de A), ou tira o sinal a POWER: a bomba morre, o mostrador e as luzes apagam-se. A placa está presa sobre cartuchos de explosivo, cujos rastilhos se juntam num terminal da placa, junto ao módulo: a pista que lá chega é DETONATE. Se receber sinal enquanto POWER tem um, mesmo por um instante, a bomba explode.
+# Ler a placa
+Segue cada pista desde o interruptor até onde ela vai de facto: um interruptor chega muitas vezes a vários sítios.
+- Uma placa pode ter duas camadas: as pistas da de baixo são mais pálidas e passam por baixo das outras sem lhes tocar. Um pequeno anel duplo (uma via) leva uma pista de uma camada à outra.
+- Uma gota onde as pistas se encontram é uma junção: estão ligadas.
+- Uma pista que acaba num pequeno anel é um beco sem saída.
+- Um cabo colorido liga dois pontos afastados da placa, em arco por cima dela.
 # Uma jogada
-Uma jogada muda um interruptor ou corta um cabo. Tudo é um só circuito alimentado pela pilha: uma jogada muda muitas vezes as três lâmpadas ao mesmo tempo, por isso a ordem conta.
+Uma jogada vira um interruptor (para cima: ligado) ou corta um cabo. Uma pista com sinal (1) mostra uma linha clara a meio; uma sem sinal (0), não.
 - Um cabo cortado leva 0 para lá do corte, para sempre.
 - NOT inverte a sua entrada. AND dá 1 quando todas as entradas valem 1, OR quando alguma vale, XOR quando só uma vale. NAND e NOR invertem AND e OR.
 - Um flip-flop muda de estado sempre que a sua entrada passa de 0 para 1.

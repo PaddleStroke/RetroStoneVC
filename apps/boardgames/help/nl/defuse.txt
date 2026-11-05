@@ -1,8 +1,14 @@
 Bom ontmantelen
 # Het doel
-Maak de bom onschadelijk voordat de timer op nul staat: laat de groene lamp DISARM branden, of doof de oranje lamp POWER. Gaat de rode lamp DETONATE aan terwijl de bom stroom heeft, al is het maar even, dan ontploft hij.
+Maak de bom onschadelijk voordat het aftellen nul bereikt. De sporen van de printplaat lopen naar de aftelmodule bovenaan: POWER, het ronde lampje naast het scherm, en A en B, de vierkante lampjes samen aan het andere eind. Geef A en B allebei een signaal (een module met één vierkant lampje heeft alleen A nodig), of haal het signaal van POWER weg: de bom sterft, scherm en lampjes gaan uit. De print is op staven springstof gebonden, en hun lonten komen samen op één klem op de print, bij de module: het spoor dat daar eindigt is DETONATE. Krijgt het een signaal terwijl POWER er een heeft, al is het maar even, dan ontploft de bom.
+# De printplaat lezen
+Volg elk spoor van zijn schakelaar tot waar het echt heen gaat: één schakelaar bereikt vaak meerdere plekken.
+- Een print kan twee lagen hebben: de sporen van de onderste zijn bleker en lopen onder de andere door zonder ze te raken. Een klein dubbel ringetje (een via) brengt een spoor van de ene laag naar de andere.
+- Een klodder waar sporen samenkomen is een knooppunt: ze zijn verbonden.
+- Een spoor dat eindigt in een klein ringetje, is een doodlopend spoor.
+- Een gekleurde kabel verbindt twee verre punten van de plaat in een boog erover.
 # Een zet
-Een zet zet een schakelaar om of knipt een kabel door. Alles is één stroomkring aan de batterij: een zet verandert vaak alle drie de lampen tegelijk, dus de volgorde telt.
+Een zet zet een schakelaar om (omhoog: aan) of knipt een kabel door. Een spoor met een signaal (1) heeft een lichte streep in het midden; een spoor zonder (0) niet.
 - Een doorgeknipte kabel voert achter de knip 0, voorgoed.
 - NOT keert zijn ingang om. AND geeft 1 als alle ingangen 1 zijn, OR als er één het is, XOR als er precies één het is. NAND en NOR keren AND en OR om.
 - Een flipflop klapt om telkens als zijn ingang van 0 naar 1 gaat.

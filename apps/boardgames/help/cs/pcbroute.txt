@@ -1,0 +1,14 @@
+Trasování spojů
+# Cíl hry
+Natrasuj desku plošných spojů, jak to dělá inženýr v programu CAD. Tenké spojovací čáry (ratsnest) ukazují, které plošky patří k sobě: propoj plošky každé sítě měděnými spoji.
+# Tah
+Táhni od plošky a nakresli spoj, rovně nebo pod úhlem 45 stupňů; dojdi k plošce stejné sítě a propoj ji. Měď dvou sítí se nikdy nedotýká a spoje se ve stejné vrstvě nikdy nekříží.
+- Klepnutím na spoj ho smažeš; Zpět vrátí poslední tah.
+- Tlusté spoje (napájení, zem) potřebují místo: žádná jiná měď hned vedle nich, vlevo, vpravo, nad nimi ani pod nimi.
+- Zakázané oblasti (montážní otvory, drážky, těla součástek) nepřijmou žádnou měď, v jedné vrstvě nebo ve všech.
+- Na desce se dvěma nebo více vrstvami vybíráš tlačítky vrstvu, do které kreslíš, a spoje v různých vrstvách se smějí křížit. Plošky pro vývodové součástky (THT) procházejí všemi vrstvami; plošky pro povrchovou montáž (SMD) jsou jen na jedné straně.
+- Chceš-li uprostřed spoje změnit vrstvu, podrž prst na místě: vyvrtá se tam prokov a spoj pokračuje v další vrstvě. Když budeš držet dál, dostaneš se do vrstev za ní.
+# Konec hry
+Deska je hotová, když je každá síť propojená.
+# Úrovně a hvězdy
+Deska stojí svou délku (10 za rovný krok, 14 za šikmý) plus 40 za každý prokov. Za cenu vlaječky nebo méně: 3 hvězdy; nejvýše o 15 % víc: 2 hvězdy; jinak 1. S nápovědou nejvýš 2 hvězdy, se třemi 1.

@@ -85,7 +85,7 @@ for abi in $ABIS; do
     say "libmain.so ($PROFILE, $abi)"
     if [ "$NATIVE" = boardgames ]; then     # RetroStone Board: apps/boardgames, built in build/android/<profile>/native
         make --no-print-directory -f apps/boardgames/Makefile -j"$JOBS" android ABI=$abi B="$OUT/native" CONF="$CONF" \
-            NDK="$ANDROID_NDK_HOME" > "$OUT/libmain-$abi.log" 2>&1 \
+            NDK="$ANDROID_NDK_HOME" ART_FILES=1 > "$OUT/libmain-$abi.log" 2>&1 \
             || { grep -E "error|Error" "$OUT/libmain-$abi.log" | head -30; exit 1; }
         LIBMAIN=$OUT/native/android-$abi/libmain.so
     else
@@ -98,6 +98,12 @@ for abi in $ABIS; do
     mkdir -p "$OUT/jniLibs/$abi"
     cp "$OUT_SDL/libs/$abi/libSDL2.so" "$LIBMAIN" "$OUT/jniLibs/$abi/"
 done
+# the board games' pictures (ART_FILES=1): once in the APK's assets, read by cards_jpeg_bytes, not in each libmain.so
+rm -rf "$OUT/assets"
+if [ "$NATIVE" = boardgames ]; then
+    mkdir -p "$OUT/assets/art"
+    cp -r apps/boardgames/art/tarot apps/boardgames/art/jigsaw "$OUT/assets/art/"
+fi
 
 # ---- 3. icons, Gradle, checks ----------------------------------------------------------------------------------------------
 say "icons"
@@ -113,6 +119,8 @@ python3 apps/android/tools/make_icon.py --conf "$CONF" --res "$OUT/res" --store 
 TASKS=assembleDebug
 [ "$RELEASE" = 1 ] && TASKS="assembleDebug assembleRelease bundleRelease"
 say "Gradle ($PROFILE): $TASKS"
+# a debug APK is patched in place by Gradle, the old entries' room left as gaps (40 MB and more): written anew each time
+rm -f "$OUT/gradle/app/outputs/apk/debug/app-debug.apk"
 ( cd "$HERE" && RSA_CONF="$CONF" RSA_OUT="$REPO/$OUT" RSA_SIGNING="$SIGNING" \
     ./gradlew --no-daemon --quiet --project-cache-dir "$REPO/build/android/gradle-cache" $TASKS ) \
     > "$OUT/gradle.log" 2>&1 || { tail -40 "$OUT/gradle.log"; exit 1; }

@@ -1,17 +1,16 @@
 /*
- * Defuse the Bomb in RetroStone Board, for one player (the rules: defuse_rules.c, defuse.h; the circuit's text, its
- * gates and its drawing are Logic Gates'): a red bomb casing, its seven-segment main timer at the top, and under it
- * one dense green circuit board with gold traces: chunky toggle switches, the battery and the board timer (its own
- * two red digits) at the bottom, Logic Gates' gates (their brass shapes and names) on black chips, flip-flops (a
- * state lamp), capacitors (a blue can, a gauge of their charge, a flash when they fire), coloured jumper cables to
- * cut, and at the top the bomb's module: POWER, DISARM and DETONATE on one black plate.
- * After each change (a move, a tick of the board's own time) it runs along the wires, a bright pulse at its front,
- * wire after wire (STEP_MS each); a capacitor's pulse runs twice (fired, then over). DETONATE lit: it throbs, then
- * the flash, the board shaking, a fireball and smoke, the board scorched; the restart tool lit (a tap on the board
- * starts again). The main timer at 0: the same. Disarmed: the timer stops, turns green and DISARM flashes; then the
- * shell's stars card. The clock (and the ticks: a second each) only runs while the game is on the screen (frames
- * drawn: a gap, or the clock leaping far, is not counted: Mental Math's way).
- * The board art stays itself in both themes; only the bar on the table follows the theme.
+ * Defuse the Bomb in RetroStone Board, for one player (the rules: defuse_rules.c, defuse.h; the design:
+ * docs/defuse_rework.md). One circuit board, its traces routed over it on a layer or two: the switches and the
+ * battery feed gates, flip-flops, capacitors and a board timer, jumper cables reach between far points, and the traces
+ * run into the countdown module's pins (POWER: its LED beside the display; A and B: their LEDs together) and off the
+ * board to the detonator in the sticks of explosive under it (DETONATE).
+ * This file is the game: the layout, the input (a tap on a switch flips it, on a cable cuts it), the clock (it runs
+ * while the game is on the screen: a gap, or the clock leaping far, is not counted: Mental Math's way), the change
+ * running along the traces from its driver (CELL_MS a cell; a capacitor's pulse runs twice: fired, then over), the end
+ * (disarmed: A and B light, then the whole bomb dies: the display, the LEDs, the traces dark; blown: the flash, the
+ * board shaking, a fireball, smoke, scorched), the bar, the pictures for the shell; and the kit the looks draw with
+ * (dfk_*: the house's part pictures painted here at any size, shapes, digits). The board itself is drawn by a look
+ * (defuse_look.h; five looks to choose from, the picker's).
  * MIT licence, (c) 2026 Pierre-Louis Boyer (8BCraft).
  */
 #include <math.h>
@@ -19,47 +18,30 @@
 #include <string.h>
 
 #include "games/defuse.h"
+#include "games/defuse_look.h"
 #include "games/puzzles.h"
 #include "pages.h"
 #include "shell.h"
 #include "text.h"
 
-#define STEP_MS 190                             /* the change along one wire */
+#define CELL_MS 34.0f                           /* the change along one cell of trace */
 #define FLIP_MS 150
 #define HOLD_MS 160                             /* a capacitor's pulse shown, before it ends */
 #define CUT_MS 720
 #define MEND_MS 360
 #define HINT_MS 2400
-#define WIN_MS 1500
+#define WIN_MS 2100                             /* disarmed: the bomb dies (DARK_MS in), then the end card */
+#define DARK_MS 650
+#define FADE_MS 450
 #define BOOM_MS 1900
 #define AWAY_MS 250                             /* a gap between two frames: the game away, not counted */
 #define LEAP_MS 300000                          /* the clock leaping that far (a kept game played again) */
-#define SPARKS 12
 
 static df_game G;
 
-/* ---- the layout ----------------------------------------------------------------------------------------------- */
-static box B, CS, BAND, PB, panel;              /* the room; the casing; its timer band; the circuit board */
-static int wide;
-static float ox, oy, cw, ch, tw, gs = 1, shx, shy;   /* grid (x, y) at (ox + x cw, oy - y ch); the shake */
-enum { T_RESET, T_HINT, TOOLS };
-
-static float stretched(float y)
-{
-    float extra = 0;
-    for (int k = 0; gs > 1 && k + 1 < G.D.L.layers; k++) {
-        float g0 = G.D.L.ly[k] + LG_NH, g1 = G.D.L.ly[k + 1];
-        if (y <= g0) break;
-        extra += (fminf(y, g1) - g0) * (gs - 1);
-    }
-    return y + extra;
-}
-static float PX(float x) { return ox + shx + x * cw; }
-static float PY(float y) { return oy + shy - stretched(y) * ch; }
-
 /* ---- the colours ------------------------------------------------------------------------------------------------ */
 static const uint8_t GOLD[3] = {255, 206, 84}, BRASS[3] = {128, 102, 56}, INK[3] = {28, 20, 14},
-                     TRACE[3] = {150, 124, 60}, LIT[3] = {255, 214, 86}, SHINE[3] = {255, 240, 180},
+                     TRACE[3] = {150, 124, 60}, LIT[3] = {255, 214, 86},
                      PCB[3] = {22, 104, 52}, RED[3] = {196, 34, 30}, CHIP[3] = {38, 38, 42};
 
 static art_style style(const uint8_t fill[3], float light, float line)
@@ -246,7 +228,7 @@ static void paint_plate(uint8_t *o, int w, int h, const uint8_t rgb[3], float k,
 }
 
 /* ---- the gates: Logic Gates' brass shapes and their names (in English, as on any circuit drawing) --------------- */
-static const char *const GNAME[] = {"", "NOT", "AND", "OR", "XOR", "NAND", "NOR"};
+static const char *const GNAME[] = {"NOT", "AND", "OR", "XOR", "NAND", "NOR"};
 
 /* a word in capitals in an em-high font, engraved (a dark cut, a light edge under it), centred on (cx, cy) */
 static void engrave(uint8_t *o, int w, int h, const char *s, float cx, float cy, float em, float maxw,
@@ -303,19 +285,22 @@ done:
 
 /* a gate's brass shape, pointing up, in a w x h picture; its output's lead up to the top edge (lw wide); its name.
  * Lit: gold. */
+static const uint8_t *gate_fill, *gate_ink;      /* (dfk_gate_pic's colours: else brass, gold when lit) */
 static void paint_gate(int kind, int lit, int w, int h, float lw, int named, uint8_t *o)
 {
     memset(o, 0, (size_t)w * h * 4);
-    art_style st = style(lit ? GOLD : BRASS, 0.4f, fmaxf(1.0f, 0.03f * fminf(w, h)));
+    art_style st = style(gate_fill ? gate_fill : lit ? GOLD : BRASS, gate_fill ? 0.12f : 0.4f, fmaxf(1.0f, 0.04f * fminf(w, h)));
+    if (gate_ink)
+        for (int i = 0; i < 3; i++) st.outer[i] = st.inner[i] = st.mark[i] = gate_ink[i];
     fig *f = fig_new();
     float xl = 0.1f * w, xr = 0.9f * w, xc = 0.5f * w, yb = 0.94f * h, yt = 0.07f * h;
-    int bubble = kind == LG_NOT || kind == LG_NAND || kind == LG_NOR;
+    int bubble = kind == DF_NOT || kind == DF_NAND || kind == DF_NOR;
     float rb = 0.085f * fminf(w, 1.6f * h);
     if (bubble) yt += 2 * rb;
     fig_rect(f, ART_PART, xc - lw / 2, 0, xc + lw / 2, yt + 0.1f * h);
     float p[2 * 200];
     int n = 0;
-    if (kind == LG_AND || kind == LG_NAND) {
+    if (kind == DF_AND || kind == DF_NAND) {
         float rx = (xr - xl) / 2, ry = fminf(rx * 0.9f, (yb - yt) * 0.62f), ym = yt + ry;
         p[n++] = xl; p[n++] = yb;
         p[n++] = xr; p[n++] = yb;
@@ -325,17 +310,17 @@ static void paint_gate(int kind, int lit, int w, int h, float lw, int named, uin
             p[n++] = ym - ry * sinf(a);
         }
         fig_poly(f, ART_PART, p, n / 2);
-    } else if (kind == LG_NOT) {
+    } else if (kind == DF_NOT) {
         float q[] = {xl + 0.03f * w, yb, xr - 0.03f * w, yb, xc, yt};
         fig_poly(f, ART_PART, q, 3);
     } else {
-        float back = 0.17f * (yb - yt), gap = kind == LG_XOR ? 0.13f * (yb - yt) : 0;
+        float back = 0.17f * (yb - yt), gap = kind == DF_XOR ? 0.13f * (yb - yt) : 0;
         float b = yb - gap;
         n = curve(p, n, xl, b, xc, b - 2 * back, xr, b, 16);
         n = curve(p, n, xr, b, xr, yt + 0.42f * (b - yt), xc, yt, 16);
         n = curve(p, n, xc, yt, xl, yt + 0.42f * (b - yt), xl, b, 16);
         fig_poly(f, ART_PART, p, n / 2);
-        if (kind == LG_XOR) {
+        if (kind == DF_XOR) {
             float t = fmaxf(1.5f, 0.06f * (yb - yt));
             int m = curve(p, 0, xl, yb, xc, yb - 2 * back, xr, yb, 16);
             float q[2 * 40];
@@ -347,18 +332,18 @@ static void paint_gate(int kind, int lit, int w, int h, float lw, int named, uin
     if (bubble) fig_ellipse(f, ART_PART, xc, yt - rb, rb, rb);
     fig_render(f, &st, w, h, o);
     fig_free(f);
-    if (!named || h < 26 || kind < LG_NOT || kind > LG_NOR) return;
+    if (!named || h < 26 || kind < DF_NOT || kind > DF_NOR) return;
     /* the name across the body where the shape is wide (Logic Gates' places) */
     float body = yb - yt, ff, wf;
     switch (kind) {
-    case LG_NOT: ff = 0.8f; wf = 0.58f; break;
-    case LG_AND: case LG_NAND: ff = 0.62f; wf = 0.86f; break;
-    case LG_XOR: ff = 0.44f; wf = 0.76f; break;
+    case DF_NOT: ff = 0.8f; wf = 0.58f; break;
+    case DF_AND: case DF_NAND: ff = 0.62f; wf = 0.86f; break;
+    case DF_XOR: ff = 0.44f; wf = 0.76f; break;
     default: ff = 0.52f; wf = 0.78f;
     }
     const uint8_t edge[3] = {255, 238, 176}, cut[3] = {lit ? 92 : 46, lit ? 52 : 30, lit ? 8 : 12};
     float em = fminf(0.42f * body, 0.3f * w);
-    engrave(o, w, h, GNAME[kind], 0.5f * w, yt + ff * body, em, wf * (xr - xl), cut, edge);
+    engrave(o, w, h, GNAME[kind], 0.5f * w, yt + ff * body, em, wf * (xr - xl), gate_ink ? gate_ink : cut, gate_ink ? NULL : edge);
 }
 
 /* ---- the other parts ---------------------------------------------------------------------------------------------- */
@@ -426,15 +411,6 @@ static void paint_cap(int w, int h, uint8_t *o)
             p[0] = 10; p[1] = 12; p[2] = 14;
         }
 }
-/* the gauge's well on a capacitor drawn x0..x1, y0..y1 (as paint_cap places it) */
-static void cap_well(float x, float y, float w, float h, float *wx, float *wy, float *ww, float *wh)
-{
-    *wx = x + 0.6f * w;
-    *wy = y + 0.16f * h;
-    *ww = 0.24f * w;
-    *wh = 0.74f * h;
-}
-
 /* the board timer's plate (w x h): dark steel, a black window for its two digits (drawn live), a lamp under it */
 static void paint_timer_plate(int w, int h, uint8_t *o)
 {
@@ -541,7 +517,7 @@ static void paint_led(int role, int lit, int w, int h, uint8_t *o)
                          OFF[3][3] = {{92, 62, 26}, {24, 74, 40}, {96, 22, 18}},
                          INK_ON[3][3] = {{120, 60, 0}, {14, 70, 30}, {120, 10, 0}},
                          INK_OFF[3][3] = {{214, 170, 120}, {200, 236, 210}, {220, 120, 100}};
-    int c = role == DF_POWER ? 0 : role == DF_DISARM ? 1 : 2;
+    int c = role;
     const uint8_t *dome = lit ? ON[c] : OFF[c], *ink = lit ? INK_ON[c] : INK_OFF[c];
     float xc = w / 2.0f, sb = 0.22f * h, r = fminf(0.46f * w, 0.36f * h);
     art_style sl = style(leg, 0.5f, 1);
@@ -831,7 +807,7 @@ static void paint_emblem(int c, int size, uint8_t *o)
     case 2: h = (int)(0.56f * size); paint_flip(1, w, h, b); break;
     case 3: h = (int)(0.56f * size); paint_cap(w, h, b); break;
     case 4: w = (int)(0.62f * size); paint_timer_plate(w, h, b); break;
-    default: paint_led(DF_DET, 1, w, h, b);
+    default: paint_led(2, 1, w, h, b);
     }
     art_blend(o, size, size, b, w, h, (size - w) / 2, (size - h) / 2);
     free(b);
@@ -844,7 +820,7 @@ static void token(int player, int size, uint8_t *rgba)   /* DISARM, lit */
     int w = (int)(0.7f * size), h = (int)(0.96f * size);
     uint8_t *b = calloc((size_t)w * h, 4);
     if (!b) return;
-    paint_led(DF_DISARM, 1, w, h, b);
+    paint_led(1, 1, w, h, b);
     art_blend(rgba, size, size, b, w, h, (size - w) / 2, (size - h) / 2);
     free(b);
 }
@@ -894,7 +870,7 @@ static void thumb(int variant, int size, uint8_t *rgba)
             p[0] = 26; p[1] = 26; p[2] = 30;
         }
     int lw = (int)(0.17f * S), lh = (int)(1.3f * lw);
-    const int R[3] = {DF_POWER, DF_DISARM, DF_DET};
+    const int R[3] = {0, 1, 2};
     for (int k = 0; k < 3; k++) {
         memset(b, 0, (size_t)size * size * 4);
         paint_led(R[k], k < 2, lw, lh, b);
@@ -906,19 +882,19 @@ static void thumb(int variant, int size, uint8_t *rgba)
         memset(b, 0, (size_t)size * size * 4);
         if (k == 1) paint_flip(1, cw2, ch2, b);
         else if (k == 2) paint_cap(cw2, ch2, b);
-        else paint_gate(LG_AND, 1, cw2, ch2, t, 0, b);
+        else paint_gate(DF_AND, 1, cw2, ch2, t, 0, b);
         art_blend(rgba, size, size, b, cw2, ch2, (int)(x - cw2 / 2.0f), (int)(0.72f * S));
     }
     free(b);
 }
 
-/* ---- the textures ------------------------------------------------------------------------------------------------- */
-static SDL_Texture *t_casing, *t_pcb, *t_chip, *t_gate[LG_KINDS][2][2], *t_plate[2], *t_lever, *t_battery, *t_flip[2],
-    *t_cap, *t_tmr, *t_led[3][2], *t_post[2], *t_dot, *t_glow, *t_puff, *t_digit[11],
-    *t_bar_par;
-static long long made_room = -1;
-static int made_parts = -1, made_shared = -1, made_digits = -1, made_bar = -1;
-static float pw, ph, sw_w, sw_h, tg_w, tg_h, lamp_w, lamp_h, post_d, cable_t, gate_w[2], gate_h, dig_w, dig_h;
+/* ---- the kit: the part pictures at any size (kept), shapes, digits ------------------------------------------------ */
+typedef struct { int what, k, w, h; SDL_Texture *t; } pic;
+#define PICS 96
+static pic PIC[PICS];
+static int npic;
+static SDL_Texture *t_dot, *t_glow, *t_puff, *t_bar_par;
+static int made_shared = -1, made_bar = -1;
 
 static SDL_Texture *tex_buf(int w, int h, uint8_t *b)
 {
@@ -927,90 +903,150 @@ static SDL_Texture *tex_buf(int w, int h, uint8_t *b)
     return t;
 }
 
-static SDL_Texture *made(SDL_Texture **t, int w, int h, void (*paint)(int, int, int, uint8_t *), int k)
+static void pics_free(void)
 {
-    uint8_t *b;
-    if (!*t && w > 0 && h > 0 && (b = calloc((size_t)w * h, 4))) {
-        paint(k, w, h, b);
-        *t = tex_buf(w, h, b);
-    }
-    return *t;
+    for (int i = 0; i < npic; i++) ui_free(&PIC[i].t);
+    npic = 0;
 }
 
-static void p_chip(int k, int w, int h, uint8_t *o) { (void)k; paint_chip(w, h, o); }
-static void p_plate(int k, int w, int h, uint8_t *o) { paint_plate_sw(k, w, h, o); }
-static void p_lever(int k, int w, int h, uint8_t *o) { (void)k; paint_lever(w, h, o); }
-static void p_battery(int k, int w, int h, uint8_t *o) { (void)k; paint_battery(w, h, o); }
-static void p_flip(int k, int w, int h, uint8_t *o) { paint_flip(k, w, h, o); }
-static void p_cap(int k, int w, int h, uint8_t *o) { (void)k; paint_cap(w, h, o); }
-static void p_tmr(int k, int w, int h, uint8_t *o) { (void)k; paint_timer_plate(w, h, o); }
-static void p_post(int k, int w, int h, uint8_t *o) { (void)h; paint_post(k, w, o); }
-static void p_digit(int k, int w, int h, uint8_t *o) { paint_digit(k < 10 ? SEG[k] : 0x7f, w, h, o); }
-
-static SDL_Texture *gate_tex(int k, int lit, int w3)
+SDL_Texture *dfk_pic(int what, int k, int w, int h)
 {
-    SDL_Texture **t = &t_gate[k][lit][w3];
-    int gw = (int)gate_w[w3], gh = (int)gate_h;
-    uint8_t *b;
-    if (!*t && (b = calloc((size_t)gw * gh, 4))) {
-        paint_gate(k, lit, gw, gh, tw, 1, b);
-        *t = tex_buf(gw, gh, b);
+    if (w < 1 || h < 1 || w > 4096 || h > 4096) return NULL;
+    for (int i = 0; i < npic; i++)
+        if (PIC[i].what == what && PIC[i].k == k && PIC[i].w == w && PIC[i].h == h) return PIC[i].t;
+    if (npic >= PICS) pics_free();
+    uint8_t *b = calloc((size_t)w * h, 4);
+    if (!b) return NULL;
+    switch (what) {
+    case DFK_CHIP: paint_chip(w, h, b); break;
+    case DFK_GATE: case DFK_GATE_LIT: paint_gate(k, what == DFK_GATE_LIT, w, h, fmaxf(2, 0.07f * w), 1, b); break;
+    case DFK_PLATE: paint_plate_sw(k, w, h, b); break;
+    case DFK_LEVER: paint_lever(w, h, b); break;
+    case DFK_BATTERY: paint_battery(w, h, b); break;
+    case DFK_FLIP: paint_flip(k, w, h, b); break;
+    case DFK_CAP: paint_cap(w, h, b); break;
+    case DFK_TIMER: paint_timer_plate(w, h, b); break;
+    case DFK_POST: paint_post(k, w < h ? w : h, b); break;
+    case DFK_LED: paint_led(k / 2, k & 1, w, h, b); break;
+    case DFK_DIGIT: paint_digit(k < 10 ? SEG[k] : 0x7f, w, h, b); break;
     }
-    return *t;
+    PIC[npic] = (pic){what, k, w, h, tex_buf(w, h, b)};
+    return PIC[npic++].t;
 }
 
-static SDL_Texture *led_tex(int role, int lit)
+typedef struct { int kind, w, h; uint8_t f[3], k[3]; SDL_Texture *t; } gpic;
+#define GPICS 48
+static gpic GP[GPICS];
+static int ngp;
+
+SDL_Texture *dfk_gate_pic(int kind, int w, int h, const uint8_t fill[3], const uint8_t ink[3])
 {
-    int c = role == DF_POWER ? 0 : role == DF_DISARM ? 1 : 2;
-    SDL_Texture **t = &t_led[c][lit];
-    int w = (int)lamp_w, h = (int)lamp_h;
-    uint8_t *b;
-    if (!*t && (b = calloc((size_t)w * h, 4))) {
-        paint_led(role, lit, w, h, b);
-        *t = tex_buf(w, h, b);
+    if (w < 4 || h < 4 || w > 2048 || h > 2048) return NULL;
+    for (int i = 0; i < ngp; i++)
+        if (GP[i].kind == kind && GP[i].w == w && GP[i].h == h && !memcmp(GP[i].f, fill, 3) && !memcmp(GP[i].k, ink, 3))
+            return GP[i].t;
+    if (ngp >= GPICS) {
+        for (int i = 0; i < ngp; i++) ui_free(&GP[i].t);
+        ngp = 0;
     }
-    return *t;
+    uint8_t *b = calloc((size_t)w * h, 4);
+    if (!b) return NULL;
+    gate_fill = fill;
+    gate_ink = ink;
+    paint_gate(kind, 0, w, h, 0.01f, 1, b);
+    gate_fill = gate_ink = NULL;
+    GP[ngp] = (gpic){kind, w, h, {fill[0], fill[1], fill[2]}, {ink[0], ink[1], ink[2]}, tex_buf(w, h, b)};
+    return GP[ngp++].t;
 }
 
-static void free_parts(void)
+void dfk_line(float x0, float y0, float x1, float y1, float w, const uint8_t rgb[3], uint8_t a)
 {
-    ui_free(&t_chip);
-    ui_free(&t_lever);
-    ui_free(&t_battery);
-    ui_free(&t_cap);
-    ui_free(&t_tmr);
-    for (int k = 0; k < LG_KINDS; k++)
-        for (int i = 0; i < 4; i++) ui_free(&t_gate[k][i / 2][i % 2]);
-    for (int i = 0; i < 2; i++) {
-        ui_free(&t_plate[i]);
-        ui_free(&t_flip[i]);
-        ui_free(&t_post[i]);
-    }
-    for (int i = 0; i < 6; i++) ui_free(&t_led[i / 2][i % 2]);
+    float dx = x1 - x0, dy = y1 - y0, l = hypotf(dx, dy);
+    if (l < 1e-3f) return;
+    float nx = -dy / l * w / 2, ny = dx / l * w / 2;
+    SDL_Color c = {rgb[0], rgb[1], rgb[2], a};
+    SDL_Vertex v[4] = {{{x0 + nx, y0 + ny}, c, {0, 0}}, {{x1 + nx, y1 + ny}, c, {0, 0}},
+                       {{x1 - nx, y1 - ny}, c, {0, 0}}, {{x0 - nx, y0 - ny}, c, {0, 0}}};
+    static const int idx[6] = {0, 1, 2, 0, 2, 3};
+    SDL_RenderGeometry(ui.r, NULL, v, 4, idx, 6);
 }
 
-static void part_sizes(void)
+void dfk_oval(float cx, float cy, float w, float h, const uint8_t rgb[3], uint8_t a)
 {
-    int key = (int)(cw * 8) * 8192 + (int)(ch * 8);
-    if (made_parts == key) return;
-    made_parts = key;
-    float m = fminf(cw, ch);
-    tw = fmaxf(2.5f, roundf(0.05f * m));
-    pw = roundf(2 * LG_HALF * cw);
-    ph = roundf(LG_NH * ch);
-    gate_h = floorf(0.92f * ph);
-    for (int w3 = 0; w3 < 2; w3++)
-        gate_w[w3] = floorf(fminf(0.94f * pw, fmaxf(0.6f * cw, w3 ? 1.6f * gate_h : 1.2f * gate_h)));
-    sw_w = roundf(fminf(2 * LG_SW_HALF * cw * 0.94f, 0.75f * ph));
-    sw_h = ph;
-    tg_w = floorf(fminf(0.72f * cw, 0.9f * ph));   /* a toggle: chunkier than the slot Logic Gates leaves, and
-                                                 * reaching under the bottom row */
-    tg_h = floorf(1.3f * ph);
-    lamp_h = roundf((LG_NH + LG_PAD_T - 0.04f) * ch);
-    lamp_w = roundf(fminf(0.8f * cw, 0.8f * lamp_h));
-    cable_t = roundf(fmaxf(7, 2.1f * tw));
-    post_d = roundf(1.6f * cable_t) + 1;
-    free_parts();
+    if (!t_dot) return;
+    SDL_SetTextureColorMod(t_dot, rgb[0], rgb[1], rgb[2]);
+    SDL_SetTextureAlphaMod(t_dot, a);
+    ui_put_c(t_dot, cx, cy, w, h);
+    SDL_SetTextureAlphaMod(t_dot, 255);
+    SDL_SetTextureColorMod(t_dot, 255, 255, 255);
+}
+
+void dfk_disc(float cx, float cy, float d, const uint8_t rgb[3], uint8_t a)
+{
+    if (!t_dot) return;
+    SDL_SetTextureColorMod(t_dot, rgb[0], rgb[1], rgb[2]);
+    SDL_SetTextureAlphaMod(t_dot, a);
+    ui_put_c(t_dot, cx, cy, d, d);
+    SDL_SetTextureAlphaMod(t_dot, 255);
+    SDL_SetTextureColorMod(t_dot, 255, 255, 255);
+}
+
+void dfk_glow(float x, float y, float d, float a, const uint8_t rgb[3])
+{
+    if (!t_glow) return;
+    SDL_SetTextureColorMod(t_glow, rgb[0], rgb[1], rgb[2]);
+    SDL_SetTextureAlphaMod(t_glow, (Uint8)clampf(255 * a, 0, 255));
+    ui_put_c(t_glow, x, y, d, d);
+    SDL_SetTextureAlphaMod(t_glow, 255);
+    SDL_SetTextureColorMod(t_glow, 255, 255, 255);
+}
+
+static float ghost_a = 24 / 255.0f;            /* the unlit segments' alpha */
+
+static void digit_at(float x, float y, float w, float h, int d, const uint8_t rgb[3], float a)
+{
+    SDL_Texture *g = dfk_pic(DFK_DIGIT, 10, (int)w, (int)h), *t = d >= 0 ? dfk_pic(DFK_DIGIT, d, (int)w, (int)h) : NULL;
+    if (g && ghost_a > 0) {
+        SDL_SetTextureColorMod(g, rgb[0], rgb[1], rgb[2]);
+        SDL_SetTextureAlphaMod(g, (Uint8)(255 * ghost_a));
+        ui_put(g, x, y, w, h);
+        SDL_SetTextureAlphaMod(g, 255);
+        SDL_SetTextureColorMod(g, 255, 255, 255);
+    }
+    if (t) {
+        SDL_SetTextureColorMod(t, rgb[0], rgb[1], rgb[2]);
+        SDL_SetTextureAlphaMod(t, (Uint8)clampf(255 * a, 0, 255));
+        ui_put(t, x, y, w, h);
+        SDL_SetTextureAlphaMod(t, 255);
+        SDL_SetTextureColorMod(t, 255, 255, 255);
+    }
+}
+
+void dfk_number(float cx, float cy, float h, int n, int digits, const uint8_t rgb[3], float a)
+{
+    float w = floorf(0.56f * h), gap = 0.12f * w, x = cx - (digits * w + (digits - 1) * gap) / 2;
+    h = floorf(h);
+    for (int k = 0; k < digits; k++) {
+        int p = 1;
+        for (int j = k + 1; j < digits; j++) p *= 10;
+        digit_at(x + k * (w + gap), cy - h / 2, w, h, n / p % 10, rgb, a);
+    }
+}
+
+void dfk_clock(float cx, float cy, float h, int secs, int colon, const uint8_t rgb[3], float a, float ghost)
+{
+    h = floorf(h);
+    float w = floorf(0.56f * h), gap = 0.12f * w, cl = 0.45f * w, total = 3 * w + 2 * gap + cl, x = cx - total / 2;
+    int mm = secs / 60, ss = secs % 60;
+    ghost_a = ghost;
+    digit_at(x, cy - h / 2, w, h, mm % 10, rgb, a);
+    digit_at(x + w + gap + cl, cy - h / 2, w, h, ss / 10, rgb, a);
+    digit_at(x + 2 * w + 2 * gap + cl, cy - h / 2, w, h, ss % 10, rgb, a);
+    ghost_a = 24 / 255.0f;
+    float dd = 0.16f * w, cxp = x + w + gap + cl / 2 - 0.05f * w;
+    for (int k = 0; k < 2; k++)
+        ui_fill(cxp - dd / 2, cy + (k ? 0.2f : -0.2f) * h - dd / 2, dd, dd, rgb[0], rgb[1], rgb[2],
+                (Uint8)(colon ? 255 * a : 60 * a));
 }
 
 static void shared_textures(void)
@@ -1032,78 +1068,318 @@ static void shared_textures(void)
     if (b) { art_disc(g, white, 1, 0.8f, b); t_puff = tex_buf(g, g, b); }
 }
 
-/* ---- the layout ------------------------------------------------------------------------------------------------- */
-static void room_textures(void)
+/* ---- the board's traces: each cell's distance from its net's driver -------------------------------------------- */
+static float DIST[DF_H][DF_W][2], NETLEN[DF_NETS];
+static float PINDIST[DF_PARTS][3];              /* the change's way to each input of a part (cells) */
+static int MPIN[3];                             /* the module's pins (D.pin's), -1 none */
+
+static int any_layer(const df_level *D, int x, int y) { return D->mask[y][x][0] ? 0 : 1; }
+
+static void distances(void)
 {
-    long long key = ((long long)CS.w * 4096 + (int)CS.h) * 4096 + (int)PB.w;
-    if (made_room == key) return;
-    made_room = key;
-    int W = (int)CS.w, H = (int)CS.h;
-    uint8_t *b = calloc((size_t)W * H, 4);
-    if (b) {
-        box win = {BAND.x - CS.x, BAND.y - CS.y, BAND.w, BAND.h};
-        paint_casing(W, H, win, b);
-        ui_free(&t_casing);
-        t_casing = tex_buf(W, H, b);
+    const df_level *D = &G.D;
+    static int qx[DF_H * DF_W * 2], qy[DF_H * DF_W * 2], ql[DF_H * DF_W * 2];
+    for (int y = 0; y < DF_H; y++)
+        for (int x = 0; x < DF_W; x++) DIST[y][x][0] = DIST[y][x][1] = 1e9f;
+    int n = 0;
+    for (int k = 0; k < D->npins; k++)          /* the drivers' pins */
+        if (D->pin[k].out) {
+            const df_pin *p = &D->pin[k];
+            DIST[p->y][p->x][p->layer] = 0.5f;
+            qx[n] = p->x, qy[n] = p->y, ql[n++] = p->layer;
+        }
+    for (int k = 0; k < D->ncut; k++) {         /* the cables' far pads */
+        const df_cablegeo *c = &D->cg[k];
+        int l = any_layer(D, c->bx, c->by);
+        DIST[c->by][c->bx][l] = 0;
+        qx[n] = c->bx, qy[n] = c->by, ql[n++] = l;
     }
-    W = (int)PB.w;
-    H = (int)PB.h;
-    b = calloc((size_t)W * H, 4);
-    if (b) {
-        paint_pcb(W, H, b);
-        ui_free(&t_pcb);
-        t_pcb = tex_buf(W, H, b);
+    for (int y = 0; y < D->h; y++)               /* a net nobody drives: from its first cell */
+        for (int x = 0; x < D->w; x++)
+            for (int l = 0; l < D->layers; l++) {
+                int net = D->net[y][x][l];
+                if (net == DF_NONE || D->driver[net] != DF_NONE) continue;
+                int seen = 0;
+                for (int i = 0; i < n && !seen; i++) seen = D->net[qy[i]][qx[i]][ql[i]] == net;
+                if (seen) continue;
+                DIST[y][x][l] = 0;
+                qx[n] = x, qy[n] = y, ql[n++] = l;
+            }
+    for (int changed = 1, guard = 0; changed && guard < 600; guard++) {   /* (relaxed until settled: few cells) */
+        changed = 0;
+        for (int y = 0; y < D->h; y++)
+            for (int x = 0; x < D->w; x++)
+                for (int l = 0; l < D->layers; l++) {
+                    float here = DIST[y][x][l];
+                    if (here >= 1e8f) continue;
+                    if (D->mask[y][x][!l] && D->net[y][x][!l] == D->net[y][x][l] && here < DIST[y][x][!l] - 1e-4f) {
+                        DIST[y][x][!l] = here;  /* (through a via, a pad) */
+                        changed = 1;
+                    }
+                    for (int d = 0; d < 8; d++) {
+                        if (!(D->mask[y][x][l] & (1u << d))) continue;
+                        int nx = x + df_dx[d], ny = y + df_dy[d];
+                        if (nx < 0 || ny < 0 || nx >= D->w || ny >= D->h || !D->mask[ny][nx][l]) continue;
+                        float step = d & 1 ? 1.4142f : 1, *there = &DIST[ny][nx][l];
+                        if (here + step < *there - 1e-4f) { *there = here + step; changed = 1; }
+                    }
+                }
     }
-    dig_h = floorf(0.72f * BAND.h);
-    dig_w = floorf(0.56f * dig_h);
-    if (made_digits != (int)dig_h) {
-        made_digits = (int)dig_h;
-        for (int i = 0; i < 11; i++) ui_free(&t_digit[i]);
+    for (int k = 0; k < DF_NETS; k++) NETLEN[k] = 0;
+    for (int y = 0; y < D->h; y++)
+        for (int x = 0; x < D->w; x++)
+            for (int l = 0; l < D->layers; l++) {
+                int net = D->net[y][x][l];
+                if (net != DF_NONE && DIST[y][x][l] < 1e8f && DIST[y][x][l] + 0.5f > NETLEN[net])
+                    NETLEN[net] = DIST[y][x][l] + 0.5f;
+            }
+    for (int i = 0; i < D->nparts; i++)
+        for (int s = 0; s < 3; s++) PINDIST[i][s] = 0;
+    for (int k = 0; k < 3; k++) MPIN[k] = -1;
+    for (int k = 0; k < D->npins; k++) {
+        const df_pin *p = &D->pin[k];
+        if (p->out) continue;
+        const df_part *q = &D->p[p->part];
+        for (int s = 0; s < q->nin; s++)
+            if (q->in[s] == p->net) PINDIST[p->part][s] = DIST[p->y][p->x][p->layer] + 0.5f;
+        if (p->part == D->module)
+            for (int m = 0; m < 3; m++)
+                if (D->mpin[m] == p->net) MPIN[m] = k;
+    }
+    if (D->det >= 0) {                          /* the detonator: at its pad */
+        const df_part *q = &D->p[D->det];
+        PINDIST[D->det][0] = DIST[q->y][q->x][any_layer(D, q->x, q->y)];
+    }
+    for (int k = 0; k < D->ncut; k++) {         /* a cable: from its feeding pad's place */
+        const df_cablegeo *c = &D->cg[k];
+        PINDIST[D->cut[k]][0] = DIST[c->ay][c->ax][any_layer(D, c->ax, c->ay)];
     }
 }
 
-/* the casing in the room; its timer band at the top; the board under it; the circuit as big as the board allows */
+/* ---- the change running along the traces ------------------------------------------------------------------------ */
+typedef struct {
+    Uint32 t0;                                  /* 0: none */
+    df_values a, b;                             /* the values before, after */
+    float start[DF_NETS];                       /* when the change sets off along each net (ms after t0) */
+    float arr[DF_PARTS];                        /* when each part shows its new value */
+    float end;
+    int origin, pulse;                          /* the part moved (or firing); a capacitor's pulse in this one */
+} wave;
+#define WAVES DF_STEPS
+static wave WV[WAVES];
+static int nwv;
+static Uint32 now_ms;
+static struct { int cable; Uint32 t; int mend; } snip = {-1, 0, 0};
+static struct { int sw; Uint32 t; } flip = {-1, 0};
+static struct { int on; df_move m; Uint32 t; } hint;
+static Uint32 deny_reset, boom_t, win_t;
+static int boom_at;                             /* where it blew: 1 the module's DETONATE, 0 the countdown */
+static int boomed;                              /* its sound played */
+
+static void wave_make(wave *v, const df_values *a, const df_values *b, int origin, Uint32 t0)
+{
+    const df_level *D = &G.D;
+    v->a = *a;
+    v->b = *b;
+    v->t0 = t0 ? t0 : 1;
+    v->origin = origin;
+    v->pulse = 0;
+    v->end = 0;
+    for (int n = 0; n < DF_NETS; n++) v->start[n] = 0;
+    for (int o = 0; o < D->nparts; o++) {
+        int i = D->order[o];
+        const df_part *p = &D->p[i];
+        float m = -1;
+        if (i == origin) m = p->role == DF_CABLE ? 0.25f * CUT_MS : 0.6f * FLIP_MS;
+        for (int s = 0; s < p->nin; s++) {
+            int n = p->in[s];
+            if (a->net[n] != b->net[n]) m = fmaxf(m, v->start[n] + PINDIST[i][s] * CELL_MS);
+        }
+        v->arr[i] = m < 0 ? 0 : m;
+        if (v->arr[i] > v->end) v->end = v->arr[i];
+        for (int s = 0; s < p->nout; s++) {
+            int n = p->out[s];
+            v->start[n] = v->arr[i];
+            if (a->net[n] != b->net[n] && v->start[n] + NETLEN[n] * CELL_MS > v->end)
+                v->end = v->start[n] + NETLEN[n] * CELL_MS;
+        }
+    }
+}
+
+static const wave *cur_wave(void)                /* the wave showing now (the last begun), or NULL */
+{
+    for (int k = nwv - 1; k >= 0; k--)
+        if (now_ms >= WV[k].t0 || k == 0) return &WV[k];
+    return NULL;
+}
+static float wave_t(const wave *v) { return v ? (float)(int)(now_ms - v->t0) : 1e9f; }
+static int blown(void) { return G.over == DF_LOST && boom_t && now_ms >= boom_t; }
+/* disarmed and dying: 0 alive .. 1 all dark */
+static float dark(void)
+{
+    if (G.over != DF_WON || !win_t || now_ms < win_t + DARK_MS) return 0;
+    float q = (now_ms - win_t - DARK_MS) / (float)FADE_MS;
+    if (q < 1) ui_animate();
+    return clampf(q, 0, 1);
+}
+static int dead(void) { return blown() || dark() > 0; }
+
+static int animating(void)
+{
+    for (int k = 0; k < nwv; k++)
+        if ((float)(int)(now_ms - WV[k].t0) < WV[k].end + 40) return 1;
+    return 0;
+}
+
+int dfs_out(const df_scene *s, int part)
+{
+    (void)s;
+    if (dead()) return 0;
+    const wave *v = cur_wave();
+    if (!v) return G.v.out[part];
+    return wave_t(v) >= v->arr[part] ? v->b.out[part] : v->a.out[part];
+}
+
+int dfs_net_lit(const df_scene *s, int net, float d)
+{
+    (void)s;
+    if (net == DF_NONE || dead()) return 0;
+    const wave *v = cur_wave();
+    if (!v) return G.v.net[net];
+    return wave_t(v) >= v->start[net] + d * CELL_MS ? v->b.net[net] : v->a.net[net];
+}
+
+float dfs_dist(const df_scene *s, int x, int y, int layer)
+{
+    (void)s;
+    float d = DIST[y][x][layer];
+    return d > 1e8f ? 0 : d;
+}
+
+int dfs_lit(const df_scene *s, int x, int y, int layer)
+{
+    return dfs_net_lit(s, s->D->net[y][x][layer], dfs_dist(s, x, y, layer));
+}
+
+float dfs_front(const df_scene *s, int net)
+{
+    (void)s;
+    const wave *v = cur_wave();
+    if (!v || dead() || net == DF_NONE || v->a.net[net] == v->b.net[net]) return -1;
+    float f = (wave_t(v) - v->start[net]) / CELL_MS;
+    return f < 0 || f > NETLEN[net] ? -1 : f;
+}
+
+int dfs_pin(const df_scene *s, int which)
+{
+    if (dead()) return 0;
+    if (which == DF_PIN_D) {
+        if (G.D.det < 0) return 0;
+        const df_part *q = &G.D.p[G.D.det];
+        return dfs_net_lit(s, q->in[0], PINDIST[G.D.det][0]);
+    }
+    int k = MPIN[which];
+    if (k < 0) return 0;
+    const df_pin *p = &G.D.pin[k];
+    return dfs_net_lit(s, p->net, DIST[p->y][p->x][p->layer] + 0.5f);
+}
+
+void dfs_center(const df_scene *s, float x, float y, float *px, float *py)
+{
+    *px = s->x0 + (x + 0.5f) * s->cell;
+    *py = s->y0 + (y + 0.5f) * s->cell;
+}
+
+box dfs_part_box(const df_scene *s, int part)
+{
+    const df_part *p = &s->D->p[part];
+    return (box){s->x0 + p->x * s->cell, s->y0 + p->y * s->cell, p->w * s->cell, p->h * s->cell};
+}
+
+/* the sticks of explosive: standing behind the board, showing above it and below it (the fit leaves CHARGE_TOP cells
+ * above the board, for their tops and the fuses' loops, and CHARGE_BOT below, for their ends) */
+#define CHARGE_TOP 2.2f
+#define CHARGE_BOT 1.3f
+box dfs_charge(const df_scene *s)
+{
+    float c = s->cell;
+    return (box){s->board.x - 0.12f * c, s->board.y - 1.3f * c, s->board.w + 0.24f * c, s->board.h + 2.5f * c};
+}
+
+/* a cable's arc: from its feeding pad to the other, bowed sideways and lifted (its shadow is the look's); its bow's
+ * side and height the ones that keep it off the parts (their symbols stay readable), found once a board */
+static void cable_arc(const df_level *D, int k, float sign, float f, float t, float *x, float *y)
+{
+    const df_cablegeo *c = &D->cg[k];
+    float ax = c->ax + 0.5f, ay = c->ay + 0.5f, bx = c->bx + 0.5f, by = c->by + 0.5f;   /* (in cells) */
+    float dx = bx - ax, dy = by - ay, l = hypotf(dx, dy) + 1e-3f;
+    float nx = -dy / l, ny = dx / l;
+    if (ny > 0 || (fabsf(ny) < 1e-3f && (k & 1))) nx = -nx, ny = -ny;
+    float bow = fminf(0.28f * l, 2.6f) * f * sign;
+    float u = 1 - t, b4 = 4 * t * u;
+    *x = u * ax + t * bx + nx * bow * b4;
+    *y = u * ay + t * by + ny * bow * b4 - 0.25f * b4;
+}
+
+static float BOW[DF_MAXCUT][2];                 /* each cable's bow: its side, its height */
+static const df_level *bow_for;
+
+static void cable_bows(const df_level *D)
+{
+    static const float F[4] = {1, 0.7f, 0.45f, 0.2f};
+    for (int k = 0; k < D->ncut; k++) {
+        float best = 1e9f;
+        for (int sgn = 0; sgn < 2; sgn++)
+            for (int j = 0; j < 4; j++) {
+                float over = 0, sign = sgn ? -1.0f : 1.0f;
+                for (int q = 2; q <= 22; q++) {     /* (its points over a part's body, the module's not counted) */
+                    float x, y;
+                    cable_arc(D, k, sign, F[j], q / 24.0f, &x, &y);
+                    for (int i = 0; i < D->nparts; i++) {
+                        const df_part *p = &D->p[i];
+                        if (p->role == DF_CABLE || p->role == DF_DET || p->role == DF_MODULE) continue;
+                        if (x > p->x - 0.2f && x < p->x + p->w + 0.2f && y > p->y - 0.2f && y < p->y + p->h + 0.2f)
+                            over += 1;
+                    }
+                    if (x < 0 || y < 3 || x > D->w || y > D->h) over += 0.5f;
+                }
+                over += 0.15f * j + 0.1f * sgn;     /* (the high bow, its first side, when all else is equal) */
+                if (over < best) { best = over; BOW[k][0] = sign; BOW[k][1] = F[j]; }
+            }
+    }
+    bow_for = D;
+}
+
+void dfs_cable(const df_scene *s, int k, float t, float *x, float *y)
+{
+    if (bow_for != s->D) cable_bows(s->D);
+    float cx, cy;
+    cable_arc(s->D, k, BOW[k][0], BOW[k][1], t, &cx, &cy);
+    *x = s->x0 + cx * s->cell;
+    *y = s->y0 + cy * s->cell;
+}
+
+/* ---- the layout ------------------------------------------------------------------------------------------------- */
+static box B, BOARD;
+static float cell, gx0, gy0;
+enum { T_RESET, T_HINT, T_SKIN, TOOLS };
+
 static void fit(void)
 {
-    float u = ui.unit, m = fmaxf(4, 0.025f * fminf(B.w, B.h));
-    CS = (box){floorf(B.x + m), floorf(B.y + m), floorf(B.w - 2 * m), floorf(B.h - 2 * m)};
-    float in = fmaxf(6, 0.04f * fminf(CS.w, CS.h));
-    if (wide) {                                 /* lying: the timer in a column on the left */
-        float col = floorf(clampf(0.27f * CS.w, 3.2f * u, 0.4f * CS.w)), bw = col - 1.6f * in;
-        BAND = (box){floorf(CS.x + 1.5f * in), floorf(CS.y + 2.6f * in), floorf(bw - 0.6f * in), 0};
-        BAND.h = floorf(fminf(BAND.w / 2.6f, 2.1f * u));
-        PB = (box){CS.x + col + 0.4f * in, CS.y + in, 0, CS.h - 2 * in};
-        PB.w = floorf(CS.x + CS.w - in - PB.x);
-    } else {
-        float bh = clampf(0.13f * CS.h, 1.2f * u, 1.9f * u), bw = fminf(CS.w - 2 * in - 1.6f * bh, 3.8f * bh);
-        BAND = (box){floorf(CS.x + (CS.w - bw) / 2), floorf(CS.y + in), floorf(bw), floorf(bh)};
-        PB = (box){CS.x + in, floorf(BAND.y + bh + 0.6f * in), CS.w - 2 * in, 0};
-        PB.h = floorf(CS.y + CS.h - in - PB.y);
-    }
-    panel = PB;
-    room_textures();
-    if (!G.D.L.nn) return;
-    float mm = 0.05f * fminf(PB.w, PB.h), iw = PB.w - 2 * mm, ih = PB.h - 2 * mm;
-    lg_part_size(&G.D.L, iw, ih, &cw, &ch);
-    cw = floorf(cw);
-    ch = floorf(ch);
-    float cols = G.D.L.width, span = G.D.L.height + LG_PAD_B + LG_PAD_T, gaps = 0;
-    for (int k = 0; k + 1 < G.D.L.layers; k++) gaps += G.D.L.ly[k + 1] - G.D.L.ly[k] - LG_NH;
-    gs = 1;
-    if (gaps > 0 && ih > span * ch) {
-        float most = 2.0f * LG_NH * (G.D.L.layers - 1) / gaps;
-        gs = fmaxf(1, fminf(1 + (ih - span * ch) / (gaps * ch), most));
-    }
-    span += gaps * (gs - 1);
-    ox = floorf(PB.x + PB.w / 2 - cols * cw / 2);
-    oy = floorf(PB.y + PB.h / 2 + (span / 2 - LG_PAD_B) * ch);
-    part_sizes();
+    const df_level *D = &G.D;
+    if (!D->w) return;
+    float m = 0.6f, W = D->w + 2 * m, H = D->h + 2 * m, HH = H + CHARGE_TOP + CHARGE_BOT;   /* (the explosive) */
+    cell = floorf(fminf(fminf(B.w / W, B.h / HH), 1.5f * ui.unit));
+    BOARD = (box){floorf(B.x + (B.w - W * cell) / 2), floorf(B.y + (B.h - HH * cell) / 2 + CHARGE_TOP * cell),
+                  floorf(W * cell), floorf(H * cell)};
+    gx0 = BOARD.x + m * cell;
+    gy0 = BOARD.y + m * cell;
+    ui_board_used(BOARD.x, BOARD.y, BOARD.w, BOARD.h);
 }
 
 static void layout(box b)
 {
     B = b;
-    wide = b.w > 1.08f * b.h;
     ui_tools_shown(TOOLS);
     shared_textures();
     fit();
@@ -1122,105 +1398,11 @@ static void clock_frame(void)
 }
 static int left_ms(void) { int l = G.D.secs * 1000 - (int)clk.ms; return l < 0 ? 0 : l; }
 
-/* ---- the change running along the wires ------------------------------------------------------------------------- */
-typedef struct {
-    Uint32 t0;                                  /* 0: none */
-    df_values a, b;                             /* the values before, after */
-    float wst[LG_WIRES];                        /* when the change sets off along each wire (ms after t0) */
-    float arr[LG_NODES];                        /* when each part shows its new value */
-    float end;
-    int origin, pulse;                          /* the part moved (or firing); a capacitor's pulse in this one */
-} wave;
-#define WAVES DF_STEPS
-static wave WV[WAVES];
-static int nwv;
-static Uint32 now_ms;
-static struct { int wire; Uint32 t; int mend; } snip = {-1, 0, 0};
-static struct { int node; Uint32 t; } flip = {-1, 0};
-static struct { int on; df_move m; Uint32 t; } hint;
-static Uint32 deny_reset, boom_t, win_t;
-static int boom_at;                             /* the part it blew at (DETONATE), -1 the timer */
-static int boomed;                              /* its sound played */
-
-static int changed(const wave *v, int w) { return v->a.wsrc[w] != v->b.wsrc[w] || v->a.wend[w] != v->b.wend[w]; }
-
-static void wave_make(wave *v, const df_values *a, const df_values *b, int origin, int cutw, Uint32 t0)
-{
-    const lg_level *L = &G.D.L;
-    v->a = *a;
-    v->b = *b;
-    v->t0 = t0 ? t0 : 1;
-    v->origin = origin;
-    v->pulse = 0;
-    v->end = 0;
-    for (int w = 0; w < L->nw; w++) v->wst[w] = 0;
-    for (int i = 0; i < L->nn; i++) {
-        float m = -1;
-        if (i == origin) m = 0.6f * FLIP_MS;
-        for (int k = 0; k < L->n[i].nin; k++) {
-            int w = L->n[i].in[k];
-            if (changed(v, w)) m = fmaxf(m, v->wst[w] + STEP_MS);
-        }
-        v->arr[i] = m < 0 ? 0 : m;
-        if (v->arr[i] > v->end) v->end = v->arr[i];
-        for (int w = 0; w < L->nw; w++)
-            if (L->w[w].from == i) {
-                v->wst[w] = v->arr[i];
-                if (w == cutw) v->wst[w] = -STEP_MS * L->w[w].fs / fmaxf(0.01f, L->w[w].len);
-                if (changed(v, w) && v->wst[w] + STEP_MS > v->end) v->end = v->wst[w] + STEP_MS;
-            }
-    }
-}
-
-static const wave *cur_wave(void)                /* the wave showing now (the last begun), or NULL */
-{
-    for (int k = nwv - 1; k >= 0; k--)
-        if (now_ms >= WV[k].t0 || k == 0) return &WV[k];
-    return NULL;
-}
-static float wave_t(const wave *v) { return v ? (float)(int)(now_ms - v->t0) : 1e9f; }
-
-static int out_of(int i)                         /* a part's output as shown */
-{
-    const wave *v = cur_wave();
-    if (!v) return G.v.out[i];
-    return wave_t(v) >= v->arr[i] ? v->b.out[i] : v->a.out[i];
-}
-static int blown(void) { return G.over == DF_LOST && boom_t && now_ms >= boom_t; }
-static int powered_shown(void) { return !blown() && out_of(G.D.power); }
-
-static float front(int w)
-{
-    const lg_wire *W = &G.D.L.w[w];
-    const wave *v = cur_wave();
-    if (!v) return W->len + 1;
-    float f = (wave_t(v) - v->wst[w]) / STEP_MS;
-    return clampf(f, 0, 1) * (W->len + 0.01f);
-}
-
-static int lit_at(int w, float s, float f)
-{
-    const lg_wire *W = &G.D.L.w[w];
-    const wave *v = cur_wave();
-    const df_values *a = v ? &v->a : &G.v, *b = v ? &v->b : &G.v;
-    int fresh = s <= f;
-    float fs = W->cuttable ? W->fs : W->len + 1;
-    if (s < fs) return fresh ? b->wsrc[w] : a->wsrc[w];
-    return fresh ? b->wend[w] : a->wend[w];
-}
-
-static int animating(void)
-{
-    for (int k = 0; k < nwv; k++)
-        if ((float)(int)(now_ms - WV[k].t0) < WV[k].end + 40) return 1;
-    return 0;
-}
-
 static void calm(void)
 {
     nwv = 0;
-    snip.wire = -1;
-    flip.node = -1;
+    snip.cable = -1;
+    flip.sw = -1;
     hint.on = 0;
     deny_reset = 0;
     boom_t = win_t = 0;
@@ -1237,25 +1419,25 @@ static void fresh_clock(void)
     last_sec = -1;
 }
 
-static void opened(void)
-{
-    calm();
-    fresh_clock();
-    made_parts = -1;
-    if (B.w > 0) fit();
-}
-
 static void start(int level)
 {
     if (!df_open(&G, level)) df_open(&G, 0);
-    opened();
+    bow_for = NULL;
+    distances();
+    calm();
+    fresh_clock();
+    if (B.w > 0) fit();
 }
 
 static void start_random(int variant)
 {
     uint32_t seed = (uint32_t)ui_random(0x7fffffff) + 1u;
     if (!df_random(&G, variant, seed)) df_open(&G, 0);
-    opened();
+    bow_for = NULL;
+    distances();
+    calm();
+    fresh_clock();
+    if (B.w > 0) fit();
 }
 
 static int chapter_of(int level) { return df_chapter(level); }
@@ -1269,20 +1451,20 @@ static int busy(void)
 {
     now_ms = ui_ms();
     if (animating()) return 1;
-    if (flip.node >= 0 && now_ms - flip.t < FLIP_MS) return 1;
-    if (snip.wire >= 0 && now_ms - snip.t < (Uint32)(snip.mend ? MEND_MS : CUT_MS)) return 1;
+    if (flip.sw >= 0 && now_ms - flip.t < FLIP_MS) return 1;
+    if (snip.cable >= 0 && now_ms - snip.t < (Uint32)(snip.mend ? MEND_MS : CUT_MS)) return 1;
     if (G.over == DF_WON && win_t && (int)(now_ms - win_t) < WIN_MS) return 1;
     return G.over == DF_LOST && boom_t && (int)(now_ms - boom_t) < BOOM_MS;
 }
 
 /* a change's waves (its steps: a move's one; a tick's pulse and its end) from what showed before, setting off at t0;
  * its outcome: the explosion's time, or the win's */
-static void moved(const df_values *before, const df_steps *st, int cutw, int r, Uint32 t0)
+static void moved(const df_values *before, const df_steps *st, int r, Uint32 t0)
 {
     nwv = 0;
     const df_values *a = before;
     for (int k = 0; k < st->n && k < WAVES; k++) {
-        wave_make(&WV[k], a, &st->v[k], st->origin[k] >= 0 ? st->origin[k] : -1, k ? -1 : cutw, t0);
+        wave_make(&WV[k], a, &st->v[k], st->origin[k], t0);
         WV[k].pulse = st->n > 1 && k == 0;
         t0 = WV[k].t0 + (Uint32)(WV[k].end + HOLD_MS);
         a = &st->v[k];
@@ -1291,8 +1473,8 @@ static void moved(const df_values *before, const df_steps *st, int cutw, int r, 
     if (!nwv) return;
     const wave *last = &WV[nwv - 1];
     if (r == DF_LOST) {
-        boom_at = G.D.det;
-        boom_t = last->t0 + (Uint32)(last->arr[G.D.det] + 420);   /* (DETONATE lit a moment first) */
+        boom_at = 1;
+        boom_t = last->t0 + (Uint32)(last->end + 420);   /* (DETONATE lit a moment first) */
     }
     if (r == DF_WON) win_t = last->t0 + (Uint32)last->end;
     if (r != DF_SAFE) clk.stop = 1;
@@ -1306,7 +1488,7 @@ static void boom_sound(void)
     ui_sound_later(SND_DICE, 140);
 }
 
-static int same(const df_values *a, const df_values *b) { return !memcmp(a->out, b->out, sizeof a->out); }
+static int same(const df_values *a, const df_values *b) { return !memcmp(a->net, b->net, sizeof a->net); }
 
 /* a tick: the capacitors charge (a pulse when one fills), the board timer counts down; what changes runs */
 static void tick_once(void)
@@ -1323,10 +1505,10 @@ static void tick_once(void)
     int any = r != DF_SAFE;
     for (int k = 0; k < st.n; k++) any |= !same(&before, &st.v[k]);
     if (any) {
-        snip.wire = -1;
-        flip.node = -1;
-        moved(&before, &st, -1, r, t0);
-        if (st.origin[0] >= 0 && G.D.role[st.origin[0]] == DF_CAP) ui_sound(SND_DROP);
+        snip.cable = -1;
+        flip.sw = -1;
+        moved(&before, &st, r, t0);
+        if (st.origin[0] >= 0 && G.D.p[st.origin[0]].role == DF_CAP) ui_sound(SND_DROP);
         else if (st.origin[0] >= 0) ui_sound(SND_TAP);
     }
     ui_animate();
@@ -1343,21 +1525,19 @@ static int undo(void)
 {
     if (G.over == DF_LOST) return 0;
     df_values before = G.v;
-    int was = G.nh;
     df_state prev = G.s;
     if (!df_undo(&G)) return 0;
     calm();
-    int cutw = -1;
+    int mended = -1;
     for (int k = 0; k < G.D.ncut; k++)
-        if ((prev.cut >> k & 1) && !(G.s.cut >> k & 1)) cutw = G.D.L.cut[k];
-    df_steps st = {1, {G.v}, {-1}};
-    moved(&before, &st, -1, DF_SAFE, ui_ms());
-    if (cutw >= 0) {
-        snip.wire = cutw;
+        if ((prev.cut >> k & 1) && !(G.s.cut >> k & 1)) mended = k;
+    df_steps st = {1, {G.v}, {mended >= 0 ? G.D.cut[mended] : -1}};
+    moved(&before, &st, DF_SAFE, ui_ms());
+    if (mended >= 0) {
+        snip.cable = mended;
         snip.t = WV[0].t0;
         snip.mend = 1;
     }
-    (void)was;
     if (clk.stop) clk.last = ui_ms(), clk.real = ui_real_ms();   /* (stopped: it goes on from now) */
     clk.stop = 0;
     return 1;
@@ -1370,7 +1550,7 @@ static void restart(void)
     fresh_clock();
 }
 
-static void do_move(df_move m, int node, int wire)
+static void do_move(df_move m)
 {
     if (G.over) return;
     df_values before = G.v;
@@ -1381,18 +1561,17 @@ static void do_move(df_move m, int node, int wire)
     if (r < 0) { ui_sound(SND_DENY); return; }
     hint.on = 0;
     deny_reset = 0;
-    snip.wire = -1;
-    flip.node = -1;
-    st.origin[0] = node;
-    moved(&before, &st, wire, r, ui_ms());
+    snip.cable = -1;
+    flip.sw = -1;
+    moved(&before, &st, r, ui_ms());
     if (m.kind == DF_MCUT) {
-        snip.wire = wire;
+        snip.cable = m.idx;
         snip.t = WV[0].t0;
         snip.mend = 0;
         ui_sound(SND_PLACE);
         ui_sound_later(SND_TAP, 45);
     } else {
-        flip.node = node;
+        flip.sw = m.idx;
         flip.t = WV[0].t0;
         ui_sound(SND_MOVE);
     }
@@ -1437,683 +1616,110 @@ static int script(const char *moves)
         if (c == 'c' && m.idx >= G.D.ncut) return 0;
         if (c == 's' && m.idx >= G.D.nsw) return 0;
         int was = G.nh;
-        do_move(m, c == 'c' ? -1 : G.D.sw[m.idx], c == 'c' ? G.D.L.cut[m.idx] : -1);
+        do_move(m);
         if (G.nh == was) return 0;
     }
     return 1;
 }
 
-/* ---- the board on the screen ------------------------------------------------------------------------------------- */
-static void trace(float x0, float y0, float x1, float y1, int lit, int layer)
-{
-    float t = tw, xa = fminf(x0, x1) - t / 2, ya = fminf(y0, y1) - t / 2, w = fabsf(x1 - x0) + t, h = fabsf(y1 - y0) + t;
-    if (layer == 0) {
-        float g = 1.1f * t;
-        SDL_FRect q = {xa - g, ya - g, w + 2 * g, h + 2 * g};
-        SDL_RenderFillRectF(ui.r, &q);
-    } else if (layer == 1) {
-        ui_fill(xa - 1, ya - 1, w + 2, h + 2, 8, 40, 18, 255);
-    } else {
-        const uint8_t *c = lit ? LIT : TRACE;
-        ui_fill(xa, ya, w, h, c[0], c[1], c[2], 255);
-        if (lit) {
-            int vert = fabsf(x1 - x0) < fabsf(y1 - y0);
-            float e = layer == 3 ? 0.5f * t : 0.15f * t;
-            if (vert) ui_fill(xa + 0.35f * t, fminf(y0, y1) - e, 0.3f * t, h - t + 2 * e, SHINE[0], SHINE[1], SHINE[2], 255);
-            else ui_fill(fminf(x0, x1) - e, ya + 0.35f * t, w - t + 2 * e, 0.3f * t, SHINE[0], SHINE[1], SHINE[2], 255);
-        }
-    }
-}
-
-static float hop_r(void) { return fmaxf(4, 1.8f * tw); }
-
-static void stretch(float x0, float y0, float x1, float y1, int net, int lit, int layer)
-{
-    if (fabsf(y1 - y0) > 1e-4f) {
-        trace(PX(x0), PY(y0), PX(x1), PY(y1), lit, layer);
-        return;
-    }
-    float a = fminf(x0, x1), b = fmaxf(x0, x1), r = hop_r() / cw;
-    while (a < b) {
-        float next = 1e9f;
-        for (int h = 0; h < G.D.L.nhop; h++) {
-            const lg_mark *m = &G.D.L.hop[h];
-            if (G.D.L.w[m->wire].net == net && fabsf(m->y - y0) < 1e-3f && m->x + r > a && m->x - r < b && m->x < next)
-                next = m->x;
-        }
-        if (next > 1e8f) {
-            trace(PX(a), PY(y0), PX(b), PY(y0), lit, layer);
-            return;
-        }
-        if (next - r > a) trace(PX(a), PY(y0), PX(next - r), PY(y0), lit, layer);
-        a = next + r;
-    }
-}
-
-static void path(const lg_wire *W, float a, float b, int vert, int lit, int layer)
-{
-    float s = 0;
-    for (int i = 0; i + 1 < W->npt; i++) {
-        float x0 = W->px[i], y0 = W->py[i], x1 = W->px[i + 1], y1 = W->py[i + 1];
-        float len = fabsf(x1 - x0) + fabsf(y1 - y0);
-        if (len < 1e-4f) continue;
-        int v = fabsf(x1 - x0) < 1e-4f;
-        float lo = fmaxf(a, s), hi = fminf(b, s + len);
-        if (v == vert && hi > lo) {
-            float f0 = (lo - s) / len, f1 = (hi - s) / len;
-            stretch(x0 + (x1 - x0) * f0, y0 + (y1 - y0) * f0, x0 + (x1 - x0) * f1, y0 + (y1 - y0) * f1, W->net, lit,
-                    layer);
-        }
-        s += len;
-    }
-}
-
-static void point_at(const lg_wire *W, float s, float *x, float *y)   /* the place arc s along a wire (grid) */
-{
-    float acc = 0;
-    for (int i = 0; i + 1 < W->npt; i++) {
-        float x0 = W->px[i], y0 = W->py[i], x1 = W->px[i + 1], y1 = W->py[i + 1];
-        float len = fabsf(x1 - x0) + fabsf(y1 - y0);
-        if (len < 1e-4f) continue;
-        if (s <= acc + len || i + 2 == W->npt) {
-            float f = clampf((s - acc) / len, 0, 1);
-            *x = x0 + (x1 - x0) * f;
-            *y = y0 + (y1 - y0) * f;
-            return;
-        }
-        acc += len;
-    }
-    *x = W->px[0];
-    *y = W->py[0];
-}
-
-static void marks(void)
-{
-    static const uint8_t EDGE[3] = {8, 40, 18};
-    float r = hop_r(), d = 2.1f * tw;
-    for (int pass = 0; pass < 2; pass++) {
-        for (int h = 0; h < G.D.L.nhop; h++) {
-            const lg_mark *m = &G.D.L.hop[h];
-            const uint8_t *c = pass ? (lit_at(m->wire, m->s, front(m->wire)) ? LIT : TRACE) : EDGE;
-            float cx = PX(m->x), cy = PY(m->y), s = pass ? tw : tw + 2;
-            SDL_SetTextureColorMod(t_dot, c[0], c[1], c[2]);
-            for (int i = 0; i <= 18; i++) {
-                float a = 3.14159265f * i / 18;
-                ui_put_c(t_dot, cx - r * cosf(a), cy - r * sinf(a), s, s);
-            }
-        }
-        for (int j = 0; j < G.D.L.njoint; j++) {
-            const lg_mark *m = &G.D.L.joint[j];
-            const uint8_t *c = pass ? (lit_at(m->wire, m->s, front(m->wire)) ? LIT : TRACE) : EDGE;
-            float s = pass ? d : d + 2;
-            SDL_SetTextureColorMod(t_dot, c[0], c[1], c[2]);
-            ui_put_c(t_dot, PX(m->x), PY(m->y), s, s);
-        }
-    }
-    SDL_SetTextureColorMod(t_dot, 255, 255, 255);
-}
-
-static int pieces(int w, float *a, float *b, int *lit)
-{
-    const lg_wire *W = &G.D.L.w[w];
-    float cuts[6], f = front(w);
-    int n = 0;
-    cuts[n++] = 0;
-    if (W->cuttable) {
-        cuts[n++] = W->ta;
-        cuts[n++] = W->tb;
-    }
-    if (f > 0 && f < W->len) cuts[n++] = f;
-    cuts[n++] = W->len;
-    for (int i = 1; i < n; i++)
-        for (int j = i; j > 0 && cuts[j - 1] > cuts[j]; j--) {
-            float t = cuts[j];
-            cuts[j] = cuts[j - 1];
-            cuts[j - 1] = t;
-        }
-    int k = 0;
-    for (int i = 0; i + 1 < n; i++) {
-        float m = (cuts[i] + cuts[i + 1]) / 2;
-        if (cuts[i + 1] - cuts[i] < 1e-4f || (W->cuttable && m > W->ta && m < W->tb)) continue;
-        a[k] = cuts[i];
-        b[k] = cuts[i + 1];
-        lit[k++] = lit_at(w, m, f) && !blown();
-    }
-    return k;
-}
-
-static SDL_Texture *t_glowbuf;
-static int glow_w, glow_h;
-
-static void glows(void)
-{
-    static const uint8_t C[2][4] = {{255, 196, 60, 30}, {255, 214, 90, 60}};
-    int W = (int)ceilf(B.w), H = (int)ceilf(B.h);
-    if (!t_glowbuf || glow_w != W || glow_h != H) {
-        ui_free(&t_glowbuf);
-        t_glowbuf = SDL_CreateTexture(ui.r, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET, W, H);
-        if (!t_glowbuf) return;
-        SDL_SetTextureBlendMode(t_glowbuf, SDL_BLENDMODE_BLEND);
-        glow_w = W;
-        glow_h = H;
-    }
-    float a[6], b[6];
-    int lit[6];
-    SDL_BlendMode mode;
-    SDL_GetRenderDrawBlendMode(ui.r, &mode);
-    float sox = ox, soy = oy;
-    for (int pass = 1; pass <= 2; pass++) {
-        SDL_Texture *was = SDL_GetRenderTarget(ui.r);
-        SDL_SetRenderTarget(ui.r, t_glowbuf);
-        SDL_SetRenderDrawBlendMode(ui.r, SDL_BLENDMODE_NONE);
-        SDL_SetRenderDrawColor(ui.r, 0, 0, 0, 0);
-        SDL_RenderClear(ui.r);
-        const uint8_t *c = C[pass - 1];
-        SDL_SetRenderDrawColor(ui.r, c[0], c[1], c[2], 255);
-        ox = sox - B.x;                         /* (the buffer: the room's own places) */
-        oy = soy - B.y;
-        float stw = tw;
-        if (pass == 2) tw *= 0.6f;
-        for (int w = 0; w < G.D.L.nw; w++) {
-            int k = pieces(w, a, b, lit);
-            for (int i = 0; i < k; i++)
-                if (lit[i])
-                    for (int vert = 0; vert < 2; vert++) path(&G.D.L.w[w], a[i], b[i], vert, 1, 0);
-        }
-        tw = stw;
-        ox = sox;
-        oy = soy;
-        SDL_SetRenderDrawBlendMode(ui.r, mode);
-        SDL_SetRenderTarget(ui.r, was);
-        SDL_SetTextureAlphaMod(t_glowbuf, c[3]);
-        ui_put(t_glowbuf, B.x, B.y, (float)W, (float)H);
-    }
-}
-
-static void draw_wires(void)
-{
-    float a[6], b[6];
-    int lit[6];
-    glows();
-    for (int layer = 1; layer < 3; layer++)
-        for (int on = 0; on < 2; on++)
-            for (int vert = 0; vert < 2; vert++)
-                for (int w = 0; w < G.D.L.nw; w++) {
-                    int k = pieces(w, a, b, lit);
-                    for (int i = 0; i < k; i++)
-                        if (lit[i] == on) path(&G.D.L.w[w], a[i], b[i], vert, on, layer);
-                }
-    marks();
-}
-
-static void glow(float x, float y, float d, float a, const uint8_t rgb[3])
-{
-    SDL_SetTextureColorMod(t_glow, rgb[0], rgb[1], rgb[2]);
-    SDL_SetTextureAlphaMod(t_glow, (Uint8)clampf(255 * a, 0, 255));
-    ui_put_c(t_glow, x, y, d, d);
-    SDL_SetTextureAlphaMod(t_glow, 255);
-    SDL_SetTextureColorMod(t_glow, 255, 255, 255);
-}
-
-/* the pulses: a bright head at the front of every wire the change runs along */
-static void pulses(void)
-{
-    const wave *v = cur_wave();
-    if (!v || blown()) return;
-    float t = wave_t(v);
-    static const uint8_t hot[3] = {255, 236, 160}, cool[3] = {200, 230, 255};
-    for (int w = 0; w < G.D.L.nw; w++) {
-        if (!changed(v, w)) continue;
-        float q = (t - v->wst[w]) / STEP_MS;
-        if (q <= 0 || q >= 1) continue;
-        const lg_wire *W = &G.D.L.w[w];
-        float gx, gy, s = q * W->len;
-        point_at(W, s, &gx, &gy);
-        int up = lit_at(w, s - 1e-3f, s);
-        float x = PX(gx), y = PY(gy), d = (up ? 6.0f : 4.4f) * tw;
-        glow(x, y, 3.2f * d, up ? 0.9f : 0.6f, up ? hot : cool);
-        glow(x, y, 1.4f * d, 1, up ? hot : cool);
-        SDL_SetTextureColorMod(t_dot, 255, 255, 255);
-        ui_put_c(t_dot, x, y, 0.55f * d, 0.55f * d);
-    }
-    ui_animate();
-}
-
-/* ---- the cables -------------------------------------------------------------------------------------------------- */
-static int cable_no(int w)
-{
-    for (int i = 0; i < G.D.L.ncut; i++)
-        if (G.D.L.cut[i] == w) return i;
-    return 0;
-}
-
-typedef struct { float ax, ay, bx, by, nx, ny, bow, len; } cable_geo;
-
-static cable_geo cable_at(const lg_wire *W)
-{
-    cable_geo c;
-    c.ax = PX(W->tax);
-    c.ay = PY(W->tay);
-    c.bx = PX(W->tbx);
-    c.by = PY(W->tby);
-    c.nx = W->fvert ? 1.0f : 0;
-    c.ny = W->fvert ? 0 : -1.0f;
-    c.bow = W->bow * (W->fvert ? cw : ch);
-    c.len = hypotf(c.bx - c.ax, c.by - c.ay);
-    if (fabsf(c.bow) < 0.08f * c.len) c.bow = c.bow < 0 ? -0.08f * c.len : 0.08f * c.len;
-    return c;
-}
-
-static void cable_point(const cable_geo *c, float t, float *x, float *y)
-{
-    float u = 1 - t, k = 4.0f / 3, sag = 0.07f * c->len;
-    float p1x = c->ax + (c->bx - c->ax) / 3 + c->nx * c->bow * k, p1y = c->ay + (c->by - c->ay) / 3 + c->ny * c->bow * k;
-    float p2x = c->ax + 2 * (c->bx - c->ax) / 3 + c->nx * c->bow * k,
-          p2y = c->ay + 2 * (c->by - c->ay) / 3 + c->ny * c->bow * k;
-    p1y += sag;
-    p2y += sag;
-    *x = u * u * u * c->ax + 3 * u * u * t * p1x + 3 * u * t * t * p2x + t * t * t * c->bx;
-    *y = u * u * u * c->ay + 3 * u * u * t * p1y + 3 * u * t * t * p2y + t * t * t * c->by;
-}
-
-static void half_point(const cable_geo *c, int side, float f, float t, float *x, float *y)
-{
-    float mx, my, sx = side ? c->bx : c->ax, sy = side ? c->by : c->ay;
-    cable_point(c, 0.5f, &mx, &my);
-    float vx = mx - sx, vy = my - sy, l = hypotf(vx, vy) + 1e-3f, s = c->bow < 0 ? -1.0f : 1.0f;
-    float ox2 = c->nx * s, oy2 = c->ny * s;
-    float gx = fabsf(vx) > fabsf(vy) ? 0 : ox2, gy = fabsf(vx) > fabsf(vy) ? 1 : oy2;
-    float ex = sx + 0.55f * vx + 0.5f * l * gx, ey = sy + 0.55f * vy + 0.5f * l * gy;
-    ex = mx + (ex - mx) * f;
-    ey = my + (ey - my) * f;
-    float jx, jy;
-    cable_point(c, side ? 0.75f : 0.25f, &jx, &jy);
-    float kx = sx + 0.5f * vx + 0.12f * l * ox2, ky = sy + 0.5f * vy + 0.12f * l * oy2;
-    float cx = jx + f * (kx - jx), cy = jy + f * (ky - jy);
-    float u = 1 - t;
-    *x = u * u * sx + 2 * u * t * cx + t * t * ex;
-    *y = u * u * sy + 2 * u * t * cy + t * t * ey;
-}
-
-static void tube(const float *px, const float *py, int n, const uint8_t col[3], int lit, int copper)
-{
-    float t = cable_t;
-    for (int pass = 0; pass < 5; pass++) {
-        float d = pass == 0 || pass == 2 ? t : pass == 1 ? 1.8f * t : pass == 3 ? 0.74f * t : 0.26f * t;
-        float step = pass == 1 ? 0.5f * t : 0.2f * t, dx = pass == 0 ? 0.25f * t : 0, dy = pass == 0 ? 0.35f * t : 0;
-        if (pass == 1 && !lit) continue;
-        uint8_t r, g, b, a = 255;
-        if (pass == 0) { r = g = b = 0; a = 80; }
-        else if (pass == 1) { r = 255; g = 200; b = 80; a = 20; }
-        else if (pass == 2) { r = (Uint8)(col[0] * 0.42f); g = (Uint8)(col[1] * 0.42f); b = (Uint8)(col[2] * 0.42f); }
-        else if (pass == 3) { r = col[0]; g = col[1]; b = col[2]; }
-        else { r = (Uint8)(col[0] + (255 - col[0]) * 0.6f); g = (Uint8)(col[1] + (255 - col[1]) * 0.6f);
-               b = (Uint8)(col[2] + (255 - col[2]) * 0.6f); a = 200; }
-        SDL_SetTextureColorMod(t_dot, r, g, b);
-        SDL_SetTextureAlphaMod(t_dot, a);
-        float carry = 0;
-        for (int i = 0; i + 1 < n; i++) {
-            float sx = px[i + 1] - px[i], sy = py[i + 1] - py[i], l = hypotf(sx, sy);
-            if (l < 1e-3f) continue;
-            float hx = 0, hy = 0;
-            if (pass == 4) {
-                hx = sy / l;
-                hy = -sx / l;
-                if (hx + hy > 0) { hx = -hx; hy = -hy; }
-                hx *= 0.2f * t;
-                hy *= 0.2f * t;
-            }
-            for (float s = carry; s < l; s += step) ui_put_c(t_dot, px[i] + sx * s / l + hx + dx, py[i] + sy * s / l + hy + dy, d, d);
-            carry = fmodf(carry - l, step);
-            if (carry < 0) carry += step;
-        }
-    }
-    if (copper) {
-        float ex = px[n - 1], ey = py[n - 1], ux = ex - px[n - 3], uy = ey - py[n - 3], l = hypotf(ux, uy) + 1e-3f;
-        ux /= l;
-        uy /= l;
-        static const float ang[3] = {-0.4f, 0, 0.4f};
-        for (int k = 0; k < 3; k++) {
-            float c = cosf(ang[k]), s = sinf(ang[k]), vx = ux * c - uy * s, vy = ux * s + uy * c;
-            SDL_SetTextureColorMod(t_dot, 120, 62, 26);
-            SDL_SetTextureAlphaMod(t_dot, 255);
-            for (int i = 0; i < 6; i++) ui_put_c(t_dot, ex + vx * i * 0.16f * t, ey + vy * i * 0.16f * t, 0.36f * t, 0.36f * t);
-            SDL_SetTextureColorMod(t_dot, 236, 150, 84);
-            for (int i = 0; i < 6; i++) ui_put_c(t_dot, ex + vx * i * 0.16f * t, ey + vy * i * 0.16f * t, 0.22f * t, 0.22f * t);
-        }
-    }
-    SDL_SetTextureColorMod(t_dot, 255, 255, 255);
-    SDL_SetTextureAlphaMod(t_dot, 255);
-}
-
+/* ---- the scene for the look ------------------------------------------------------------------------------------- */
 static float spring(float q) { return q <= 0 ? 0 : q >= 1 ? 1 : 1 - expf(-5.5f * q) * cosf(9.5f * q); }
 
-static void cable_spark(float cx, float cy, float q, int seed)
+/* the looks the player chooses from (kept as "defuse/skin"; DF_LOOK=<name> in the environment overrides it: the
+ * screenshots) */
+static const df_look *const LOOKS[] = {&df_look_paper, &df_look_toy, &df_look_fab, &df_look_eagle, &df_look_neon};
+#define NLOOKS ((int)(sizeof LOOKS / sizeof LOOKS[0]))
+static int skin = -1, picking;
+
+static void skin_set(int k, int keep)
 {
-    float m = fminf(cw, ch);
-    if (q < 0.18f) {
-        ui_mark_gold(cx, cy, m * (0.35f + 2.2f * q));
-        SDL_SetTextureColorMod(t_dot, 255, 250, 230);
-        SDL_SetTextureAlphaMod(t_dot, (Uint8)(255 * (1 - q / 0.18f)));
-        ui_put_c(t_dot, cx, cy, cable_t * (1.6f + 4 * q), cable_t * (1.6f + 4 * q));
+    skin = k < 0 || k >= NLOOKS ? 0 : k;
+    if (keep) {
+        uint8_t v = (uint8_t)skin;
+        ui_save_set("defuse/skin", &v, 1);
     }
-    for (int k = 0; k < SPARKS; k++) {
-        float a = k * 6.2831853f / SPARKS + 0.5f * sinf(k * 7.1f + seed);
-        float sp = 0.3f + 0.3f * (k * 37 % 7) / 7.0f;
-        float r = m * sp * puz_ease(fminf(1, q * 1.6f)), x = cx + r * cosf(a), y = cy + r * sinf(a) + m * 0.3f * q * q;
-        float s = fmaxf(3, 1.3f * tw * (1 - 0.8f * q));
-        SDL_SetTextureColorMod(t_dot, 255, (Uint8)(250 - 90 * q), (Uint8)(200 - 160 * q));
-        SDL_SetTextureAlphaMod(t_dot, (Uint8)(255 * (1 - q)));
-        ui_put_c(t_dot, x, y, s, s);
-    }
-    SDL_SetTextureColorMod(t_dot, 255, 255, 255);
-    SDL_SetTextureAlphaMod(t_dot, 255);
 }
 
-static void draw_cables(void)
+static const df_look *look(void)
 {
-    for (int w = 0; w < G.D.L.nw; w++) {
-        const lg_wire *W = &G.D.L.w[w];
-        if (!W->cuttable) continue;
-        cable_geo c = cable_at(W);
-        float f = front(w);
-        int la = lit_at(w, W->ta - 1e-3f, f) && !blown(), lb = lit_at(w, W->tb + 1e-3f, f) && !blown();
-        int k = cable_no(w), cut = G.s.cut >> k & 1;
-        const uint8_t *col = CABLE[k % 4];
-        float open = cut ? 1 : 0, q = -1;
-        if (snip.wire == w) {
+    if (skin < 0) {
+        const char *e = getenv("DF_LOOK");
+        uint8_t v = 0;
+        skin_set(ui_save_get("defuse/skin", &v, 1) == 1 ? v : 0, 0);
+        for (int i = 0; e && i < NLOOKS; i++)
+            if (!strcmp(e, LOOKS[i]->name)) skin = i;
+    }
+    return LOOKS[skin];
+}
+
+static float shx, shy;                          /* the shake */
+
+static void scene(df_scene *S)
+{
+    memset(S, 0, sizeof *S);
+    S->g = &G;
+    S->D = &G.D;
+    S->cell = cell;
+    S->x0 = gx0 + roundf(shx);
+    S->y0 = gy0 + roundf(shy);
+    S->board = (box){BOARD.x + roundf(shx), BOARD.y + roundf(shy), BOARD.w, BOARD.h};
+    S->ms = now_ms;
+    S->left_ms = left_ms();
+    S->won = G.over == DF_WON;
+    S->blown = blown();
+    S->dark = dark();
+    for (int k = 0; k < G.D.nsw; k++) {
+        float p = (float)(G.s.sw >> k & 1);
+        if (flip.sw == k && now_ms - flip.t < FLIP_MS) {
+            float q = puz_ease((now_ms - flip.t) / (float)FLIP_MS);
+            p = p > 0.5f ? q : 1 - q;
+            ui_animate();
+        }
+        S->lever[k] = p;
+    }
+    for (int k = 0; k < G.D.ncut; k++) {
+        float open = (float)(G.s.cut >> k & 1);
+        S->spark[k] = -1;
+        if (snip.cable == k) {
             Uint32 dt = now_ms - snip.t;
             if (snip.mend && dt < MEND_MS) { open = 1 - puz_ease(dt / (float)MEND_MS); ui_animate(); }
             else if (!snip.mend && dt < CUT_MS) {
-                q = dt / (float)CUT_MS;
+                float q = dt / (float)CUT_MS;
                 open = spring((q - 0.1f) / 0.9f);
+                S->spark[k] = q;
                 ui_animate();
             }
         }
-        float px[2][40], py[2][40];
-        if (!cut && open <= 0) {
-            for (int i = 0; i < 40; i++) cable_point(&c, i / 39.0f, &px[0][i], &py[0][i]);
-            tube(px[0], py[0], 40, col, la, 0);
-        } else {
-            for (int s = 0; s < 2; s++) {
-                for (int i = 0; i < 20; i++) half_point(&c, s, open, i / 19.0f, &px[s][i], &py[s][i]);
-                tube(px[s], py[s], 20, col, s ? lb : la, open > 0.05f);
-            }
-        }
-        for (int s = 0; s < 2; s++)
-            ui_put_c(made(&t_post[s ? lb : la], (int)post_d, (int)post_d, p_post, s ? lb : la), s ? c.bx : c.ax,
-                     s ? c.by : c.ay, post_d, post_d);
-        float mx, my;
-        cable_point(&c, 0.5f, &mx, &my);
-        if (q >= 0) cable_spark(mx, my, q, w);
+        S->open[k] = open;
     }
+    const wave *v = cur_wave();
+    for (int k = 0; k < G.D.ncap; k++)
+        S->firing[k] = v && v->pulse && v->origin == G.D.cap[k] && wave_t(v) < v->end + HOLD_MS;
+    S->hint_part = -1;
 }
 
-static int cable_hit(float x, float y, float *dist)
+/* ---- the end: disarmed (the bomb dies: all dark), blown (flash, shake, fireball, smoke, scorch) ----------------- */
+static void module_spot(float *x, float *y, float *w)
 {
-    int best = -1;
-    float bd = 1e9f;
-    for (int n = 0; n < G.D.L.ncut; n++) {
-        cable_geo c = cable_at(&G.D.L.w[G.D.L.cut[n]]);
-        for (int i = 0; i <= 24; i++) {
-            float px, py;
-            cable_point(&c, i / 24.0f, &px, &py);
-            float d = hypotf(x - px, y - py);
-            if (d < bd) { bd = d; best = n; }
-        }
-    }
-    *dist = bd;
-    return best;
-}
-
-/* ---- the parts ----------------------------------------------------------------------------------------------------- */
-static void node_box(int i, float *x0, float *y0, float *x1, float *y1)
-{
-    const lg_node *N = &G.D.L.n[i];
-    float cx = PX(N->x), hw = N->kind == LG_SWITCH ? fmaxf(tg_w / 2, 0.3f * cw) : pw / 2;
-    *x0 = cx - hw;
-    *x1 = cx + hw;
-    *y0 = PY(N->y + LG_NH);
-    *y1 = N->kind == LG_SWITCH ? *y0 + tg_h : PY(N->y);
-}
-
-static void leads(int i, float yb, float top)   /* a part's inputs' leads, up into it */
-{
-    const lg_node *N = &G.D.L.n[i];
-    for (int k = 0; k < N->nin; k++) {
-        int w = N->in[k];
-        const lg_wire *W = &G.D.L.w[w];
-        int lit = lit_at(w, W->len, front(w)) && !blown();
-        float x = PX(W->px[W->npt - 1]);
-        trace(x, yb - 0.5f * tw - 1, x, top, lit, 1);
-        trace(x, yb, x, top, lit, 3);
-    }
-}
-
-/* two seven-segment digits (a number 0..99) d high, centred, in rgb faded a; their unlit segments faint behind */
-static void digits2(float cx, float cy, float dh, int n, const uint8_t rgb[3], float a)
-{
-    float dw = 0.56f * dh, gap = 0.12f * dw, x = cx - dw - gap / 2;
-    int d[2] = {n / 10 % 10, n % 10};
-    for (int k = 0; k < 2; k++) {
-        SDL_Texture *g = made(&t_digit[10], (int)dig_w, (int)dig_h, p_digit, 10),
-                    *t = made(&t_digit[d[k]], (int)dig_w, (int)dig_h, p_digit, d[k]);
-        if (!g || !t) return;
-        SDL_SetTextureColorMod(g, rgb[0], rgb[1], rgb[2]);
-        SDL_SetTextureAlphaMod(g, 26);
-        ui_put(g, x + k * (dw + gap), cy - dh / 2, dw, dh);
-        SDL_SetTextureAlphaMod(g, 255);
-        SDL_SetTextureColorMod(t, rgb[0], rgb[1], rgb[2]);
-        SDL_SetTextureAlphaMod(t, (Uint8)clampf(255 * a, 0, 255));
-        ui_put(t, x + k * (dw + gap), cy - dh / 2, dw, dh);
-        SDL_SetTextureAlphaMod(t, 255);
-        SDL_SetTextureColorMod(t, 255, 255, 255);
-    }
-}
-
-/* the bomb's module: one black plate behind the three lamps of the top row (POWER, DISARM, DETONATE) */
-static void draw_module(void)
-{
-    float x0 = 1e9f, x1 = -1e9f, yb = 0;
-    const int R[3] = {G.D.power, G.D.disarm, G.D.det};
-    for (int k = 0; k < 3; k++) {
-        const lg_node *N = &G.D.L.n[R[k]];
-        x0 = fminf(x0, PX(N->x));
-        x1 = fmaxf(x1, PX(N->x));
-        yb = PY(N->y);
-    }
-    float m = 0.62f * lamp_w, top = yb - lamp_h - 0.16f * lamp_h, bot = yb + 0.1f * lamp_h;
-    ui_shadow_flat((x0 + x1) / 2 + 0.03f * lamp_w, (top + bot) / 2 + 0.06f * lamp_w, x1 - x0 + 2 * m, bot - top, 0.6f);
-    ui_fill(x0 - m, top, x1 - x0 + 2 * m, bot - top, 14, 14, 18, 255);
-    ui_fill(x0 - m + 2, top + 2, x1 - x0 + 2 * m - 4, bot - top - 4, 30, 30, 36, 255);
-    ui_fill(x0 - m + 2, top + 2, x1 - x0 + 2 * m - 4, 0.08f * (bot - top), 70, 70, 80, 255);   /* its top edge's light */
-    float s = fmaxf(2, 0.09f * lamp_w);         /* four screws */
-    for (int k = 0; k < 4; k++) {
-        float sx = k & 1 ? x1 + m - 2.2f * s : x0 - m + 2.2f * s, sy = k & 2 ? bot - 2.2f * s : top + 2.2f * s;
-        SDL_SetTextureColorMod(t_dot, 170, 176, 186);
-        ui_put_c(t_dot, sx, sy, 2 * s, 2 * s);
-    }
-    SDL_SetTextureColorMod(t_dot, 255, 255, 255);
-}
-
-static void draw_node(int i)
-{
-    const lg_node *N = &G.D.L.n[i];
-    int role = G.D.role[i], k = G.D.idx[i];
-    float cx = PX(N->x), yt = PY(N->y + LG_NH), yb = PY(N->y);
-    int out = out_of(i) && !blown();
-    switch (role) {
-    case DF_SW: {
-        int on = G.s.sw >> k & 1;
-        float p = (float)on;
-        if (flip.node == i && now_ms - flip.t < FLIP_MS) {
-            float q = puz_ease((now_ms - flip.t) / (float)FLIP_MS);
-            p = on ? q : 1 - q;
-            ui_animate();
-        }
-        ui_shadow_flat(cx + 0.05f * tg_w, yt + tg_h / 2 + 0.06f * tg_w, tg_w, tg_h, 0.5f);
-        ui_put(made(&t_plate[on], (int)tg_w, (int)tg_h, p_plate, on), cx - tg_w / 2, yt, tg_w, tg_h);
-        float lw = floorf(0.5f * tg_w), lh = floorf(0.84f * tg_h), ext = cosf(3.14159265f * (1 - p));
-        float py0 = yt + 0.56f * tg_h, h = fmaxf(2, fabsf(ext) * lh);
-        SDL_Texture *lv = made(&t_lever, (int)lw, (int)lh, p_lever, 0);
-        ui_shadow_flat(cx + 0.1f * lw, py0 - (ext > 0 ? 0.2f : -0.2f) * h + 0.1f * lw, 0.5f * lw, 0.6f * h, 0.45f);
-        ui_put_rot(lv, cx, py0, lw, h, ext >= 0 ? 0 : 180);
-        break;
-    }
-    case DF_TIMER: {                            /* the board timer: its ticks left, red; at 0, a green 00 */
-        float w = tg_w, h = tg_h;
-        ui_shadow_flat(cx + 0.05f * w, yt + h / 2 + 0.06f * w, w, h, 0.5f);
-        ui_put(made(&t_tmr, (int)w, (int)h, p_tmr, 0), cx - w / 2, yt, w, h);
-        static const uint8_t red[3] = {255, 50, 40}, green[3] = {80, 255, 120};
-        int left = G.s.tmr, near = left > 0 && left <= 3;
-        float a = near ? 0.7f + 0.3f * sinf(now_ms * 0.02f) : 1;
-        if (near) ui_animate();
-        digits2(cx, yt + 0.35f * h, fminf(0.36f * h, 0.62f * w), left, left ? red : green, blown() ? 0.2f : a);
-        static const uint8_t amber[3] = {255, 170, 40};
-        float ly = yt + 0.78f * h, ld = 0.2f * w;
-        if (out) glow(cx, ly, 3 * ld, 0.8f, amber);
-        ui_fill(cx - ld / 2, ly - ld / 2, ld, ld, out ? 255 : 70, out ? 180 : 50, out ? 60 : 20, 255);
-        break;
-    }
-    case DF_BATTERY: {
-        float w = floorf(fminf(0.6f * cw, 0.8f * ph)), h = tg_h;
-        ui_shadow_flat(cx + 0.05f * w, yt + h / 2 + 0.06f * w, 0.8f * w, h, 0.5f);
-        ui_put(made(&t_battery, (int)w, (int)h, p_battery, 0), cx - w / 2, yt, w, h);
-        break;
-    }
-    case DF_POWER: case DF_DISARM: case DF_DET: {
-        float gy = yb - 0.62f * lamp_h;
-        static const uint8_t green[3] = {90, 255, 120}, red[3] = {255, 60, 40}, amber[3] = {255, 170, 40};
-        int lit = role == DF_POWER ? out : out && powered_shown();
-        float gd = 2.1f * lamp_w;
-        if (lit && role == DF_DET && G.over == DF_LOST) {   /* about to blow: throbbing */
-            gd *= 1.3f + 0.45f * sinf(now_ms * 0.045f);
-            ui_animate();
-        }
-        if (lit) glow(cx, gy, gd, 0.85f, role == DF_DET ? red : role == DF_DISARM ? green : amber);
-        ui_put(led_tex(role, lit), cx - lamp_w / 2, yb - lamp_h, lamp_w, lamp_h);
-        break;
-    }
-    case DF_FLIP: {
-        ui_put(made(&t_chip, (int)pw, (int)ph, p_chip, 0), cx - pw / 2, yt, pw, ph);
-        leads(i, yb, yt + 0.8f * ph);
-        float w2 = floorf(0.92f * pw), h2 = floorf(0.92f * ph);
-        static const uint8_t green[3] = {90, 255, 120};
-        if (out) glow(cx + 0.18f * w2, yt + 0.52f * ph, 0.9f * h2, 0.6f, green);
-        ui_put(made(&t_flip[out], (int)w2, (int)h2, p_flip, out), cx - w2 / 2, yt + 0.04f * ph, w2, h2);
-        break;
-    }
-    case DF_CAP: {                              /* the capacitor: its charge as a gauge of steps; firing, a flash */
-        float w2 = floorf(0.94f * pw), h2 = floorf(0.94f * ph), x = cx - w2 / 2, y = yt + 0.03f * ph;
-        leads(i, yb, yt + 0.8f * ph);
-        ui_put(made(&t_cap, (int)w2, (int)h2, p_cap, 0), x, y, w2, h2);
-        float wx, wy, ww, wh;
-        cap_well(x, y, w2, h2, &wx, &wy, &ww, &wh);
-        int n = G.D.size[i], c = G.s.ch[k];
-        const wave *v = cur_wave();
-        int firing = v && v->pulse && v->origin == i && wave_t(v) < v->end + HOLD_MS;
-        if (firing) { c = n; ui_animate(); }
-        float sh = wh / n;
-        for (int s = 0; s < n; s++) {           /* from the bottom up */
-            float sy = wy + wh - (s + 1) * sh;
-            int full = s < c;
-            Uint8 r = full ? (firing ? 255 : 255) : 50, g = full ? (firing ? 250 : (Uint8)(150 + 80 * s / n)) : 40,
-                  b = full ? (firing ? 220 : 40) : 30;
-            ui_fill(wx + 1, sy + 1, ww - 2, sh - 2, r, g, b, 255);
-        }
-        if (firing) {
-            static const uint8_t white[3] = {255, 250, 220};
-            glow(cx, y + h2 / 2, 2.2f * w2, 0.9f, white);
-        } else if (c && c == n - 1) {           /* one step from firing: it hums */
-            static const uint8_t amber[3] = {255, 180, 60};
-            glow(wx + ww / 2, wy + wh / 2, 1.6f * w2, 0.25f + 0.2f * sinf(now_ms * 0.03f), amber);
-            ui_animate();
-        }
-        break;
-    }
-    default: {
-        ui_put(made(&t_chip, (int)pw, (int)ph, p_chip, 0), cx - pw / 2, yt, pw, ph);
-        leads(i, yb, yt + 0.84f * gate_h);
-        int w3 = N->nin == 3;
-        ui_put(gate_tex(N->kind, out, w3), cx - gate_w[w3] / 2, yt, gate_w[w3], gate_h);
-    }
-    }
-}
-
-/* ---- the timer ------------------------------------------------------------------------------------------------ */
-static void draw_timer(void)
-{
-    int left = left_ms(), secs = (left + 999) / 1000;
-    if (G.over == DF_WON) secs = left / 1000;
-    int mm = secs / 60, ss = secs % 60;
-    float x0 = BAND.x + shx, y0 = BAND.y + shy, h = BAND.h;
-    float dw = dig_w, dh = dig_h, gap = 0.12f * dw, colon = 0.45f * dw;
-    float total = 3 * dw + 2 * gap + colon, x = x0 + (BAND.w - total) / 2, cy = y0 + h / 2;
-    static const uint8_t red[3] = {255, 46, 36}, green[3] = {70, 255, 110};
-    int won = G.over == DF_WON, dead = blown();
-    const uint8_t *c = won ? green : red;
-    float a = 1;
-    if (dead) a = (now_ms / 90) % 3 ? 0.25f : 0.9f;   /* blown: flickering */
-    if (!won && !dead && G.over != DF_LOST && secs <= 10) a = 0.75f + 0.25f * sinf(now_ms * 0.012f);
-    int digs[3] = {mm % 10, ss / 10, ss % 10};
-    float xs[3] = {x, x + dw + gap + colon, x + 2 * dw + 2 * gap + colon};
-    glow(x0 + BAND.w / 2, cy, 1.2f * BAND.w, 0.12f * a, c);
-    for (int k = 0; k < 3; k++) {
-        SDL_Texture *g = made(&t_digit[10], (int)dw, (int)dh, p_digit, 10),
-                    *d = made(&t_digit[digs[k]], (int)dw, (int)dh, p_digit, digs[k]);
-        SDL_SetTextureColorMod(g, c[0], c[1], c[2]);
-        SDL_SetTextureAlphaMod(g, 22);
-        ui_put(g, xs[k], cy - dh / 2, dw, dh);
-        SDL_SetTextureAlphaMod(g, 255);
-        SDL_SetTextureColorMod(d, c[0], c[1], c[2]);
-        SDL_SetTextureAlphaMod(d, (Uint8)(255 * a));
-        ui_put(d, xs[k], cy - dh / 2, dw, dh);
-        SDL_SetTextureAlphaMod(d, 255);
-        SDL_SetTextureColorMod(d, 255, 255, 255);
-    }
-    int blink = !won && !dead && !clk.stop && (left % 1000) < 500;
-    float dd = 0.16f * dw, cxp = x + dw + gap + colon / 2 - 0.05f * dw;
-    for (int k = 0; k < 2; k++) {
-        float yy = cy + (k ? 0.2f : -0.2f) * dh;
-        ui_fill(cxp - dd / 2, yy - dd / 2, dd, dd, c[0], c[1], c[2], (Uint8)(blink ? 60 : 255 * a));
-    }
-}
-
-/* ---- the end: disarmed (green flashes), blown (flash, shake, fireball, smoke, scorch) ----------------------------- */
-static void win_flash(void)
-{
-    if (G.over != DF_WON || !win_t || now_ms < win_t) return;
-    float q = clampf((now_ms - win_t) / (float)WIN_MS, 0, 1);
-    if (q < 1) ui_animate();
-    float pulse = 0.5f + 0.5f * cosf(q * 3 * 6.2831853f);
-    static const uint8_t green[3] = {90, 255, 130};
-    const lg_node *N = &G.D.L.n[G.D.disarm];
-    float cx = PX(N->x), cy = PY(N->y) - 0.62f * lamp_h;
-    glow(cx, cy, lamp_w * (2.6f + 1.8f * pulse), q < 1 ? 0.5f + 0.5f * pulse : 0.85f, green);
-    ui_put(led_tex(DF_DISARM, 1), cx - lamp_w / 2, PY(N->y) - lamp_h, lamp_w, lamp_h);
-    if (q < 0.5f) {
-        SDL_SetTextureColorMod(t_glow, 120, 255, 150);
-        SDL_SetTextureAlphaMod(t_glow, (Uint8)(90 * (1 - 2 * q)));
-        float d = 1.6f * fmaxf(PB.w, PB.h) * (0.4f + q);
-        ui_put_c(t_glow, PB.x + PB.w / 2, PB.y + PB.h / 2, d, d);
-        SDL_SetTextureAlphaMod(t_glow, 255);
-        SDL_SetTextureColorMod(t_glow, 255, 255, 255);
-    }
+    const df_part *m = &G.D.p[G.D.module];
+    *x = gx0 + shx + (m->x + m->w / 2.0f) * cell;
+    *y = gy0 + shy + (m->y + m->h / 2.0f) * cell;
+    *w = m->w * cell;
 }
 
 static void boom_place(float *x, float *y)
 {
-    if (boom_at >= 0) {
-        const lg_node *N = &G.D.L.n[boom_at];
-        *x = PX(N->x);
-        *y = PY(N->y) - 0.62f * lamp_h;
-    } else {
-        *x = CS.x + shx + CS.w / 2;          /* the timer: the whole bomb */
-        *y = CS.y + shy + 0.45f * CS.h;
-    }
+    df_scene S;                                 /* (the explosive behind the board: its lower half) */
+    memset(&S, 0, sizeof S);
+    S.D = &G.D;
+    S.cell = cell;
+    S.x0 = gx0, S.y0 = gy0;
+    S.board = BOARD;
+    box k = dfs_charge(&S);
+    *x = k.x + k.w / 2;
+    *y = k.y + 0.62f * k.h;
 }
 
-/* the shake's offset now (drawn everything by it) */
 static void shake(void)
 {
     shx = shy = 0;
@@ -2136,20 +1742,19 @@ static void puff(float x, float y, float d, float a, const uint8_t rgb[3])   /* 
 
 static void explosion(void)
 {
-    if (!blown()) return;
+    if (!blown() || !t_puff) return;
     float q = (now_ms - boom_t) / (float)BOOM_MS, x, y;
     boom_place(&x, &y);
-    float R = fmaxf(PB.w, PB.h);
+    float R = fmaxf(BOARD.w, BOARD.h);
     static const uint8_t soot[3] = {0, 0, 0}, smoke[3] = {58, 54, 50}, smoke2[3] = {96, 90, 84};
-    /* the board scorched, darkened: kept */
-    ui_fill(PB.x + shx, PB.y + shy, PB.w, PB.h, 0, 0, 0, (Uint8)(130 * clampf(q * 4, 0, 1)));
+    ui_fill(BOARD.x + shx, BOARD.y + shy, BOARD.w, BOARD.h, 0, 0, 0, (Uint8)(130 * clampf(q * 4, 0, 1)));
     puff(x, y, 0.75f * R * clampf(0.3f + q * 3, 0, 1), 0.8f * clampf(q * 5, 0, 1), soot);
     if (q < 1) {
         ui_animate();
         if (q < 0.5f) {                         /* the fireball: white, yellow, orange, then red going brown */
             float f = q / 0.5f, e = puz_ease(f);
             uint8_t c[3] = {(uint8_t)(255 - 60 * f), (uint8_t)(220 - 170 * f), (uint8_t)(140 - 130 * f)};
-            SDL_SetTextureBlendMode(t_puff, SDL_BLENDMODE_ADD);   /* (fire adds its light) */
+            SDL_SetTextureBlendMode(t_puff, SDL_BLENDMODE_ADD);
             for (int k = 0; k < 7; k++) {
                 float a = k * 2.39996f, r = k ? R * 0.16f * e : 0;
                 puff(x + r * cosf(a), y + r * sinf(a) - R * 0.1f * e, R * (0.22f + 0.5f * e) * (k ? 0.7f : 1),
@@ -2169,12 +1774,9 @@ static void explosion(void)
             float a = k * 6.2831853f / 30 + 0.3f * sinf(k * 3.7f), sp = 0.35f + 0.55f * (k * 29 % 11) / 11.0f;
             float r = R * sp * puz_ease(fminf(1, q * 2.2f)), px = x + r * cosf(a), py = y + r * sinf(a) + R * 0.5f * q * q;
             float s = fmaxf(3, ui.unit * 0.18f * (1 - q));
-            SDL_SetTextureColorMod(t_dot, 255, (Uint8)(220 - 120 * q), (Uint8)(120 - 100 * q));
-            SDL_SetTextureAlphaMod(t_dot, (Uint8)(255 * (1 - q)));
-            ui_put_c(t_dot, px, py, s, s);
+            const uint8_t c[3] = {255, (Uint8)(220 - 120 * q), (Uint8)(120 - 100 * q)};
+            dfk_disc(px, py, s, c, (Uint8)(255 * (1 - q)));
         }
-        SDL_SetTextureColorMod(t_dot, 255, 255, 255);
-        SDL_SetTextureAlphaMod(t_dot, 255);
         if (q < 0.12f) ui_fill(B.x, B.y, B.w, B.h, 255, 250, 235, (Uint8)(255 * (1 - q / 0.12f)));   /* the flash */
     } else {                                    /* a last wisp of smoke */
         float t = fmodf((now_ms - boom_t) / 2600.0f, 1);
@@ -2189,22 +1791,95 @@ static void hint_mark(void)
     Uint32 dt = now_ms - hint.t;
     if (dt < HINT_MS) ui_animate();
     if (dt < HINT_MS && dt / 300 % 2) return;
-    float x, y, d = 1.3f * fminf(cw, ch);
-    if (hint.m.kind == DF_MWAIT) {             /* wait: the timer glows (time must pass first) */
-        x = BAND.x + BAND.w / 2;
-        y = BAND.y + BAND.h / 2;
-        d = 1.1f * BAND.w;
+    df_scene S;
+    scene(&S);
+    float x, y, d = 2.2f * cell;
+    if (hint.m.kind == DF_MWAIT) {              /* wait: the module's display glows (time must pass first) */
+        float w;
+        module_spot(&x, &y, &w);
+        d = 0.8f * w;
     } else if (hint.m.kind == DF_MCUT) {
-        cable_geo c = cable_at(&G.D.L.w[G.D.L.cut[hint.m.idx]]);
-        cable_point(&c, 0.5f, &x, &y);
+        dfs_cable(&S, hint.m.idx, 0.5f, &x, &y);
         d *= 0.8f;
     } else {
-        float x0, y0, x1, y1;
-        node_box(G.D.sw[hint.m.idx], &x0, &y0, &x1, &y1);
-        x = (x0 + x1) / 2;
-        y = (y0 + y1) / 2;
+        box b = dfs_part_box(&S, G.D.sw[hint.m.idx]);
+        x = b.x + b.w / 2;
+        y = b.y + b.h / 2;
     }
     ui_mark_gold(x, y, d);
+}
+
+/* ---- the looks' picker: a card a look, the board in play drawn small by that look ------------------------------ */
+static void paint_skin(int kind, int size, uint8_t *o)   /* the tool's picture: four swatches, the looks' colours */
+{
+    (void)kind;
+    static const uint8_t C[4][3] = {{232, 112, 32}, {26, 108, 52}, {244, 238, 222}, {110, 236, 255}};
+    memset(o, 0, (size_t)size * size * 4);
+    int d = (int)(0.34f * size);
+    uint8_t *b = calloc((size_t)d * d, 4);
+    if (!b) return;
+    for (int i = 0; i < 4; i++) {
+        art_disc(d, C[i], 1, 0, b);
+        art_blend(o, size, size, b, d, d, (int)((0.32f + 0.36f * (i & 1)) * size - d / 2.0f),
+                  (int)((0.32f + 0.36f * (i >> 1)) * size - d / 2.0f));
+    }
+    free(b);
+}
+
+static void card_spot(int k, box *c)
+{
+    const df_level *D = &G.D;
+    float aspect = (D->w + 1.2f) / (D->h + 1.2f + CHARGE_TOP + CHARGE_BOT), gap = 0.3f * ui.unit, best = 0;
+    int cols = 1;
+    for (int n = 1; n <= NLOOKS; n++) {         /* (the columns that give the biggest cards) */
+        int rows = (NLOOKS + n - 1) / n;
+        float w = (B.w - gap * (n + 1)) / n, h = (B.h - gap * (rows + 1)) / rows;
+        if (w / h > aspect) w = h * aspect;
+        else h = w / aspect;
+        if (w * h > best) best = w * h, cols = n;
+    }
+    int rows = (NLOOKS + cols - 1) / cols, r = k / cols, col = k % cols, inrow = r == rows - 1 ? NLOOKS - r * cols : cols;
+    float w = (B.w - gap * (cols + 1)) / cols, h = (B.h - gap * (rows + 1)) / rows;
+    if (w / h > aspect) w = h * aspect;
+    else h = w / aspect;
+    float rw = inrow * w + (inrow - 1) * gap, th = rows * h + (rows - 1) * gap;
+    *c = (box){floorf(B.x + (B.w - rw) / 2 + col * (w + gap)), floorf(B.y + (B.h - th) / 2 + r * (h + gap)), floorf(w),
+               floorf(h)};
+}
+
+static int card_hit(float x, float y)
+{
+    for (int k = 0; k < NLOOKS; k++) {
+        box c;
+        card_spot(k, &c);
+        if (x >= c.x && y >= c.y && x < c.x + c.w && y < c.y + c.h) return k;
+    }
+    return -1;
+}
+
+static void draw_picker(void)
+{
+    ui_fill(B.x, B.y, B.w, B.h, 0, 0, 0, 190);
+    df_scene S;
+    scene(&S);
+    for (int k = 0; k < NLOOKS; k++) {
+        box c;
+        card_spot(k, &c);
+        float f = k == skin ? fmaxf(3, 0.08f * ui.unit) : 1;   /* (the look in use: a gold frame) */
+        if (k == skin) ui_fill(c.x - f, c.y - f, c.w + 2 * f, c.h + 2 * f, 236, 194, 96, 255);
+        else ui_fill(c.x - f, c.y - f, c.w + 2 * f, c.h + 2 * f, 90, 90, 90, 255);
+        ui_fill(c.x, c.y, c.w, c.h, 20, 20, 20, 255);
+        float hh = G.D.h + 1.2f + CHARGE_TOP + CHARGE_BOT, q = floorf(fminf(c.w / (G.D.w + 1.2f), c.h / hh));
+        S.cell = q;
+        S.board = (box){floorf(c.x + (c.w - (G.D.w + 1.2f) * q) / 2), floorf(c.y + (c.h - hh * q) / 2 + CHARGE_TOP * q),
+                        (G.D.w + 1.2f) * q, (G.D.h + 1.2f) * q};
+        S.x0 = S.board.x + 0.6f * q;
+        S.y0 = S.board.y + 0.6f * q;
+        SDL_Rect clip = {(int)c.x, (int)c.y, (int)c.w, (int)c.h};
+        SDL_RenderSetClipRect(ui.r, &clip);
+        LOOKS[k]->board(&S);
+        SDL_RenderSetClipRect(ui.r, NULL);
+    }
 }
 
 static void draw_tools(void)
@@ -2217,16 +1892,17 @@ static void draw_tools(void)
     ui_tools_shown(TOOLS);
     ui_tool(T_RESET, ICON_REPLAY, lit ? UI_LIT : lost ? UI_ON : 0);
     ui_tool(T_HINT, ICON_HINT, G.over ? UI_DIM : 0);
+    ui_tool_paint(T_SKIN, paint_skin, 0, 0.7f, picking ? UI_ON : 0);
 }
 
 static void draw(void)
 {
     now_ms = ui_ms();
     if (made_shared < 0) layout(B);
-    if (!G.D.L.nn) return;
+    if (!G.D.w) return;
     if (!G.over) {
         clock_frame();
-        ui_animate();                           /* (the timer runs) */
+        ui_animate();                           /* (the countdown runs) */
         sync_ticks();                           /* (the board's own time: capacitors, the board timer) */
         int sec = (left_ms() + 999) / 1000;
         if (sec != last_sec) {
@@ -2237,7 +1913,7 @@ static void draw(void)
             Uint32 end = (Uint32)G.D.secs * 1000;
             df_blow(&G);
             clk.stop = 1;
-            boom_at = -1;
+            boom_at = 0;
             boom_t = now_ms - (clk.ms - end);   /* (as the time ran out: not at the frame that saw it) */
             clk.ms = end;
             nwv = 0;
@@ -2248,18 +1924,13 @@ static void draw(void)
         boom_sound();
     }
     shake();
-    ui_put(t_casing, CS.x + shx, CS.y + shy, CS.w, CS.h);
-    draw_timer();
-    ui_put(t_pcb, PB.x + shx, PB.y + shy, PB.w, PB.h);
-    draw_wires();
-    draw_module();
-    for (int i = 0; i < G.D.L.nn; i++) draw_node(i);
-    draw_cables();
-    pulses();
+    df_scene S;
+    scene(&S);
+    look()->board(&S);
     hint_mark();
-    win_flash();
     explosion();
     draw_tools();
+    if (picking) draw_picker();
     if (animating()) ui_animate();
     shx = shy = 0;
 }
@@ -2269,6 +1940,20 @@ static void press(float x, float y)
 {
     now_ms = ui_ms();
     int t = ui_tool_hit(x, y);
+    if (t == T_SKIN) {                          /* the looks' picker, open or shut */
+        picking = !picking;
+        ui_sound(SND_TAP);
+        ui_animate();
+        return;
+    }
+    if (picking) {                              /* a card: that look, kept; elsewhere: the picker goes */
+        int k = t >= 0 ? -1 : card_hit(x, y);
+        if (k >= 0) skin_set(k, 1);
+        picking = 0;
+        ui_sound(SND_TAP);
+        ui_animate();
+        if (t < 0) return;
+    }
     if (t == T_RESET) {
         if (!G.nh && !G.over) { ui_sound(SND_DENY); return; }
         ui_sound(SND_TAP);
@@ -2298,25 +1983,26 @@ static void press(float x, float y)
         return;
     }
     if (G.over) return;
-    for (int pass = 0; pass < 2; pass++) {
-        for (int i = 0; i < G.D.L.nn; i++) {
-            int r = G.D.role[i];
-            if (r != DF_SW) continue;
-            float x0, y0, x1, y1, g = (pass ? 0.14f : 0.02f) * cw;
-            node_box(i, &x0, &y0, &x1, &y1);
-            if (x < x0 - g || x > x1 + g || y < y0 - g || y > y1 + g) continue;
-            do_move((df_move){DF_MFLIP, (uint8_t)G.D.idx[i]}, i, -1);
-            return;
-        }
-        if (pass) break;
-        float d;
-        int best = cable_hit(x, y, &d);
-        if (best >= 0 && d < 0.4f * fminf(cw, ch) + cable_t) {
-            if (G.s.cut >> best & 1) { ui_sound(SND_DENY); return; }
-            do_move((df_move){DF_MCUT, (uint8_t)best}, -1, G.D.L.cut[best]);
-            return;
-        }
+    df_scene S;
+    scene(&S);
+    int best = -1, kind = 0;
+    float bd = 1e9f;
+    for (int k = 0; k < G.D.nsw; k++) {          /* a switch: its box, a little slack round it */
+        box b = dfs_part_box(&S, G.D.sw[k]);
+        float dx = fmaxf(0, fmaxf(b.x - x, x - b.x - b.w)), dy = fmaxf(0, fmaxf(b.y - y, y - b.y - b.h));
+        float d = hypotf(dx, dy);
+        if (d < bd) { bd = d; best = k; kind = DF_MFLIP; }
     }
+    for (int k = 0; k < G.D.ncut; k++)          /* a cable: near its arc */
+        for (int i = 0; i <= 24; i++) {
+            float px, py;
+            dfs_cable(&S, k, i / 24.0f, &px, &py);
+            float d = hypotf(x - px, y - py) - 0.15f * cell;
+            if (d < bd) { bd = d; best = k; kind = DF_MCUT; }
+        }
+    if (best < 0 || bd > 0.45f * cell) return;
+    if (kind == DF_MCUT && (G.s.cut >> best & 1)) { ui_sound(SND_DENY); return; }
+    do_move((df_move){(uint8_t)kind, (uint8_t)best});
 }
 
 static void motion(float x, float y) { (void)x; (void)y; }
@@ -2339,8 +2025,6 @@ static void bar(int player, box b)
         }
     }
     float x = b.x;
-    /* the moves, a bare number as in the other level puzzles; the par by its flag at the bar's right end (nearer in a
-     * narrow bar) */
     float dh = 0.46f * u, mw = ui_number_w(G.nh, dh), pw_ = ui_number_w(G.par, dh), s = 0.6f * u, gap = 0.12f * u;
     float need = mw + 0.4f * u + s + gap + pw_, room = b.x + b.w - x;
     float k = need > room ? fmaxf(0.55f, room / need) : 1;

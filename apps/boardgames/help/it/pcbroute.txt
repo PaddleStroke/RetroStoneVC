@@ -1,0 +1,14 @@
+Sbroglio PCB
+# Lo scopo
+Sbroglia un circuito stampato, come fa un ingegnere in un programma CAD. Le sottili linee di connessione (ratsnest) mostrano quali piazzole vanno insieme: collega le piazzole di ogni rete con piste di rame.
+# Una mossa
+Trascina da una piazzola per tracciare una pista, dritta o a 45 gradi; raggiungi una piazzola della stessa rete per collegarla. Il rame di due reti non si tocca mai, e le piste non si incrociano mai sullo stesso strato.
+- Tocca una pista per rimuoverla; Annulla riprende l'ultima mossa.
+- Le piste spesse (alimentazione, massa) hanno bisogno di spazio: nessun altro rame subito accanto, a sinistra, a destra, sopra o sotto.
+- Le aree di keepout (fori di fissaggio, asole, corpi dei componenti) non accettano rame, su uno strato o su tutti.
+- Su una scheda di due strati o più, i pulsanti scelgono lo strato su cui disegni, e piste su strati diversi possono incrociarsi. Le piazzole a foro passante attraversano tutti gli strati; quelle a montaggio superficiale (SMD) stanno su un solo lato.
+- Per cambiare strato a metà di una pista, tieni fermo il dito: lì viene forata una via e la pista prosegue sullo strato successivo. Continua a tenere per raggiungere gli strati più in là.
+# La fine della partita
+La scheda è finita quando ogni rete è collegata.
+# Livelli e stelle
+Una scheda costa la sua lunghezza (10 per un passo dritto, 14 per uno in diagonale) più 40 per ogni via. Al costo della bandierina o meno: 3 stelle; fino al 15% in più: 2 stelle; altrimenti 1. Con un suggerimento, al massimo 2 stelle; con tre, 1.

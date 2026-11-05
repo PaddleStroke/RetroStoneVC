@@ -1,8 +1,14 @@
 Desarmera bomben
 # Målet
-Desarmera bomben innan timern når noll: tänd den gröna lampan DISARM, eller släck den orange lampan POWER. Om den röda lampan DETONATE tänds medan bomben har ström, om så bara ett ögonblick, exploderar den.
+Desarmera bomben innan nedräkningen når noll. Kretskortets ledare går in i nedräkningsmodulen högst upp: POWER, den runda lampan bredvid displayen, och A och B, de fyrkantiga lamporna tillsammans i andra änden. Ge både A och B en signal (en modul med bara en fyrkantig lampa behöver bara A), eller ta bort signalen från POWER: bomben dör, displayen och lamporna slocknar. Kortet är fastspänt på dynamitstavar, och deras stubiner möts vid en klämma på kortet, vid modulen: ledaren som slutar där är DETONATE. Får den en signal medan POWER har en, om så bara ett ögonblick, exploderar bomben.
+# Att läsa kortet
+Följ varje ledare från sin brytare dit den verkligen går: en brytare når ofta flera ställen.
+- Ett kort kan ha två lager: ledarna i det undre är blekare och går under de andra utan att röra dem. En liten dubbelring (en via) för en ledare från ett lager till det andra.
+- En klick där ledare möts är en koppling: de hänger ihop.
+- En bana som slutar i en liten ring är en återvändsgränd.
+- En färgad kabel förbinder två avlägsna punkter på kortet i en båge över det.
 # Ett drag
-Ett drag slår om en strömbrytare eller klipper av en kabel. Allt är en enda krets från batteriet: ett drag ändrar ofta alla tre lamporna på en gång, så ordningen spelar roll.
+Ett drag slår om en brytare (upp: på) eller klipper en kabel. En ledare med signal (1) har ett ljust streck längs mitten; en utan (0) har det inte.
 - En avklippt kabel bär 0 efter klippet, för gott.
 - NOT vänder på sin ingång. AND ger 1 när alla ingångar är 1, OR när någon är det, XOR när exakt en är det. NAND och NOR vänder på AND och OR.
 - En vippa slår om varje gång dess ingång går från 0 till 1.

@@ -1,8 +1,14 @@
 Bombayı Etkisiz Kıl
 # Amaç
-Zamanlayıcı sıfıra inmeden bombayı etkisiz kıl: yeşil DISARM lambasını yak ya da turuncu POWER lambasını söndür. Kırmızı DETONATE lambası bombanın gücü varken bir an bile yanarsa bomba patlar.
+Geri sayım sıfıra inmeden bombayı etkisiz hâle getir. Devre kartının yolları üstteki geri sayım modülüne girer: POWER, ekranın yanındaki yuvarlak ışık, A ve B ise öbür uçta yan yana duran kare ışıklar. Hem A'ya hem B'ye sinyal ver (tek kare ışıklı modül yalnızca A ister) ya da POWER'ın sinyalini kes: bomba ölür, ekranı ve ışıkları kararır. Kart patlayıcı çubuklarının üstüne bağlıdır; fitilleri kartta, modülün yanındaki tek bir uçta birleşir: oraya varan yol DETONATE'tir. POWER'da sinyal varken buna bir an bile sinyal gelirse bomba patlar.
+# Kartı okumak
+Her yolu anahtarından gerçekten gittiği yere kadar izle: bir anahtar çoğu zaman birkaç yere ulaşır.
+- Bir kartın iki katmanı olabilir: alttakinin yolları daha soluktur ve öbürlerinin altından onlara değmeden geçer. Küçük bir çift halka (via) bir yolu bir katmandan öbürüne geçirir.
+- Yolların buluştuğu bir damla bir bağlantıdır: birbirlerine bağlıdırlar.
+- Küçük bir halkayla biten yol çıkmaz yoldur.
+- Renkli bir kablo, kartın birbirinden uzak iki noktasını üstünden kavis çizerek bağlar.
 # Bir hamle
-Bir hamle bir anahtarı çevirir ya da bir kabloyu keser. Hepsi pilden beslenen tek bir devredir: bir hamle çoğu zaman üç lambayı birden değiştirir, bu yüzden sıra önemlidir.
+Bir hamle bir anahtarı çevirir (yukarı: açık) ya da bir kabloyu keser. Sinyal taşıyan (1) bir yolun ortasında parlak bir çizgi vardır; sinyalsiz (0) yolda yoktur.
 - Kesilen kablo, kesiğin ötesinde kalıcı olarak 0 taşır.
 - NOT girişini tersine çevirir. AND tüm girişleri 1 iken 1 verir, OR biri 1 iken, XOR tam olarak biri 1 iken. NAND ve NOR, AND ile OR'u tersine çevirir.
 - Bir flip-flop, girişi 0'dan 1'e her çıktığında durum değiştirir.

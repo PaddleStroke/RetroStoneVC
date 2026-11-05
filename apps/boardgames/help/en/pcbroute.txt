@@ -1,0 +1,14 @@
+Trace Route
+# The aim
+Route a printed circuit board, as an engineer does in a CAD program. The thin airwires show which pads belong together: join the pads of every net with copper traces.
+# A move
+Drag from a pad to draw a trace, straight or at 45 degrees; reach a pad of the same net to join it. Copper of two nets never touches, and traces never cross on the same layer.
+- Tap a trace to rip it up; undo takes back the last move.
+- Thick traces (power, ground) need room: no other copper right next to them, left, right, above or below.
+- Keepouts (mounting holes, slots, the bodies of parts) take no copper, on one layer or on all.
+- On a board of two layers or more, the buttons choose the layer you draw on, and traces on different layers may cross. Through-hole pads go through every layer; surface-mount pads (SMD) are on one side only.
+- To change layers in the middle of a trace, hold your finger still: a via is drilled there and the trace goes on on the next layer. Keep holding to reach the layers beyond.
+# The end of the game
+The board is done when every net is joined.
+# Levels and stars
+A board costs its length (10 a straight step, 14 a diagonal one) plus 40 a via. At the flag's cost or less: 3 stars; up to 15% more: 2 stars; otherwise 1. With a hint, 2 stars at most; with three, 1.

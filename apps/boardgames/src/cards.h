@@ -220,8 +220,12 @@ void cards_spanish_symbol(int suit, int size, uint8_t *rgba);
 
 /* the tarot's pictures, JPEG (generated from art/tarot by tools/gen_art.py): the excuse, the trumps 1..21, then each
  * suit's (spades, hearts, diamonds, clubs) jack, knight, queen, king */
-typedef struct { const unsigned char *jpg; int size; } cards_jpeg;
+typedef struct { const unsigned char *jpg; int size; const char *file; } cards_jpeg;
 enum { TAROT_ART_EXCUSE, TAROT_ART_TRUMP1, TAROT_ART_COURTS = 22, TAROT_ART_N = 38 };
 extern const cards_jpeg cards_tarot_art[TAROT_ART_N];
+/* a picture's bytes: jpg when in the binary, else its file (the Android app: art/<dir>/<name>.jpg in the APK's
+ * assets, once for every ABI; gen_art.py --files) read whole into *own, freed by the caller. NULL: missing. */
+const unsigned char *cards_jpeg_bytes(const unsigned char *jpg, int size, const char *file, int *n,
+                                      unsigned char **own);
 
 #endif

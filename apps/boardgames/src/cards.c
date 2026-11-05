@@ -494,12 +494,29 @@ static tap *taps(int n, int m)
     return t;
 }
 
+const unsigned char *cards_jpeg_bytes(const unsigned char *jpg, int size, const char *file, int *n,
+                                      unsigned char **own)
+{
+    *own = NULL;
+    *n = size;
+    if (jpg || !file) return jpg;
+    size_t len = 0;
+    SDL_RWops *f = SDL_RWFromFile(file, "rb");  /* Android: a relative path is the APK's assets */
+    *own = f ? SDL_LoadFile_RW(f, &len, 1) : NULL;
+    *n = (int)len;
+    return *own;
+}
+
 /* picture idx scaled to w x h, its corners rounded (rad), blended at (x, y) */
 static void put_scan(canvas *c, int idx, float x, float y, float w, float h, float rad)
 {
-    int sw, sh, n, tw = (int)(w + 0.5f), th = (int)(h + 0.5f);
+    int sw, sh, n, len, tw = (int)(w + 0.5f), th = (int)(h + 0.5f);
     if (tw < 2 || th < 2) return;
-    uint8_t *s = stbi_load_from_memory(cards_tarot_art[idx].jpg, cards_tarot_art[idx].size, &sw, &sh, &n, 3);
+    unsigned char *own;
+    const cards_jpeg *a = &cards_tarot_art[idx];
+    const unsigned char *jpg = cards_jpeg_bytes(a->jpg, a->size, a->file, &len, &own);
+    uint8_t *s = jpg ? stbi_load_from_memory(jpg, len, &sw, &sh, &n, 3) : NULL;
+    SDL_free(own);
     if (!s) return;
     tap *tx = taps(sw, tw), *ty = taps(sh, th);
     float *mid = malloc(sizeof *mid * (size_t)tw * sh * 3);

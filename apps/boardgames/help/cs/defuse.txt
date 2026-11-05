@@ -1,8 +1,14 @@
 Zneškodni bombu
 # Cíl hry
-Zneškodni bombu dřív, než její časovač dojde k nule: rozsviť zelenou kontrolku DISARM, nebo zhasni oranžovou kontrolku POWER. Když se rozsvítí červená kontrolka DETONATE, zatímco má bomba napájení, byť jen na okamžik, bomba vybuchne.
+Zneškodni bombu, než odpočet dojde k nule. Cesty desky vedou do modulu odpočtu nahoře: POWER, kulaté světlo vedle displeje, a A a B, čtvercová světla spolu na druhém konci. Dej signál A i B (modul s jediným čtvercovým světlem potřebuje jen A), nebo vezmi signál POWER: bomba zemře, displej a světla zhasnou. Deska je připoutaná na tyčích výbušniny a jejich zápalné šňůry se sbíhají v jedné svorce na desce, u modulu: cesta, která tam končí, je DETONATE. Dostane-li signál, zatímco ho má POWER, byť na okamžik, bomba vybuchne.
+# Čtení desky
+Sleduj každou cestu od jejího spínače tam, kam opravdu vede: jeden spínač často dosáhne na více míst.
+- Deska může mít dvě vrstvy: cesty spodní jsou bledší a vedou pod ostatními, aniž by se jich dotkly. Malý dvojitý kroužek (prokov) převede cestu z jedné vrstvy do druhé.
+- Kapka, kde se cesty setkávají, je spoj: jsou propojené.
+- Spoj, který končí malým kroužkem, je slepý.
+- Barevný kabel spojuje dvě vzdálená místa desky a klene se nad ní.
 # Tah
-Tah přepne vypínač nebo přestřihne kabel. Vše je jeden obvod napájený z baterie: tah často změní všechny tři kontrolky naráz, proto na pořadí záleží.
+Tah přepne spínač (nahoru: zapnuto) nebo přestřihne kabel. Cesta se signálem (1) má uprostřed světlou čáru; cesta bez signálu (0) ne.
 - Přestřižený kabel vede za střihem 0, natrvalo.
 - NOT obrací svůj vstup. AND dává 1, když mají všechny vstupy 1, OR, když ji má kterýkoli, XOR, když ji má právě jeden. NAND a NOR obracejí AND a OR.
 - Klopný obvod se překlopí pokaždé, když jeho vstup stoupne z 0 na 1.

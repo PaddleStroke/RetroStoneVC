@@ -1,0 +1,14 @@
+Piirilevyn reititys
+# Tavoite
+Reititä piirilevy niin kuin insinööri CAD-ohjelmassa. Ohuet ilmalangat (ratsnest) näyttävät, mitkä padit kuuluvat yhteen: yhdistä jokaisen netin padit kuparijohtimilla.
+# Siirto
+Vedä padista piirtääksesi johtimen, suoraan tai 45 asteen kulmaan; vie se saman netin padiin yhdistääksesi sen. Kahden netin kuparit eivät koskaan kosketa toisiaan, eivätkä johtimet koskaan risteä samalla kerroksella.
+- Napauta johdinta poistaaksesi sen; peruminen ottaa viimeisen siirron takaisin.
+- Paksut johtimet (käyttöjännite, maa) tarvitsevat tilaa: ei muuta kuparia aivan vieressä, vasemmalla, oikealla, yläpuolella tai alapuolella.
+- Kieltoalueille (kiinnitysreiät, urat, komponenttien rungot) ei tule kuparia, yhdellä kerroksella tai kaikilla.
+- Kahden tai useamman kerroksen levyllä napit valitsevat kerroksen, jolle piirrät, ja eri kerrosten johtimet saavat risteä. Läpiladottujen komponenttien padit kulkevat kaikkien kerrosten läpi; pintaliitospadit (SMD) ovat vain toisella puolella.
+- Vaihtaaksesi kerrosta kesken johtimen pidä sormi paikallaan: siihen porataan läpivienti, ja johdin jatkuu seuraavalla kerroksella. Pidä edelleen päästäksesi sitä seuraaviin kerroksiin.
+# Pelin loppu
+Levy on valmis, kun jokainen netti on yhdistetty.
+# Tasot ja tähdet
+Levy maksaa pituutensa (10 suorasta askeleesta, 14 vinosta) plus 40 jokaisesta läpiviennistä. Lipun hinta tai vähemmän: 3 tähteä; enintään 15 % enemmän: 2 tähteä; muuten 1. Vihjeen kanssa enintään 2 tähteä, kolmen kanssa 1.

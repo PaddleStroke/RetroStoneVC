@@ -7,7 +7,7 @@
 #ifndef JIGSAW_ART_H
 #define JIGSAW_ART_H
 
-typedef struct { const char *name; const unsigned char *jpg; int size; } jigsaw_jpeg;
+typedef struct { const char *name; const unsigned char *jpg; int size; const char *file; } jigsaw_jpeg;  /* jpg NULL: file (cards_jpeg_bytes) */
 extern const jigsaw_jpeg jigsaw_art[];
 extern const int jigsaw_art_n;
 

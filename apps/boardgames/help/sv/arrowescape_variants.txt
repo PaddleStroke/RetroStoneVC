@@ -1,3 +1,4 @@
 Liten
 Medel
 Stor
+Jättestor

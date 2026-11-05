@@ -1,0 +1,14 @@
+Printudlægning
+# Målet
+Route et printkort, som en ingeniør gør i et CAD-program. De tynde luftlinjer (ratsnest) viser, hvilke pads der hører sammen: forbind padsene i hvert net med lederbaner af kobber.
+# Et træk
+Træk fra en pad for at tegne en lederbane, lige eller i 45 grader; nå en pad i samme net for at forbinde den. Kobber fra to net rører aldrig hinanden, og lederbaner krydser aldrig hinanden i samme lag.
+- Tryk på en lederbane for at rive den op; Fortryd tager det sidste træk tilbage.
+- Tykke lederbaner (forsyning, stel) kræver plads: intet andet kobber lige ved siden af, til venstre, til højre, over eller under.
+- Spærreområder (monteringshuller, slidser, komponenternes huse) tager intet kobber, i ét lag eller i alle.
+- På et print med to lag eller flere vælger knapperne det lag, du tegner i, og lederbaner i forskellige lag må krydse hinanden. Hulmonterede pads går gennem alle lag; overflademonterede pads (SMD) sidder kun på én side.
+- For at skifte lag midt i en lederbane holder du fingeren stille: der bores en via, og lederbanen fortsætter i næste lag. Bliv ved med at holde for at nå lagene derefter.
+# Spillets afslutning
+Printet er færdigt, når hvert net er forbundet.
+# Baner og stjerner
+Et print koster sin længde (10 pr. lige skridt, 14 pr. diagonalt) plus 40 pr. via. Flagets pris eller mindre: 3 stjerner; op til 15 % mere: 2 stjerner; ellers 1. Med et tip højst 2 stjerner; med tre, 1.

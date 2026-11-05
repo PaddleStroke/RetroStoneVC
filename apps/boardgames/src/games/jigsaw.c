@@ -44,29 +44,29 @@ static const uint8_t GOLD[3] = {255, 204, 96};
 /* ---- the pictures: JPEG bytes, decoded, cropped to the grid ---------------------------------------------------- */
 typedef struct { uint8_t *rgb; int w, h; } image;
 
-static int pic_bytes(int pic, const unsigned char **jpg, int *size)
+/* the picture's bytes (*own: read from a file, freed by the caller with SDL_free), NULL: missing */
+static const unsigned char *pic_bytes(int pic, int *size, unsigned char **own)
 {
     const jig_picture *P = jig_pic(pic);
+    *own = NULL;
     if (P->tarot >= 0 && P->tarot < TAROT_ART_N) {
-        *jpg = cards_tarot_art[P->tarot].jpg;
-        *size = cards_tarot_art[P->tarot].size;
-        return 1;
+        const cards_jpeg *a = &cards_tarot_art[P->tarot];
+        return cards_jpeg_bytes(a->jpg, a->size, a->file, size, own);
     }
     for (int i = 0; P->file && i < jigsaw_art_n; i++)
-        if (!strcmp(jigsaw_art[i].name, P->file)) {
-            *jpg = jigsaw_art[i].jpg;
-            *size = jigsaw_art[i].size;
-            return 1;
-        }
-    return 0;
+        if (!strcmp(jigsaw_art[i].name, P->file))
+            return cards_jpeg_bytes(jigsaw_art[i].jpg, jigsaw_art[i].size, jigsaw_art[i].file, size, own);
+    return NULL;
 }
 
 static image pic_load(int pic)
 {
     image im = {0};
-    const unsigned char *jpg;
+    unsigned char *own;
     int size, n;
-    if (pic_bytes(pic, &jpg, &size)) im.rgb = stbi_load_from_memory(jpg, size, &im.w, &im.h, &n, 3);
+    const unsigned char *jpg = pic_bytes(pic, &size, &own);
+    if (jpg) im.rgb = stbi_load_from_memory(jpg, size, &im.w, &im.h, &n, 3);
+    SDL_free(own);
     if (!im.rgb) {                              /* missing: a plain warm grey, never a crash */
         im.w = im.h = 4;
         im.rgb = malloc(48);
@@ -1111,11 +1111,9 @@ static void paint_cut_picture(int pic, int count, int turned, uint32_t seed, int
 static int menu_pic(void)                       /* the Great Wave when it is there, else the World */
 {
     for (int i = 0; i < jig_pictures(); i++)
-        if (jig_pic(i)->file && !strcmp(jig_pic(i)->file, "hokusai-great-wave")) {
-            const unsigned char *j;
-            int s;
-            if (pic_bytes(i, &j, &s)) return i;
-        }
+        if (jig_pic(i)->file && !strcmp(jig_pic(i)->file, "hokusai-great-wave"))
+            for (int k = 0; k < jigsaw_art_n; k++)  /* in the table (its bytes or its file) */
+                if (!strcmp(jigsaw_art[k].name, "hokusai-great-wave")) return i;
     return 21;
 }
 

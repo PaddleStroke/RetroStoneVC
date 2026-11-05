@@ -214,7 +214,8 @@ of the picker, and keeps the progress.
 - `levels` (how many), `chapters` (split evenly; or `chapter_of(level)`, never going down, for uneven ones), optional
   `chapter_icon(chapter, size, rgba)` (a tab's picture; else its number; a wide tab shows both), optional
   `level_thumb(level, size, rgba)` (a tile's picture; else its number), `level_stars()` (the level solved: 0..3; NULL:
-  no stars), `levels_open` (the unsolved levels open at once; 0: 3).
+  no stars), `levels_open` (the unsolved levels open at once; 0: 3). A build for testing opens every level: the
+  Android debug APK (debuggable; never a release), the desktop with `BG_ALL_LEVELS=1`.
 - The screen: back at the top left (to the games), the stars won at the right (left of the gold play button while a
   level is in progress: it picks it up), the chapters' tabs (the menu's), then the chapter's
   levels as tiles right under the tabs, numbered from the first level to the last (a second chapter of 25: 26..50):

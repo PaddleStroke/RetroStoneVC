@@ -1,8 +1,14 @@
 Pommin purku
 # Tavoite
-Pura pommi ennen kuin sen ajastin ehtii nollaan: sytytä vihreä DISARM-valo tai sammuta oranssi POWER-valo. Jos punainen DETONATE-valo syttyy pommin ollessa virrassa, edes hetkeksi, pommi räjähtää.
+Pura pommi ennen kuin lähtölaskenta on nollassa. Piirilevyn johtimet kulkevat ylhäällä olevaan lähtölaskentamoduuliin: POWER, pyöreä valo näytön vieressä, sekä A ja B, neliönmuotoiset valot yhdessä toisessa päässä. Anna signaali sekä A:lle että B:lle (moduuli, jossa on vain yksi neliövalo, tarvitsee vain A:n), tai vie signaali POWERilta: pommi kuolee, sen näyttö ja valot sammuvat. Levy on kiinnitetty dynamiittitankojen päälle, ja niiden sytytyslangat yhtyvät levyn liittimeen moduulin vieressä: siihen päättyvä johdin on DETONATE. Jos se saa signaalin, kun POWERilla on signaali, hetkenkin, pommi räjähtää.
+# Levyn lukeminen
+Seuraa jokaista johdinta kytkimeltä sinne, minne se todella menee: yksi kytkin ulottuu usein moneen paikkaan.
+- Levyllä voi olla kaksi kerrosta: alemman kerroksen johtimet ovat vaaleampia ja kulkevat muiden alta koskematta niihin. Pieni kaksoisrengas (läpivienti) vie johtimen kerroksesta toiseen.
+- Möykky, jossa johtimet kohtaavat, on liitos: ne ovat yhteydessä.
+- Pieneen renkaaseen päättyvä johdin on umpikuja.
+- Värillinen kaapeli yhdistää levyn kaksi kaukaista kohtaa kaarena sen yllä.
 # Siirto
-Siirto kääntää kytkimen tai katkaisee kaapelin. Kaikki on yksi pariston syöttämä piiri: siirto muuttaa usein kaikkia kolmea valoa kerralla, joten järjestyksellä on väliä.
+Siirto kääntää kytkintä (ylhäällä: päällä) tai katkaisee kaapelin. Johtimessa, jossa on signaali (1), näkyy kirkas viiva keskellä; johtimessa ilman (0) ei.
 - Katkaistu kaapeli kuljettaa katkaisukohdan jälkeen 0, lopullisesti.
 - NOT kääntää tulonsa. AND antaa 1, kun kaikki tulot ovat 1, OR, kun jokin on, XOR, kun tasan yksi on. NAND ja NOR kääntävät AND:n ja OR:n.
 - Kiikku vaihtaa tilaa aina, kun sen tulo nousee 0:sta 1:een.

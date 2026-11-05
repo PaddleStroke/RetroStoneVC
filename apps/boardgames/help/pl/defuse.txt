@@ -1,8 +1,14 @@
 Rozbrój bombę
 # Cel gry
-Rozbrój bombę, zanim jej zegar dojdzie do zera: zapal zieloną lampkę DISARM albo zgaś pomarańczową lampkę POWER. Jeśli czerwona lampka DETONATE zaświeci, gdy bomba ma zasilanie, choćby na chwilę, bomba wybucha.
+Rozbrój bombę, zanim odliczanie dojdzie do zera. Ścieżki płytki biegną do modułu odliczania na górze: POWER, okrągła lampka obok wyświetlacza, oraz A i B, kwadratowe lampki razem na drugim końcu. Daj sygnał i do A, i do B (moduł z jedną kwadratową lampką potrzebuje tylko A) albo odbierz sygnał POWER: bomba umiera, jej wyświetlacz i lampki gasną. Płytka jest przypięta do lasek materiału wybuchowego, których lonty zbiegają się w jednym zacisku na płytce, przy module: ścieżka, która tam dochodzi, to DETONATE. Jeśli dostanie sygnał, gdy POWER go ma, choćby na chwilę, bomba wybucha.
+# Czytanie płytki
+Śledź każdą ścieżkę od jej przełącznika tam, dokąd naprawdę prowadzi: jeden przełącznik często sięga kilku miejsc.
+- Płytka może mieć dwie warstwy: ścieżki dolnej są bledsze i przechodzą pod innymi, nie dotykając ich. Mały podwójny pierścień (przelotka) przenosi ścieżkę z jednej warstwy na drugą.
+- Kropla, w której spotykają się ścieżki, to złącze: są połączone.
+- Ścieżka zakończona małym pierścieniem to ślepa uliczka.
+- Kolorowy kabel łączy dwa odległe punkty płytki, przechodząc nad nią łukiem.
 # Ruch
-Ruch przełącza przełącznik albo przecina kabel. Wszystko to jeden obwód zasilany z baterii: ruch często zmienia naraz wszystkie trzy lampki, więc kolejność ma znaczenie.
+Ruch przestawia przełącznik (w górę: włączony) albo przecina kabel. Ścieżka z sygnałem (1) ma jasną linię pośrodku; ścieżka bez sygnału (0) jej nie ma.
 - Przecięty kabel niesie 0 za miejscem cięcia, na dobre.
 - NOT odwraca swoje wejście. AND daje 1, gdy wszystkie wejścia mają 1, OR, gdy ma je którekolwiek, XOR, gdy dokładnie jedno. NAND i NOR odwracają AND i OR.
 - Przerzutnik zmienia stan za każdym razem, gdy jego wejście rośnie z 0 do 1.

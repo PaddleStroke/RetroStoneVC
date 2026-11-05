@@ -1,8 +1,14 @@
 Jinakkan Bom
 # Tujuan
-Jinakkan bom sebelum pengatur waktunya mencapai nol: nyalakan lampu hijau DISARM, atau padamkan lampu oranye POWER. Jika lampu merah DETONATE menyala saat bom masih berdaya, walau sesaat, bom meledak.
+Jinakkan bom sebelum hitung mundurnya mencapai nol. Jalur papan sirkuit masuk ke modul hitung mundur di atas: POWER, lampu bulat di samping layar, serta A dan B, lampu persegi yang berdampingan di ujung lain. Beri sinyal ke A dan B (modul dengan satu lampu persegi hanya butuh A), atau putus sinyal POWER: bom mati, layar dan lampunya padam. Papan diikat di atas batang-batang bahan peledak, dan sumbu-sumbunya bertemu di satu terminal pada papan, dekat modul: jalur yang berakhir di sana adalah DETONATE. Jika jalur itu mendapat sinyal saat POWER punya sinyal, walau sekejap, bom meledak.
+# Membaca papan
+Ikuti setiap jalur dari saklarnya sampai ke tempat yang benar-benar dituju: satu saklar sering mencapai beberapa tempat.
+- Papan bisa punya dua lapisan: jalur lapisan bawah lebih pucat dan lewat di bawah jalur lain tanpa menyentuhnya. Cincin ganda kecil (via) memindahkan jalur dari satu lapisan ke lapisan lain.
+- Gumpalan tempat jalur bertemu adalah sambungan: jalurnya terhubung.
+- Jalur yang berakhir di cincin kecil adalah jalan buntu.
+- Kabel berwarna menghubungkan dua titik yang berjauhan di papan, melengkung di atasnya.
 # Satu langkah
-Satu langkah membalik sebuah sakelar atau memotong sebuah kabel. Semuanya satu rangkaian yang diberi daya oleh baterai: satu langkah sering mengubah ketiga lampu sekaligus, jadi urutannya penting.
+Satu langkah membalik saklar (atas: menyala) atau memotong kabel. Jalur yang membawa sinyal (1) punya garis terang di tengahnya; jalur tanpa sinyal (0) tidak.
 - Kabel yang dipotong membawa 0 setelah potongan, untuk selamanya.
 - NOT membalik masukannya. AND memberi 1 jika semua masukan bernilai 1, OR jika salah satunya, XOR jika tepat satu. NAND dan NOR membalik AND dan OR.
 - Flip-flop berganti keadaan setiap kali masukannya naik dari 0 ke 1.

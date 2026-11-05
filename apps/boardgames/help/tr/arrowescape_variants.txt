@@ -1,3 +1,4 @@
 Küçük
 Orta
 Büyük
+Dev

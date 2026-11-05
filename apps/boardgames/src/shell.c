@@ -158,7 +158,7 @@ static const struct { const char *id; int section; } SECTION_OF[] = {
     {"rollblock", SEC_PUZZLE}, {"diceroll", SEC_PUZZLE}, {"paintroller", SEC_PUZZLE},
     {"arrowescape", SEC_PUZZLE}, {"torchmaze", SEC_PUZZLE}, {"loopclose", SEC_PUZZLE},
     {"hexstack", SEC_PUZZLE}, {"pins", SEC_PUZZLE}, {"hexland", SEC_PUZZLE}, {"dropmerge", SEC_PUZZLE},
-    {"bubbles", SEC_PUZZLE}, {"metrolines", SEC_PUZZLE},
+    {"bubbles", SEC_PUZZLE}, {"metrolines", SEC_PUZZLE}, {"pcbroute", SEC_PUZZLE},
     {"gears", SEC_PUZZLE}, {"colourmix", SEC_PUZZLE}, {"rings", SEC_PUZZLE}, {"untangle", SEC_PUZZLE},
     {"pipes", SEC_PUZZLE}, {"watersort", SEC_PUZZLE}, {"ballsort", SEC_PUZZLE}, {"iceslide", SEC_PUZZLE},
     {"twinwalk", SEC_PUZZLE}, {"tiltmaze", SEC_PUZZLE}, {"paperfold", SEC_PUZZLE}, {"dominochain", SEC_PUZZLE},
@@ -1357,11 +1357,42 @@ static void chapters_make(int g)
 }
 
 /* open: solved, or among the first unsolved ones (levels_open, else 3); never one the free edition locks */
+/* a build for testing opens every level: Android's debug APK (debuggable: release builds never are), the desktop with
+ * BG_ALL_LEVELS=1 in the environment. Asked once. */
+static int all_levels(void)
+{
+    static int known = -1;
+    if (known >= 0) return known;
+    const char *e = getenv("BG_ALL_LEVELS");
+    known = e && *e && *e != '0';
+#ifdef __ANDROID__
+    JNIEnv *env = (JNIEnv *)SDL_AndroidGetJNIEnv();
+    jobject act = (jobject)SDL_AndroidGetActivity();
+    if (env && act) {
+        jclass ac = (*env)->GetObjectClass(env, act);
+        jmethodID m = (*env)->GetMethodID(env, ac, "getApplicationInfo", "()Landroid/content/pm/ApplicationInfo;");
+        jobject info = m ? (*env)->CallObjectMethod(env, act, m) : NULL;
+        if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+        if (info) {
+            jclass ic = (*env)->GetObjectClass(env, info);
+            jfieldID f = (*env)->GetFieldID(env, ic, "flags", "I");
+            if (f && ((*env)->GetIntField(env, info, f) & 2)) known = 1;    /* ApplicationInfo.FLAG_DEBUGGABLE */
+            if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+            (*env)->DeleteLocalRef(env, ic);
+            (*env)->DeleteLocalRef(env, info);
+        }
+        (*env)->DeleteLocalRef(env, ac);
+    }
+    if (act) (*env)->DeleteLocalRef(env, act);
+#endif
+    return known;
+}
+
 static int level_open(int g, int l)
 {
     progress_load(g);
     if (l < 0 || l >= nlevels(g) || level_locked(l)) return 0;
-    if (LV.best[l]) return 1;
+    if (LV.best[l] || all_levels()) return 1;
     int ahead = games[g]->levels_open > 0 ? games[g]->levels_open : 3, before = 0;
     for (int k = 0; k < l && before < ahead; k++) before += !LV.best[k];
     return before < ahead;

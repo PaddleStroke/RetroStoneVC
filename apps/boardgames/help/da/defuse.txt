@@ -1,8 +1,14 @@
 Desarmér bomben
 # Målet
-Desarmér bomben, før dens tidsur når nul: tænd den grønne lampe DISARM, eller sluk den orange lampe POWER. Lyser den røde lampe DETONATE, mens bomben har strøm, bare et øjeblik, springer den.
+Desarmer bomben, før nedtællingen når nul. Printpladens baner løber ind i nedtællingsmodulet øverst: POWER, det runde lys ved siden af displayet, og A og B, de firkantede lys sammen i den anden ende. Giv både A og B et signal (et modul med kun ét firkantet lys skal kun bruge A), eller tag signalet fra POWER: bomben dør, dens display og lys slukker. Pladen er spændt fast på stænger af sprængstof, og deres lunter mødes ved én klemme på pladen, ved modulet: banen, der ender der, er DETONATE. Får den et signal, mens POWER har et, bare et øjeblik, eksploderer bomben.
+# Sådan læser du pladen
+Følg hver bane fra dens kontakt til, hvor den virkelig går hen: én kontakt når ofte flere steder.
+- En plade kan have to lag: banerne i det nederste er blegere og går under de andre uden at røre dem. En lille dobbeltring (en via) fører en bane fra det ene lag til det andet.
+- En klat, hvor baner mødes, er en samling: de er forbundet.
+- En bane, der ender i en lille ring, er en blindgyde.
+- Et farvet kabel forbinder to fjerne punkter på pladen i en bue over den.
 # Et træk
-Et træk slår en kontakt om eller klipper et kabel over. Det hele er ét kredsløb fra batteriet: et træk ændrer ofte alle tre lamper på én gang, så rækkefølgen tæller.
+Et træk slår en kontakt om (op: tændt) eller klipper et kabel over. En bane med signal (1) har en lys streg ned gennem midten; en bane uden (0) har ikke.
 - Et overklippet kabel fører 0 efter klippet, for altid.
 - NOT vender sin indgang om. AND giver 1, når alle indgange er 1, OR, når en af dem er, XOR, når præcis én er. NAND og NOR vender AND og OR om.
 - En flip-flop skifter, hver gang dens indgang går fra 0 til 1.

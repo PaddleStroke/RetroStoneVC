@@ -1,3 +1,4 @@
 Pequeno
 Médio
 Grande
+Enorme

@@ -1,0 +1,14 @@
+Routage de circuit
+# Le but
+Route un circuit imprimé, comme un ingénieur dans un logiciel de CAO. Le fin chevelu montre quelles pastilles vont ensemble : relie les pastilles de chaque net par des pistes de cuivre.
+# Un coup
+Fais glisser le doigt depuis une pastille pour tracer une piste, droite ou à 45 degrés ; atteins une pastille du même net pour la relier. Le cuivre de deux nets ne se touche jamais, et les pistes ne se croisent jamais sur une même couche.
+- Touche une piste pour l'arracher ; Annuler reprend le dernier coup.
+- Les pistes épaisses (alimentation, masse) demandent de la place : aucun autre cuivre juste à côté d'elles, à gauche, à droite, au-dessus ou en dessous.
+- Les zones interdites (trous de fixation, fentes, corps des composants) ne prennent pas de cuivre, sur une couche ou sur toutes.
+- Sur une carte de deux couches ou plus, les boutons choisissent la couche où tu dessines, et des pistes de couches différentes peuvent se croiser. Les pastilles traversantes passent par toutes les couches ; les pastilles CMS (montage en surface) ne sont que d'un côté.
+- Pour changer de couche au milieu d'une piste, garde le doigt immobile : un via y est percé et la piste continue sur la couche suivante. Garde-le encore pour atteindre les couches d'après.
+# La fin de la partie
+La carte est finie quand chaque net est relié.
+# Niveaux et étoiles
+Une carte coûte sa longueur (10 par pas droit, 14 par pas en diagonale) plus 40 par via. Au coût du drapeau ou moins : 3 étoiles ; jusqu'à 15 % de plus : 2 étoiles ; sinon 1. Avec un indice, 2 étoiles au plus ; avec trois, 1.

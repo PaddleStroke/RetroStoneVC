@@ -1,125 +1,552 @@
 /*
- * Defuse the Bomb: the rules (defuse.h). The circuit is read and drawn by Logic Gates' rules (logicgates_rules.c);
- * here: the roles, the values of a state, the moves and the ticks (the capacitors' charges and pulses, the flip-flops
- * turning over, the board timer), the solver (the fewest moves, the ticks passing between them, never a change that
- * lights DETONATE), the hint, undo, the notation, the rating, and the generator of the levels' tool and the die tab.
+ * Defuse the Bomb: the rules (defuse.h). The level's text read and checked (the board's traces followed cell to cell
+ * into nets, the parts and their pins, the cables' directions, the order of the values), the values of a state, the
+ * moves and the ticks (the capacitors' charges and pulses, the flip-flops turning over, the board timer), the solver
+ * (the fewest moves, the ticks passing between them, never a change that lights DETONATE), the hint, undo, the
+ * notation, and the rating the authoring tool and the test read.
  * MIT licence, (c) 2026 Pierre-Louis Boyer (8BCraft).
  */
-#include <math.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "games/defuse.h"
-#ifdef DF_NO_LEVELS                            /* (the levels' tool: it makes them) */
+#ifdef DF_NO_LEVELS                            /* (the authoring tool: it reads its own) */
 const char *const df_levels[DF_LEVELS];
 const uint8_t df_pars[DF_LEVELS];
 const char *const df_pool[DF_RANDOM][DF_POOL];
 const uint8_t df_pool_pars[DF_RANDOM][DF_POOL];
 #else
 #include "games/defuse_levels.h"
+#include "games/defuse_pool.h"
 #endif
-#include "games/puzrand.h"
 
-static int fail(char *err, int size, const char *msg)
+static int fail(char *err, int size, const char *fmt, ...)
 {
-    if (err && size > 0) snprintf(err, (size_t)size, "%s", msg);
+    if (err && size > 0) {
+        va_list ap;
+        va_start(ap, fmt);
+        vsnprintf(err, (size_t)size, fmt, ap);
+        va_end(ap);
+    }
     return 0;
 }
 
 /* ---- the level's text ---------------------------------------------------------------------------------------------- */
-static int cell_of(const char *s, int *col, int *row)
+#define BIT(d) (1u << (d))
+#define OPP(d) (((d) + 4) & 7)
+#define ORTHO(d) (!((d) & 1))
+
+/* a trace character's ways; 0: not one */
+static unsigned fixed_mask(char c)
 {
-    if (s[0] < 'a' || s[0] >= 'a' + LG_COLS || s[1] < '1' || s[1] >= '1' + LG_ROWS) return 0;
-    *col = s[0] - 'a';
-    *row = s[1] - '1';
+    switch (c) {
+    case '-': return BIT(DFD_E) | BIT(DFD_W);
+    case '|': return BIT(DFD_N) | BIT(DFD_S);
+    case '/': return BIT(DFD_NE) | BIT(DFD_SW);
+    case '\\': return BIT(DFD_NW) | BIT(DFD_SE);
+    }
+    return 0;
+}
+static int hole(char c) { return c == 'o' || c == '!' || (c >= '1' && c <= '9'); }   /* through both layers */
+static int derived(char c) { return c == '.' || c == '*' || hole(c); }
+static int is_part(char c) { return ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) && c != 'x' && c != 'o'; }
+static int popc(unsigned m) { int n = 0; for (; m; m &= m - 1) n++; return n; }
+
+static int uf[DF_H * DF_W * 2];
+static int uf_find(int a) { while (uf[a] != a) a = uf[a] = uf[uf[a]]; return a; }
+static void uf_join(int a, int b) { a = uf_find(a); b = uf_find(b); if (a != b) uf[b] = a; }
+
+typedef struct { char letter; int role, kind, num, side, npins; char pins[4]; } legend;
+
+/* the order the values are found in (every part after the parts driving its inputs); 0: a loop */
+static int order_parts(df_level *D)
+{
+    int done[DF_PARTS] = {0}, n = 0;
+    for (int guard = 0; n < D->nparts && guard <= D->nparts; guard++)
+        for (int i = 0; i < D->nparts; i++) {
+            if (done[i]) continue;
+            int ready = 1;
+            for (int k = 0; k < D->p[i].nin; k++) {
+                int dv = D->driver[D->p[i].in[k]];
+                if (dv != DF_NONE && !done[dv]) ready = 0;
+            }
+            if (ready) { done[i] = 1; D->order[n++] = i; }
+        }
+    return n == D->nparts;
+}
+
+static int kind_of(const char *k, int *role, int *kind)
+{
+    static const char *const G[6] = {"NOT", "AND", "OR", "XOR", "NAND", "NOR"};
+    for (int i = 0; i < 6; i++)
+        if (!strcmp(k, G[i])) { *role = DF_GATE; *kind = i; return 1; }
+    *kind = 0;
+    if (!strcmp(k, "SW")) *role = DF_SW;
+    else if (!strcmp(k, "BAT")) *role = DF_BATTERY;
+    else if (!strcmp(k, "TIMER")) *role = DF_TIMER;
+    else if (!strcmp(k, "FF")) *role = DF_FLIP;
+    else if (!strcmp(k, "CAP")) *role = DF_CAP;
+    else return 0;
     return 1;
 }
 
-static int node_at(const lg_level *L, int col, int row)
+static int side_of(char c)
 {
-    for (int i = 0; i < L->nn; i++)
-        if (L->n[i].col == col && L->n[i].row == row) return i;
-    return -1;
+    return c == '^' ? DFD_N : c == '>' ? DFD_E : c == 'v' ? DFD_S : c == '<' ? DFD_W : -1;
 }
 
-static int8_t CTX[LG_WIRES];                    /* each wire's cable number (-1: none), for the level last indexed */
-static const lg_level *indexed;
+/* a pin's place on its part: the side it is on (DFD_*), its offset along that side, the side's length */
+static void pin_place(const df_part *p, const df_pin *q, int *side, int *at, int *len)
+{
+    *side = OPP(q->way);
+    int ns = *side == DFD_N || *side == DFD_S;
+    *at = ns ? q->x - p->x : q->y - p->y;
+    *len = ns ? p->w : p->h;
+}
+
+/* the footprint: the pins where a real part has them (an output in the middle of its side, the inputs facing it:
+ * one in the middle, two at the ends, three at the ends and the middle; a source's one pin in a side's middle) */
+static int footprint(df_level *D, int i, char *err, int errsize)
+{
+    df_part *p = &D->p[i];
+    int nin = 0, nout = 0, ins = 0;
+    for (int k = 0; k < D->npins; k++) {
+        const df_pin *q = &D->pin[k];
+        if (q->part != i) continue;
+        int side, at, len;
+        pin_place(p, q, &side, &at, &len);
+        if (p->role == DF_MODULE) {
+            if (side != DFD_S) return fail(err, errsize, "M: a pin off its lower side");
+            continue;
+        }
+        if (q->out) {
+            if (len % 2 == 0 || at != len / 2) return fail(err, errsize, "%c: its output off its side's middle", p->letter);
+            if (p->role == DF_SW || p->role == DF_BATTERY || p->role == DF_TIMER) p->side = (uint8_t)side;
+            nout++;
+            continue;
+        }
+        if (side != OPP(p->side)) return fail(err, errsize, "%c: an input off the side facing its output", p->letter);
+        ins |= 1 << at;
+        nin++;
+        if (len != 1 && len != 3) return fail(err, errsize, "%c: a side of %d (1 or 3)", p->letter, len);
+    }
+    if (p->role == DF_MODULE) return 1;
+    if (nout != 1) return fail(err, errsize, "%c: %d output pins (one wanted)", p->letter, nout);
+    if (!nin) return 1;
+    int len = p->side == DFD_N || p->side == DFD_S ? p->w : p->h;
+    int want = len == 1 ? 1 : nin == 1 ? 2 : nin == 2 ? 5 : 7;
+    if (ins != want) return fail(err, errsize, "%c: its inputs not in their places", p->letter);
+    return 1;
+}
 
 int df_parse(const char *src, df_level *D, char *err, int errsize)
 {
     memset(D, 0, sizeof *D);
-    indexed = NULL;                             /* (a new circuit at this address: its cables looked up again) */
-    const char *sep = strchr(src, '~'), *lg = sep ? sep + 1 : src;
-    struct { char k; int col, row, n; } R[LG_NODES];
-    int nr = 0;
     D->secs = DF_SECS;
-    for (const char *s = src; sep && s < sep;) {
-        if (*s == ' ') { s++; continue; }
-        if (*s == 'T') {
-            D->secs = (int)strtol(s + 1, (char **)&s, 10);
-            if (D->secs < 10 || D->secs > 600) return fail(err, errsize, "a bad timer");
+    D->timer = -1;
+    D->module = -1;
+    D->det = -1;
+    D->layers = 1;
+    legend LG[DF_PARTS];
+    int nl = 0, grid = -1, rows[2] = {0, 0};
+    /* the lines */
+    for (const char *s = src; *s;) {
+        const char *e = strchr(s, '\n');
+        int n = e ? (int)(e - s) : (int)strlen(s);
+        char line[128];
+        if (n > 0 && s[n - 1] == '\r') n--;
+        if (n < 0 || n >= (int)sizeof line) return fail(err, errsize, "a line too long");
+        memcpy(line, s, (size_t)n);
+        line[n] = 0;
+        s = e ? e + 1 : s + strlen(s);
+        if (grid >= 0) {
+            if (!strcmp(line, "=")) {
+                if (grid) return fail(err, errsize, "a third layer");
+                grid = 1;
+                D->layers = 2;
+                continue;
+            }
+            if (rows[grid] >= DF_H) return fail(err, errsize, "more than %d rows", DF_H);
+            if (n > DF_W) return fail(err, errsize, "row %d: more than %d columns", rows[grid] + 1, DF_W);
+            memcpy(D->map[grid][rows[grid]], line, (size_t)n + 1);
+            if (n > D->w) D->w = n;
+            rows[grid]++;
             continue;
         }
-        if (nr >= LG_NODES || !strchr("PZFC", *s) || !cell_of(s + 1, &R[nr].col, &R[nr].row))
-            return fail(err, errsize, "a bad role");
-        R[nr].k = *s;
-        s += 3;
-        R[nr].n = 0;
-        if (*s == ':') R[nr].n = (int)strtol(s + 1, (char **)&s, 10);
-        nr++;
+        if (line[0] == '#' || !line[0]) continue;
+        if (!strcmp(line, "=")) { grid = 0; continue; }
+        if (line[0] == 'T' && line[1] >= '0' && line[1] <= '9') {
+            D->secs = atoi(line + 1);
+            if (D->secs < 10 || D->secs > 600) return fail(err, errsize, "a bad countdown");
+            continue;
+        }
+        if (!is_part(line[0]) || line[1] != ':' || nl >= DF_PARTS) return fail(err, errsize, "a bad line: %s", line);
+        legend *l = &LG[nl];
+        memset(l, 0, sizeof *l);
+        l->letter = line[0];
+        l->side = -1;
+        for (int k = 0; k < nl; k++)
+            if (LG[k].letter == l->letter) return fail(err, errsize, "%c twice", l->letter);
+        char tok[4][16];
+        int nt = sscanf(line + 2, "%15s %15s %15s %15s", tok[0], tok[1], tok[2], tok[3]);
+        if (nt < 1) return fail(err, errsize, "%c: nothing", l->letter);
+        if (l->letter == 'M') {
+            l->role = DF_MODULE;
+            for (int k = 0; k < nt; k++) {
+                if (strlen(tok[k]) != 1 || !strchr("PAB", tok[k][0])) return fail(err, errsize, "M: a bad pin");
+                l->pins[l->npins++] = tok[k][0];
+            }
+            nl++;
+            continue;
+        }
+        if (!kind_of(tok[0], &l->role, &l->kind)) return fail(err, errsize, "%c: no kind %s", l->letter, tok[0]);
+        int t = 1;
+        if (l->role == DF_SW || l->role == DF_TIMER || l->role == DF_FLIP || l->role == DF_CAP) {
+            if (t >= nt) return fail(err, errsize, "%c: its number", l->letter);
+            l->num = atoi(tok[t++]);
+        }
+        if (l->role == DF_GATE || l->role == DF_FLIP || l->role == DF_CAP) {
+            if (t >= nt || (l->side = side_of(tok[t][0])) < 0) return fail(err, errsize, "%c: its output's side", l->letter);
+            t++;
+        }
+        if (t != nt) return fail(err, errsize, "%c: too much", l->letter);
+        if ((l->role == DF_SW || l->role == DF_FLIP) && l->num > 1) return fail(err, errsize, "%c: 0 or 1", l->letter);
+        if (l->role == DF_CAP && (l->num < 2 || l->num > 15)) return fail(err, errsize, "%c: a size 2..15", l->letter);
+        if (l->role == DF_TIMER && (l->num < 1 || l->num > 60)) return fail(err, errsize, "%c: 1..60 s", l->letter);
+        nl++;
     }
-    if (!lg_parse(lg, &D->L, err, errsize)) return 0;
-    lg_level *L = &D->L;
-    if (L->nrt) return fail(err, errsize, "a route switch");
-    D->det = D->disarm = D->power = D->battery = D->timer = -1;
-    memset(D->idx, -1, sizeof D->idx);
-    for (int i = 0; i < L->nn; i++) {
-        const lg_node *n = &L->n[i];
-        int role = DF_GATE;
-        if (n->kind == LG_SWITCH) role = n->locked ? (n->init ? DF_BATTERY : DF_TIMER) : DF_SW;
-        else if (n->kind == LG_ALARM) role = DF_DET;
-        else if (n->kind == LG_LAMP) role = DF_DISARM;
-        D->role[i] = (uint8_t)role;
+    D->h = rows[0];
+    if (!D->h) return fail(err, errsize, "no board");
+    if (D->layers == 2 && rows[1] > rows[0]) return fail(err, errsize, "the layers' rows differ");   /* (fewer: blank) */
+    int W = D->w, H = D->h, L = D->layers;
+    for (int l = 0; l < 2; l++)
+        for (int y = 0; y < H; y++) {
+            int n = (int)strlen(D->map[l][y]);
+            memset(D->map[l][y] + n, ' ', (size_t)(W - n));
+            D->map[l][y][W] = 0;
+        }
+#define AT(l, x, y) ((x) >= 0 && (y) >= 0 && (x) < W && (y) < H ? D->map[l][y][x] : ' ')
+    /* the cells: a part the same on both layers, nothing under it; a trace character's ways */
+    for (int l = 0; l < L; l++)
+        for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++) {
+                char c = D->map[l][y][x], top = D->map[0][y][x];
+                if (l && is_part(top) != is_part(c)) return fail(err, errsize, "row %d col %d: the layers' parts differ", y + 1, x + 1);
+                if (c == ' ' || is_part(c)) continue;
+                if ((D->mask[y][x][l] = (uint8_t)fixed_mask(c)) != 0) continue;
+                if (!derived(c)) return fail(err, errsize, "row %d col %d: '%c'?", y + 1, x + 1, c);
+                char o = L == 2 ? D->map[!l][y][x] : ' ';
+                if (hole(c) && o != c && o != ' ') return fail(err, errsize, "row %d col %d: a hole on a trace", y + 1, x + 1);
+                if (!hole(c) && hole(o)) return fail(err, errsize, "row %d col %d: a hole on a trace", y + 1, x + 1);
+            }
+    for (int l = 0; l < L; l++)
+        for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++) {
+                char c = D->map[l][y][x];
+                if (!derived(c)) continue;
+                unsigned m = 0;
+                for (int d = 0; d < 8; d++) {
+                    char n = AT(l, x + df_dx[d], y + df_dy[d]);
+                    if (fixed_mask(n) ? (fixed_mask(n) & BIT(OPP(d))) != 0 : derived(n)) m |= BIT(d);
+                }
+                D->mask[y][x][l] = (uint8_t)m;
+                int k = popc(m);
+                if (c == '.' && k != 2) return fail(err, errsize, "row %d col %d: a bend of %d ways", y + 1, x + 1, k);
+                if (c == '*' && k < 3) return fail(err, errsize, "row %d col %d: a junction of %d ways", y + 1, x + 1, k);
+            }
+    int ndet = 0;
+    for (int y = 0; y < H; y++)                 /* the holes: a via, a pad, the detonator's, through both layers */
+        for (int x = 0; x < W; x++) {
+            char c = D->map[0][y][x], b = L == 2 ? D->map[1][y][x] : ' ';
+            if (!hole(c) && !hole(b)) continue;
+            int both = hole(c) && b == c, k0 = popc(D->mask[y][x][0]), k1 = popc(D->mask[y][x][1]);
+            char h = hole(c) ? c : b;
+            if (h == 'o') {
+                if (both && (!k0 || !k1)) return fail(err, errsize, "row %d col %d: a via with a bare side", y + 1, x + 1);
+                /* (a via on one layer alone is a trace going nowhere: refused) */
+                if (!both) return fail(err, errsize, "row %d col %d: a dead end (a trace to nowhere)", y + 1, x + 1);
+                D->via[y][x] = 1;
+            } else if (h == '!') {
+                if (k0 + k1 != 1) return fail(err, errsize, "row %d col %d: the detonator's pad of %d ways", y + 1, x + 1, k0 + k1);
+                if (x && y != H - 1 && x != W - 1) return fail(err, errsize, "the detonator's pad off the board's edge");
+                ndet++;
+            } else if (!k0 && !k1) {
+                return fail(err, errsize, "row %d col %d: a pad on no trace", y + 1, x + 1);
+            }
+        }
+    if (ndet != 1) return fail(err, errsize, "%d detonator's pads (one wanted)", ndet);
+    /* the traces followed: every way meets a way back, a dot, or a part's side (a pin) */
+    for (int i = 0; i < W * H * 2; i++) uf[i] = i;
+    struct { int x, y, l, d; char letter; } P[DF_PINS];
+    int np = 0;
+    for (int l = 0; l < L; l++)
+        for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++) {
+                char c = D->map[l][y][x];
+                if (derived(c)) {               /* two dots side by side join (a bend after a bend, at a slant too) */
+                    for (int d = 0; d < 8; d++)
+                        if ((D->mask[y][x][l] & BIT(d)) && derived(AT(l, x + df_dx[d], y + df_dy[d])))
+                            uf_join((y * W + x) * 2 + l, ((y + df_dy[d]) * W + x + df_dx[d]) * 2 + l);
+                    if (l == 0 && hole(c) && L == 2 && D->map[1][y][x] == c) uf_join((y * W + x) * 2, (y * W + x) * 2 + 1);
+                    continue;
+                }
+                for (int d = 0; d < 8; d++) {
+                    if (!(D->mask[y][x][l] & BIT(d))) continue;
+                    int nx = x + df_dx[d], ny = y + df_dy[d];
+                    char n = AT(l, nx, ny);
+                    if (fixed_mask(n)) {
+                        if (!(fixed_mask(n) & BIT(OPP(d))))
+                            return fail(err, errsize, "row %d col %d: '%c' runs into '%c'", y + 1, x + 1, c, n);
+                        uf_join((y * W + x) * 2 + l, (ny * W + nx) * 2 + l);
+                    } else if (derived(n)) {
+                        uf_join((y * W + x) * 2 + l, (ny * W + nx) * 2 + l);
+                    } else if (is_part(n)) {
+                        if (!ORTHO(d)) return fail(err, errsize, "row %d col %d: a pin at a slant", y + 1, x + 1);
+                        if (np >= DF_PINS) return fail(err, errsize, "too many pins");
+                        for (int k = 0; k < np; k++)
+                            if (P[k].x == x && P[k].y == y && P[k].d == d)   /* (the other layer's) */
+                                return fail(err, errsize, "row %d col %d: a pin twice", y + 1, x + 1);
+                        P[np].x = x, P[np].y = y, P[np].l = l, P[np].d = d, P[np].letter = n;
+                        np++;
+                    } else {
+                        return fail(err, errsize, "row %d col %d: '%c' runs into nothing", y + 1, x + 1, c);
+                    }
+                }
+            }
+    /* two slants crossing between cells on one layer: refused (no two traces cross on a layer) */
+    for (int l = 0; l < L; l++)
+        for (int y = 0; y + 1 < H; y++)
+            for (int x = 0; x + 1 < W; x++)
+                if ((D->mask[y][x][l] & BIT(DFD_SE)) && (D->mask[y][x + 1][l] & BIT(DFD_SW)))
+                    return fail(err, errsize, "row %d col %d: slants crossing on a layer", y + 1, x + 1);
+    /* the nets, numbered in reading order */
+    int id[DF_H * DF_W * 2];
+    for (int i = 0; i < W * H * 2; i++) id[i] = -1;
+    memset(D->net, DF_NONE, sizeof D->net);
+    for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++)
+            for (int l = 0; l < L; l++) {
+                if (!D->mask[y][x][l]) continue;
+                int r = uf_find((y * W + x) * 2 + l);
+                if (id[r] < 0) {
+                    if (D->nnets >= DF_NETS) return fail(err, errsize, "too many nets");
+                    id[r] = D->nnets++;
+                }
+                D->net[y][x][l] = (uint8_t)id[r];
+            }
+    memset(D->driver, DF_NONE, sizeof D->driver);
+    /* the parts: rectangles of their letters */
+    for (int k = 0; k < nl; k++) {
+        legend *l = &LG[k];
+        int x0 = W, y0 = H, x1 = -1, y1 = -1, n = 0;
+        for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++)
+                if (D->map[0][y][x] == l->letter) {
+                    n++;
+                    if (x < x0) x0 = x;
+                    if (y < y0) y0 = y;
+                    if (x > x1) x1 = x;
+                    if (y > y1) y1 = y;
+                }
+        if (!n) return fail(err, errsize, "%c: not on the board", l->letter);
+        if (n != (x1 - x0 + 1) * (y1 - y0 + 1)) return fail(err, errsize, "%c: not a rectangle", l->letter);
+        df_part *p = &D->p[D->nparts];
+        p->role = (uint8_t)l->role;
+        p->kind = (uint8_t)l->kind;
+        p->letter = l->letter;
+        p->x = (int8_t)x0, p->y = (int8_t)y0, p->w = (int8_t)(x1 - x0 + 1), p->h = (int8_t)(y1 - y0 + 1);
+        p->num = (uint8_t)l->num;
+        p->side = (uint8_t)(l->side < 0 ? 0 : l->side);
+        p->idx = -1;
+        if (l->role == DF_MODULE) D->module = D->nparts;
+        D->nparts++;
     }
-    for (int k = 0; k < nr; k++) {
-        int i = node_at(L, R[k].col, R[k].row);
-        if (i < 0) return fail(err, errsize, "a role on an empty cell");
-        int kind = L->n[i].kind;
-        if (R[k].k == 'P' && kind == LG_LAMP) D->role[i] = DF_POWER;
-        else if (R[k].k == 'Z' && D->role[i] == DF_TIMER) D->timer_ticks = R[k].n;
-        else if (R[k].k == 'F' && kind == LG_NOT && D->nff < DF_MAXFF) {
-            D->role[i] = DF_FLIP;
-            D->ff0[D->nff] = R[k].n & 1;
-            D->idx[i] = (int8_t)D->nff;
-            D->ff[D->nff++] = i;
-        } else if (R[k].k == 'C' && kind == LG_NOT && D->ncap < DF_MAXCAP && R[k].n >= 2 && R[k].n <= 15) {
-            D->role[i] = DF_CAP;
-            D->size[i] = (uint8_t)R[k].n;
-            D->idx[i] = (int8_t)D->ncap;
-            D->cap[D->ncap++] = i;
-        } else {
-            return fail(err, errsize, "a role that does not fit its part");
+    for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++) {
+            char c = D->map[0][y][x];
+            if (!is_part(c)) continue;
+            int k = 0;
+            while (k < nl && LG[k].letter != c) k++;
+            if (k == nl) return fail(err, errsize, "row %d col %d: no part %c", y + 1, x + 1, c);
+        }
+    if (D->module < 0) return fail(err, errsize, "no module");
+    /* the pins: a source's out; a gate's on its output's side out; the module's in, left to right */
+    for (int k = 0; k < np; k++) {
+        int pi = 0;
+        while (D->p[pi].letter != P[k].letter) pi++;
+        df_part *p = &D->p[pi];
+        int side = OPP(P[k].d), net = D->net[P[k].y][P[k].x][P[k].l];
+        int out = p->role == DF_SW || p->role == DF_BATTERY || p->role == DF_TIMER ||
+                  ((p->role == DF_GATE || p->role == DF_FLIP || p->role == DF_CAP) && side == p->side);
+        D->pin[D->npins++] = (df_pin){(int8_t)P[k].x, (int8_t)P[k].y, (uint8_t)pi, (uint8_t)P[k].d, (uint8_t)net,
+                                      (uint8_t)out, (uint8_t)P[k].l};
+        if (out) {
+            if (p->nout >= 4) return fail(err, errsize, "%c: too many outputs", p->letter);
+            p->out[p->nout++] = (uint8_t)net;
+            if (D->driver[net] != DF_NONE)
+                return fail(err, errsize, "row %d col %d: a net driven twice", P[k].y + 1, P[k].x + 1);
+            D->driver[net] = (uint8_t)pi;
+        } else if (p->role != DF_MODULE) {
+            if (p->nin >= 3) return fail(err, errsize, "%c: too many inputs", p->letter);
+            p->in[p->nin++] = (uint8_t)net;
         }
     }
-    for (int i = 0; i < L->nn; i++) {
-        int r = D->role[i];
-        int *slot = r == DF_DET ? &D->det : r == DF_DISARM ? &D->disarm : r == DF_POWER ? &D->power :
-                    r == DF_BATTERY ? &D->battery : r == DF_TIMER ? &D->timer : NULL;
-        if (!slot) continue;
-        if (*slot >= 0) return fail(err, errsize, "two of a one-only part");
-        *slot = i;
-    }
-    if (D->det < 0 || D->disarm < 0 || D->power < 0) return fail(err, errsize, "POWER, DISARM and DETONATE needed");
-    if (D->timer >= 0 && (D->timer_ticks < 1 || D->timer_ticks > 60)) return fail(err, errsize, "a board timer's ticks");
-    for (int i = 0; i < L->nsw; i++)
-        if (D->role[L->sw[i]] == DF_SW) {
-            if (D->nsw >= DF_MAXSW) return fail(err, errsize, "too many switches");
-            D->idx[L->sw[i]] = (int8_t)D->nsw;
-            D->sw[D->nsw++] = L->sw[i];
+    memset(D->mpin, DF_NONE, sizeof D->mpin);
+    {
+        df_part *m = &D->p[D->module];
+        int pins[4], n = 0;
+        for (int k = 0; k < D->npins; k++)
+            if (D->pin[k].part == D->module) {
+                int j = n++;
+                if (n > 3) return fail(err, errsize, "M: too many pins");
+                while (j > 0 && D->pin[pins[j - 1]].x > D->pin[k].x) {
+                    pins[j] = pins[j - 1];
+                    j--;
+                }
+                pins[j] = k;
+            }
+        int want = 0;
+        const char *names = NULL;
+        for (int k = 0; k < nl; k++)
+            if (LG[k].role == DF_MODULE) { want = LG[k].npins; names = LG[k].pins; }
+        if (n != want) return fail(err, errsize, "M: %d pins on the board, %d named", n, want);
+        for (int k = 0; k < n; k++) {
+            int which = names[k] == 'P' ? DF_PIN_P : names[k] == 'A' ? DF_PIN_A : DF_PIN_B;
+            if (D->mpin[which] != DF_NONE) return fail(err, errsize, "M: a pin named twice");
+            D->mpin[which] = D->pin[pins[k]].net;
+            m->in[m->nin++] = D->pin[pins[k]].net;
         }
-    D->ncut = L->ncut;
-    if (D->ncut > DF_MAXCUT) return fail(err, errsize, "too many cables");
+        if (D->mpin[DF_PIN_P] == DF_NONE || D->mpin[DF_PIN_A] == DF_NONE) return fail(err, errsize, "M: POWER and A needed");
+    }
+    for (int y = 0; y < H; y++)                 /* the detonator: its pad's net, a part of its own */
+        for (int x = 0; x < W; x++) {
+            if (D->map[0][y][x] != '!' && D->map[L - 1][y][x] != '!') continue;
+            if (D->nparts >= DF_PARTS) return fail(err, errsize, "too many parts");
+            df_part *p = &D->p[D->nparts];
+            p->role = DF_DET;
+            p->letter = '!';
+            p->x = (int8_t)x, p->y = (int8_t)y, p->w = p->h = 1;
+            p->idx = -1;
+            p->nin = 1;
+            p->in[0] = D->net[y][x][D->mask[y][x][0] ? 0 : 1];
+            p->side = (uint8_t)(y == H - 1 ? DFD_S : x == 0 ? DFD_W : DFD_E);
+            D->mpin[DF_PIN_D] = p->in[0];
+            D->det = D->nparts++;
+        }
+    for (int i = 0; i < D->nparts; i++) {
+        df_part *p = &D->p[i];
+        int one = p->role == DF_FLIP || p->role == DF_CAP || (p->role == DF_GATE && p->kind == DF_NOT);
+        if (p->role == DF_MODULE || p->role == DF_DET) continue;
+        if (!p->nout) return fail(err, errsize, "%c: no output", p->letter);
+        if (one && p->nin != 1) return fail(err, errsize, "%c: %d inputs (1 wanted)", p->letter, p->nin);
+        if (p->role == DF_GATE && !one && (p->nin < 2 || p->nin > 3))
+            return fail(err, errsize, "%c: %d inputs (2 or 3 wanted)", p->letter, p->nin);
+        if (p->role == DF_TIMER) {
+            if (D->timer >= 0) return fail(err, errsize, "two board timers");
+            D->timer = i;
+        }
+    }
+    for (int i = 0; i < D->nparts; i++)
+        if (D->p[i].role != DF_DET && !footprint(D, i, err, errsize)) return 0;
+    /* the cables: two pads of a digit; the end whose net is driven feeds the other */
+    int cab_net[10][2], cab_xy[10][4], cab_n[10] = {0}, top = 0;
+    for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++) {
+            char c = D->map[0][y][x];
+            if (c < '1' || c > '9') c = D->map[L - 1][y][x];
+            if (c < '1' || c > '9') continue;
+            int k = c - '0';
+            if (cab_n[k] >= 2) return fail(err, errsize, "cable %d: more than two pads", k);
+            cab_net[k][cab_n[k]] = D->net[y][x][D->mask[y][x][0] ? 0 : 1];
+            cab_xy[k][2 * cab_n[k]] = x;
+            cab_xy[k][2 * cab_n[k] + 1] = y;
+            cab_n[k]++;
+            if (k > top) top = k;
+        }
+    if (top > DF_MAXCUT) return fail(err, errsize, "too many cables");
+    int dir[10];
+    for (int k = 1; k <= top; k++) {
+        if (cab_n[k] != 2) return fail(err, errsize, "cable %d: %d pads", k, cab_n[k]);
+        if (cab_net[k][0] == cab_net[k][1]) return fail(err, errsize, "cable %d: both ends on one trace", k);
+        dir[k] = -1;
+    }
+    for (int changed = 1, last = 0; changed || !last;) {
+        if (!changed) last = 1;             /* (the floating ones last: a to b) */
+        changed = 0;
+        for (int k = 1; k <= top; k++) {
+            if (dir[k] >= 0) continue;
+            int da = D->driver[cab_net[k][0]] != DF_NONE, db = D->driver[cab_net[k][1]] != DF_NONE;
+            if (da && db) return fail(err, errsize, "cable %d: both ends driven", k);
+            if (!da && !db && !last) continue;
+            dir[k] = db ? 1 : 0;
+            if (D->nparts >= DF_PARTS) return fail(err, errsize, "too many parts");
+            df_part *p = &D->p[D->nparts];
+            p->role = DF_CABLE;
+            p->letter = (char)('0' + k);
+            p->idx = (int8_t)(k - 1);
+            p->nin = 1;
+            p->in[0] = (uint8_t)cab_net[k][dir[k]];
+            p->nout = 1;
+            p->out[0] = (uint8_t)cab_net[k][!dir[k]];
+            D->driver[p->out[0]] = (uint8_t)D->nparts;
+            D->cut[k - 1] = D->nparts;
+            int a = dir[k];
+            D->cg[k - 1] = (df_cablegeo){(int8_t)cab_xy[k][2 * a], (int8_t)cab_xy[k][2 * a + 1],
+                                         (int8_t)cab_xy[k][2 * !a], (int8_t)cab_xy[k][2 * !a + 1]};
+            D->nparts++;
+            changed = 1;
+            last = 0;
+        }
+    }
+    D->ncut = top;
+    if (!order_parts(D)) return fail(err, errsize, "a loop through the logic");
+    /* every trace runs from a pin to pins: driven, and taken by a part, the module or the detonator; every part
+     * matters (it reaches the module or DETONATE through the logic) */
+    {
+        uint8_t fed[DF_NETS] = {0}, need[DF_NETS] = {0};
+        for (int i = 0; i < D->nparts; i++)
+            for (int k = 0; k < D->p[i].nin; k++) fed[D->p[i].in[k]] = 1;
+        for (int k = 0; k < D->nnets; k++) {
+            if (D->driver[k] == DF_NONE) return fail(err, errsize, "a trace nobody drives");
+            if (!fed[k]) return fail(err, errsize, "%c: a trace that feeds nothing", D->p[D->driver[k]].letter);
+        }
+        int use[DF_PARTS] = {0};
+        for (int k = 0; k < D->p[D->module].nin; k++) need[D->p[D->module].in[k]] = 1;
+        need[D->mpin[DF_PIN_D]] = 1;
+        for (int j = D->nparts - 1; j >= 0; j--) {   /* (the order backwards: a part's sinks before it) */
+            const df_part *p = &D->p[D->order[j]];
+            if (p->role == DF_MODULE || p->role == DF_DET) continue;
+            for (int k = 0; k < p->nout; k++) use[D->order[j]] |= need[p->out[k]];
+            if (use[D->order[j]])
+                for (int k = 0; k < p->nin; k++) need[p->in[k]] = 1;
+        }
+        for (int i = 0; i < D->nparts; i++)
+            if (D->p[i].role != DF_MODULE && D->p[i].role != DF_DET && !use[i])
+                return fail(err, errsize, "%c: a part that reaches neither the module nor DETONATE", D->p[i].letter);
+    }
+    /* the numbers: switches, flip-flops, capacitors in reading order (the parts are in the legend's order) */
+    for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++)
+            for (int i = 0; i < D->nparts; i++) {
+                df_part *p = &D->p[i];
+                if (p->role == DF_CABLE || p->role == DF_DET || p->x != x || p->y != y) continue;
+                if (p->role == DF_SW) {
+                    if (D->nsw >= DF_MAXSW) return fail(err, errsize, "too many switches");
+                    p->idx = (int8_t)D->nsw;
+                    D->sw[D->nsw++] = i;
+                } else if (p->role == DF_FLIP) {
+                    if (D->nff >= DF_MAXFF) return fail(err, errsize, "too many flip-flops");
+                    p->idx = (int8_t)D->nff;
+                    D->ff[D->nff++] = i;
+                } else if (p->role == DF_CAP) {
+                    if (D->ncap >= DF_MAXCAP) return fail(err, errsize, "too many capacitors");
+                    p->idx = (int8_t)D->ncap;
+                    D->cap[D->ncap++] = i;
+                }
+            }
+#undef AT
     return 1;
 }
 
@@ -128,55 +555,61 @@ df_state df_start(const df_level *D)
     df_state s;
     memset(&s, 0, sizeof s);
     for (int i = 0; i < D->nsw; i++)
-        if (D->L.n[D->sw[i]].init) s.sw |= (uint8_t)(1u << i);
+        if (D->p[D->sw[i]].num) s.sw |= (uint8_t)(1u << i);
     for (int k = 0; k < D->nff; k++)
-        if (D->ff0[k]) s.ff |= (uint8_t)(1u << k);
-    s.tmr = D->timer >= 0 ? (uint8_t)D->timer_ticks : 0;
+        if (D->p[D->ff[k]].num) s.ff |= (uint8_t)(1u << k);
+    s.tmr = D->timer >= 0 ? D->p[D->timer].num : 0;
     return s;
 }
 
 /* ---- the values ---------------------------------------------------------------------------------------------------- */
+static int gate(int kind, const uint8_t *in, int n)
+{
+    int a = 1, o = 0, x = 0;
+    for (int i = 0; i < n; i++) { a &= in[i]; o |= in[i]; x ^= in[i]; }
+    switch (kind) {
+    case DF_NOT: return !in[0];
+    case DF_AND: return a;
+    case DF_OR: return o;
+    case DF_XOR: return x;
+    case DF_NAND: return !a;
+    default: return !o;
+    }
+}
 
 void df_eval(const df_level *D, df_state *st, const uint8_t *before, unsigned fire, df_values *v)
 {
-    const lg_level *L = &D->L;
-    if (indexed != L) {
-        memset(CTX, -1, sizeof CTX);
-        for (int i = 0; i < L->ncut; i++) CTX[L->cut[i]] = (int8_t)i;
-        indexed = L;
-    }
-    for (int i = 0; i < L->nn; i++) {
-        const lg_node *n = &L->n[i];
+    memset(v->net, 0, sizeof v->net);
+    for (int o = 0; o < D->nparts; o++) {
+        int i = D->order[o];
+        const df_part *p = &D->p[i];
         uint8_t in[3] = {0, 0, 0};
-        for (int s = 0; s < n->nin; s++) {
-            int w = n->in[s];
-            uint8_t x = v->out[L->w[w].from];
-            v->wsrc[w] = x;
-            if (CTX[w] >= 0 && (st->cut >> CTX[w] & 1)) x = 0;
-            v->wend[w] = x;
-            in[s] = x;
-        }
-        int k = D->idx[i];
-        switch (D->role[i]) {
-        case DF_SW: v->out[i] = st->sw >> k & 1; break;
-        case DF_BATTERY: v->out[i] = 1; break;
-        case DF_TIMER: v->out[i] = st->tmr == 0; break;
+        for (int s = 0; s < p->nin; s++) in[s] = v->net[p->in[s]];
+        int k = p->idx, out = 0;
+        switch (p->role) {
+        case DF_SW: out = st->sw >> k & 1; break;
+        case DF_BATTERY: out = 1; break;
+        case DF_TIMER: out = st->tmr == 0; break;
         case DF_FLIP:
             v->ffin[k] = in[0];
             if (before && in[0] && !before[k]) st->ff ^= (uint8_t)(1u << k);
-            v->out[i] = st->ff >> k & 1;
+            out = st->ff >> k & 1;
             break;
         case DF_CAP:
             v->capin[k] = in[0];
-            v->out[i] = fire >> k & 1;
+            out = fire >> k & 1;
             break;
-        case DF_GATE: v->out[i] = (uint8_t)lg_gate(n->kind, in, n->nin); break;
-        default: v->out[i] = in[0];
+        case DF_GATE: out = gate(p->kind, in, p->nin); break;
+        case DF_CABLE: out = in[0] && !(st->cut >> k & 1); break;
+        default: out = 0;
         }
+        v->out[i] = (uint8_t)out;
+        for (int s = 0; s < p->nout; s++) v->net[p->out[s]] = (uint8_t)out;
     }
-    v->powered = v->out[D->power];
-    v->det = v->powered && v->out[D->det];
-    v->disarm = v->powered && v->out[D->disarm];
+    for (int k = 0; k < 4; k++) v->pin[k] = D->mpin[k] == DF_NONE ? 1 : v->net[D->mpin[k]];
+    v->powered = v->pin[DF_PIN_P];
+    v->det = v->powered && v->pin[DF_PIN_D];
+    v->disarm = v->powered && v->pin[DF_PIN_A] && v->pin[DF_PIN_B];
     v->win = !v->det && (!v->powered || v->disarm);
 }
 
@@ -199,7 +632,7 @@ int df_tick(const df_level *D, df_state *s, df_steps *st)
     unsigned fire = 0;
     for (int k = 0; k < D->ncap; k++) {
         if (!b.capin[k]) { s->ch[k] = 0; continue; }
-        if (++s->ch[k] >= D->size[D->cap[k]]) {
+        if (++s->ch[k] >= D->p[D->cap[k]].num) {
             fire |= 1u << k;
             s->ch[k] = 0;
             origin = D->cap[k];
@@ -229,7 +662,7 @@ int df_move_do(const df_level *D, df_state *s, df_move m, df_steps *st)
     } else if (m.kind == DF_MCUT) {
         if (m.idx >= D->ncut || (s->cut >> m.idx & 1)) return -1;
         s->cut |= (uint8_t)(1u << m.idx);
-        origin = -2 - D->L.cut[m.idx];          /* (a wire: -2 - its number) */
+        origin = D->cut[m.idx];
     } else {
         return -1;
     }
@@ -383,7 +816,6 @@ int df_solve(const df_level *D, const df_state *s, df_move *first, int *ticks)
 void df_load(df_game *g, const df_level *D, int level, int par)
 {
     if (&g->D != D) g->D = *D;
-    indexed = NULL;
     g->level = level;
     g->par = par;
     g->start = df_start(&g->D);
@@ -502,20 +934,11 @@ int df_script(df_game *g, const char *s)
 }
 
 /* ---- the rating ---------------------------------------------------------------------------------------------------- */
-static uint64_t mix(uint64_t h, uint64_t v) { return (h ^ v) * 0x100000001b3ull; }
-
-/* how far towards DISARM a state is: its conditions lit (an AND's inputs), POWER out the most */
-static int progress(const df_level *D, const df_values *v)
+/* how far towards a win a state looks: A and B lit, POWER out the most */
+static int progress(const df_values *v)
 {
     if (!v->powered) return 10;
-    const lg_node *n = &D->L.n[D->disarm];
-    int w = n->in[0], src = D->L.w[w].from, p = 0;
-    const lg_node *a = &D->L.n[src];
-    if (D->role[src] == DF_GATE && a->kind == LG_AND) {
-        for (int k = 0; k < a->nin; k++) p += v->wend[a->in[k]];
-        return p + (v->wend[w] ? 1 : 0);
-    }
-    return v->wend[w] ? 2 : 0;
+    return v->pin[DF_PIN_A] + v->pin[DF_PIN_B];
 }
 
 /* the best way's actions from s (moves and waits), each the solver's next */
@@ -544,7 +967,6 @@ static void orders(const df_level *D, const df_state *s0, const df_move *way, in
     *ways = *all = 0;
     if (ns > 7) { *ways = 1; *all = 2; return; }
     int perm[7], used[7];
-    /* every arrangement (repeats of one move counted once: an arrangement kept when no earlier one matches) */
     int total = 1;
     for (int i = 2; i <= ns; i++) total *= i;
     static df_move seen[5040][7];
@@ -584,14 +1006,8 @@ int df_rate(const df_level *D, const df_state *start, df_rating *r)
     if (v.det || v.win) return 0;
     r->par = df_solve(D, start, NULL, &r->ticks);
     if (r->par <= 0) return 0;
-    const lg_level *L = &D->L;
-    r->vars = D->nsw + D->ncut;
-    for (int i = 0; i < L->nn; i++) r->gates += D->role[i] == DF_GATE || D->role[i] == DF_FLIP || D->role[i] == DF_CAP;
-    r->depth = L->maxdepth;
-    r->crossings = L->crossings;
-    /* the first moves */
     df_move ms[DF_MAXSW + DF_MAXCUT + 1];
-    int nm = df_moves(D, start, ms), gp = progress(D, &v), best_p = gp, greedy = -1;
+    int nm = df_moves(D, start, ms), best_p = progress(&v), greedy = -1;
     r->moves_first = nm;
     for (int k = 0; k < nm; k++) {
         df_state ns = *start;
@@ -602,24 +1018,17 @@ int df_rate(const df_level *D, const df_state *start, df_rating *r)
         if (res == DF_WON || (res == DF_SAFE && p == r->par - 1)) r->nsol++;
         df_values a;
         df_eval(D, &ns, NULL, 0, &a);
-        int pr = res == DF_WON ? 20 : progress(D, &a);
+        int pr = res == DF_WON ? 20 : progress(&a);
         if (pr > best_p) { best_p = pr; greedy = k; }
-    }
-    {
-        df_state ns = *start;                   /* waiting first */
-        int res = df_tick(D, &ns, NULL);
-        if (res == DF_WON || (res == DF_SAFE && df_solve(D, &ns, NULL, NULL) == r->par)) r->nsol++;
     }
     if (greedy >= 0) {
         df_state ns = *start;
         int res = df_move_do(D, &ns, ms[greedy], NULL);
         r->greedy_ok = res == DF_WON || (res == DF_SAFE && solve_q(D, &ns, 1, NULL, NULL) == r->par - 1);
     }
-    /* the orders of the best way's moves */
     df_move way[64];
     int n = best_way(D, start, way, 64);
     orders(D, start, way, n, &r->ways, &r->orders);
-    /* time: the bomb left alone (its deadline); the way without time (frozen) */
     df_state w = *start;
     for (int t = 1; t <= 40; t++) {
         int res = df_tick(D, &w, NULL);
@@ -630,427 +1039,1200 @@ int df_rate(const df_level *D, const df_state *start, df_rating *r)
     int fp = df_solve(D, start, NULL, NULL);
     frozen = 0;
     r->timing = fp != r->par || r->deadline > 0;
-    /* the controls reaching two lamps or more (through the wires) */
-    int reach[LG_NODES];
-    for (int i = L->nn - 1; i >= 0; i--) {
-        reach[i] = D->role[i] == DF_DET ? 1 : D->role[i] == DF_DISARM ? 2 : D->role[i] == DF_POWER ? 4 : 0;
-        for (int w2 = 0; w2 < L->nw; w2++)
-            if (L->w[w2].from == i) reach[i] |= reach[L->w[w2].to];
-    }
-    int many = 0, ctl = 0;
-    for (int k = 0; k < D->nsw; k++) {
-        int m = reach[D->sw[k]];
-        ctl++;
-        many += (m & 1) + (m >> 1 & 1) + (m >> 2 & 1) >= 2;
-    }
-    for (int k = 0; k < D->ncut; k++) {
-        int m = reach[L->w[L->cut[k]].to];
-        ctl++;
-        many += (m & 1) + (m >> 1 & 1) + (m >> 2 & 1) >= 2;
-    }
-    r->shared = ctl ? 100 * many / ctl : 0;
-    /* no gate stuck (states sampled), and the key: what the samples show */
-    uint32_t seed = 12345;
-    uint8_t seen0[LG_NODES] = {0}, seen1[LG_NODES] = {0};
-    uint64_t key = 0xcbf29ce484222325ull;
-    for (int t = 0; t < 256; t++) {
-        df_state x;
-        memset(&x, 0, sizeof x);
-        x.sw = (uint8_t)pr_next(&seed);
-        x.cut = (uint8_t)(pr_next(&seed) & ((1u << D->ncut) - 1));
-        x.ff = (uint8_t)(pr_next(&seed) & 15);
-        x.tmr = (uint8_t)(pr_next(&seed) & 1);
-        unsigned fire = pr_next(&seed) & 7;
-        df_values a;
-        df_eval(D, &x, NULL, fire & ((1u << D->ncap) - 1), &a);
-        key = mix(key, (uint64_t)(a.det | a.disarm << 1 | a.powered << 2));
-        for (int i = 0; i < L->nn; i++) {
-            if (a.out[i]) seen1[i] = 1;
-            else seen0[i] = 1;
+    /* the board: crossings, junctions, trace cells */
+    for (int y = 0; y < D->h; y++)
+        for (int x = 0; x < D->w; x++) {
+            r->crossings += D->mask[y][x][0] && D->mask[y][x][1] && D->net[y][x][0] != D->net[y][x][1];
+            r->junctions += D->map[0][y][x] == '*' || D->map[1][y][x] == '*';
+            r->vias += D->via[y][x] == 1;
+            r->cells += (D->mask[y][x][0] != 0) + (D->mask[y][x][1] != 0);
         }
-    }
-    for (int i = 0; i < L->nn; i++)
-        if (D->role[i] == DF_GATE && !(seen0[i] && seen1[i])) return -1;
-    if (!seen1[D->det] || !seen1[D->disarm] || !seen0[D->power]) return -1;
-    r->key = mix(mix(key, pack(start, 0)), (uint64_t)D->timer_ticks);
-    float lose = (r->lose_first + r->dead_first) / (float)(nm ? nm : 1);
-    r->score = 1.4f * r->par + 3.0f * lose + 2.5f / (float)(r->nsol ? r->nsol : 1) +
-               3.0f * (r->orders > 0 ? 1 - r->ways / (float)r->orders : 0) + 1.5f * r->timing + 0.25f * r->gates +
-               0.2f * r->vars + 1.0f * !r->greedy_ok;
     return 1;
 }
 
-int df_spec_ok(const df_spec *sp, const df_rating *r)
+/* the design rules the levels and the generator keep (beyond the reading: df_parse): DETONATE comes from logic (a
+ * gate, a flip-flop, a capacitor; never a switch, the battery or the timer alone, cable or not), and that logic shares
+ * a switch or the timer with POWER, A or B, so the danger is in the interaction */
+int df_design(const df_level *D, char *err, int errsize)
 {
-    if (r->par < sp->par_lo || r->par > sp->par_hi) return 0;
-    if (r->ticks > (sp->secs ? sp->secs : DF_SECS) - 15) return 0;
-    if (r->lose_first + r->dead_first >= r->moves_first) return 0;   /* (some way in) */
-    if (sp->timing && !r->timing) return 0;
-    if (sp->easy) return r->lose_first + r->dead_first > 0;
-    if (r->lose_first + r->dead_first < 1) return 0;   /* a trap */
-    if (r->orders < 2 || r->ways >= r->orders) return 0;   /* an order that matters */
-    if (r->greedy_ok) return 0;                 /* the obvious move does not work */
-    if (r->shared < 60) return 0;               /* one network: most controls reach two lamps */
+    uint32_t net[DF_NETS] = {0};
+    for (int j = 0; j < D->nparts; j++) {
+        int i = D->order[j];
+        const df_part *p = &D->p[i];
+        uint32_t c = p->role == DF_SW ? 1u << p->idx : p->role == DF_TIMER ? 1u << 16 : 0;
+        for (int k = 0; k < p->nin; k++) c |= net[p->in[k]];
+        for (int k = 0; k < p->nout; k++) net[p->out[k]] = c;
+    }
+    int d = D->driver[D->mpin[DF_PIN_D]];
+    while (d != DF_NONE && D->p[d].role == DF_CABLE) d = D->driver[D->p[d].in[0]];
+    if (d == DF_NONE || D->p[d].role == DF_SW || D->p[d].role == DF_BATTERY || D->p[d].role == DF_TIMER)
+        return fail(err, errsize, "DETONATE straight from a source (a switch, the battery, the timer)");
+    uint32_t mod = 0;
+    for (int k = 0; k < 3; k++)
+        if (D->mpin[k] != DF_NONE) mod |= net[D->mpin[k]];
+    if (!(net[D->mpin[DF_PIN_D]] & mod)) return fail(err, errsize, "DETONATE shares no switch with POWER, A or B");
     return 1;
 }
 
-/* ---- the generator ------------------------------------------------------------------------------------------------- */
+/* ---- random play: boards made by chance (the die tab) ----------------------------------------------------------
+ * First the logic (sources, gates, flip-flops, capacitors, the board timer, cables on some inputs, the module's pins),
+ * checked by the solver on the logic alone: a par in the variant's range, a trap, the obvious move wrong from the
+ * second variant on. Then the board (below: placed, then routed as a router does; one layer for the first variant,
+ * two for the others), written as a level's text and read back by the validator (df_parse), its par checked again. */
+#include "games/puzrand.h"
+#ifndef DF_FLOW
+#define DF_FLOW 6.0f
+#endif
+#ifndef DF_FILL
+#define DF_FILL 0.3f
+#endif
+
+
 typedef struct {
-    int kind, role, nin, depth, init, row, col, size;
-    int src[3], cut[3], uses;
-    float x;
-    uint32_t supp;
-} gnode;
+    int W, H, sw_lo, sw_hi, g_lo, g_hi, kinds, ff, cap, timer, cables, b, par_lo, par_hi, greedy, secs, way, layers;
+} df_gspec;
 
-static int range(uint32_t *s, int lo, int hi) { return hi > lo ? lo + pr_below(s, hi - lo + 1) : lo; }
-static const char *const KIND[LG_KINDS] = {"s", "NOT", "AND", "OR", "XOR", "NAND", "NOR", "y", "L", "A"};
+#define GK(k) (1 << DF_##k)
+static const df_gspec GSPEC[DF_RANDOM] = {
+    {13, 18, 3, 3, 2, 3, GK(AND) | GK(OR) | GK(NOT), 0, 0, 0, 0, 0, 2, 3, 1, 60, 0, 1},
+    {15, 22, 3, 4, 2, 3, GK(AND) | GK(OR) | GK(NOT) | GK(XOR), 1, 0, 0, 1, 1, 3, 4, 0, 75, 0, 2},
+    {16, 24, 3, 4, 2, 3, GK(AND) | GK(OR) | GK(NOT) | GK(XOR) | GK(NAND) | GK(NOR), 1, 1, 1, 2, 1, 4, 6, 0, 90, 0, 2},
+};
 
-static int pick_two(uint32_t *s, unsigned kinds)
+#define LN 24
+typedef struct { int role, kind, nin, src[3], cab[3], num, used; } lnode;
+typedef struct { int n, pin[4], pcab[4]; lnode v[LN]; } logic;
+
+/* a signal to take: an unused one first; how 1: not the battery; 2: nor a capacitor */
+static int lpick(uint32_t *s, const logic *L, int avoid, int how)
 {
-    int k[8], n = 0;
-    for (int i = LG_AND; i <= LG_NOR; i++)
-        if (kinds >> i & 1) k[n++] = i;
-    return n ? k[pr_below(s, n)] : LG_AND;
-}
-
-static int put(char *out, int size, int len, const char *txt)
-{
-    int n = (int)strlen(txt);
-    if (len + n + 1 > size) return size;
-    memcpy(out + len, txt, (size_t)n + 1);
-    return len + n;
-}
-
-/* a signal to take: one not used yet mostly (fan: % of a used one), near x when x >= 0 */
-static float deep_w = 0.2f;                    /* how much deeper signals are preferred */
-static int take_ex(uint32_t *s, gnode *N, int nn, int fan, float x, uint64_t ex)
-{
-    int best = -1;
-    float bd = 1e9f;
-    int want_used = pr_below(s, 100) < fan;
-    for (int t = 0; t < 2; t++) {
-        for (int i = 0; i < nn; i++) {
-            if ((ex >> i & 1) || N[i].role == DF_DET || N[i].role == DF_DISARM || N[i].role == DF_POWER) continue;
-            if (!t && (N[i].uses > 0) != want_used) continue;
-            float d = (x >= 0 ? fabsf(N[i].x - x) : 0) + pr_below(s, 100) / 60.0f - deep_w * N[i].depth;
-            if (d < bd) { bd = d; best = i; }
+    int c[LN], n = 0;
+    for (int pass = 0; pass < 2 && !n; pass++)
+        for (int i = 0; i < L->n; i++) {
+            if (i == avoid || (how && L->v[i].role == DF_BATTERY) || (how == 2 && L->v[i].role == DF_CAP)) continue;
+            if (!pass && L->v[i].used) continue;
+            c[n++] = i;
         }
-        if (best >= 0) break;
-    }
-    return best;
+    return n ? c[pr_below(s, n)] : -1;
 }
 
-static int take(uint32_t *s, gnode *N, int nn, int fan, float x, int not)
+static int ladd(logic *L, int role, int kind, int a, int b)
 {
-    return take_ex(s, N, nn, fan, x, not >= 0 ? 1ull << not : 0);
-}
-
-static gnode *add(gnode *N, int *nn, int kind, int role, int a, int b)
-{
-    gnode *g = &N[*nn];
+    if (L->n >= LN) return -1;
+    lnode *g = &L->v[L->n];
     memset(g, 0, sizeof *g);
-    g->kind = kind;
     g->role = role;
-    g->src[0] = a;
-    g->nin = 1;
-    g->depth = N[a].depth + 1;
-    g->x = N[a].x;
-    g->supp = N[a].supp;
-    N[a].uses++;
-    if (b >= 0) {
-        g->src[1] = b;
-        g->nin = 2;
-        if (N[b].depth + 1 > g->depth) g->depth = N[b].depth + 1;
-        g->x = (N[a].x + N[b].x) / 2;
-        g->supp |= N[b].supp;
-        N[b].uses++;
-    }
-    (*nn)++;
-    return g;
+    g->kind = kind;
+    if (a >= 0) { g->src[g->nin++] = a; L->v[a].used++; }
+    if (b >= 0) { g->src[g->nin++] = b; L->v[b].used++; }
+    return L->n++;
 }
 
-static int grow(uint32_t *s, const df_spec *sp, char *out, int size)
+static int grow_logic(uint32_t *s, const df_gspec *sp, logic *L)
 {
-    deep_w = 0.2f;
-    gnode N[LG_NODES];
-    int nn = 0;
-    int nsw = range(s, sp->sw_lo, sp->sw_hi), nsrc = nsw + 1 + (sp->timer ? 1 : 0);
-    int order[LG_COLS];
-    for (int i = 0; i < nsrc; i++) order[i] = i;
-    pr_shuffle(s, order, nsrc);
-    for (int i = 0; i < nsrc; i++) {
-        int k = order[i];
-        gnode *g = &N[nn];
-        memset(g, 0, sizeof *g);
-        g->kind = LG_SWITCH;
-        g->role = k < nsw ? DF_SW : k == nsw ? DF_BATTERY : DF_TIMER;
-        g->init = g->role == DF_SW ? pr_below(s, 2) : g->role == DF_BATTERY;
-        g->x = (float)i;
-        g->supp = 1u << nn;
-        g->size = g->role == DF_TIMER ? range(s, 6, 15) : 0;
-        nn++;
-    }
-    /* the inner parts, in a random order */
-    int nff = range(s, sp->ff_lo, sp->ff_hi), ncap = range(s, sp->cap_lo, sp->cap_hi);
-    int G = range(s, sp->gates_lo, sp->gates_hi), todo[LG_NODES], nt = 0;
-    for (int i = 0; i < G; i++) {
-        int one = (sp->kinds >> LG_NOT & 1) && pr_below(s, 100) < 22;
-        todo[nt++] = one ? LG_NOT : pick_two(s, sp->kinds);
-    }
-    for (int i = 0; i < nff; i++) todo[nt++] = 100;
-    for (int i = 0; i < ncap; i++) todo[nt++] = 101;
+    memset(L, 0, sizeof *L);
+    int nsw = sp->sw_lo + pr_below(s, sp->sw_hi - sp->sw_lo + 1);
+    for (int i = 0; i < nsw; i++) L->v[ladd(L, DF_SW, 0, -1, -1)].num = pr_below(s, 2);
+    int bat = ladd(L, DF_BATTERY, 0, -1, -1);
+    if (sp->timer) L->v[ladd(L, DF_TIMER, 0, -1, -1)].num = 4 + pr_below(s, 9);
+    int kinds[6], nk = 0;
+    for (int k = DF_AND; k <= DF_NOR; k++)
+        if (sp->kinds >> k & 1) kinds[nk++] = k;
+    int todo[12], nt = 0, G = sp->g_lo + pr_below(s, sp->g_hi - sp->g_lo + 1);
+    for (int i = 0; i < G; i++) todo[nt++] = (sp->kinds & GK(NOT)) && pr_below(s, 100) < 22 ? 100 : kinds[pr_below(s, nk)];
+    for (int i = 0; i < sp->ff; i++) todo[nt++] = 101;
+    for (int i = 0; i < sp->cap; i++) todo[nt++] = 102;
     pr_shuffle(s, todo, nt);
     for (int t = 0; t < nt; t++) {
-        if (nn >= LG_NODES - 10) return 0;
         int k = todo[t];
-        int a = take(s, N, nn, sp->fan, -1, -1);
-        if (a < 0) return 0;
-        if (k >= 100 || k == LG_NOT) {
-            if (k == LG_NOT && N[a].kind == LG_NOT && N[a].role == DF_GATE) continue;   /* (NOT NOT) */
-            if (k == 101 && N[a].role == DF_BATTERY) continue;
-            gnode *g = add(N, &nn, LG_NOT, k == 100 ? DF_FLIP : k == 101 ? DF_CAP : DF_GATE, a, -1);
-            if (k == 100) g->init = pr_below(s, 2);
-            if (k == 101) g->size = range(s, 3, 6);
+        if (k >= 100) {
+            int a = lpick(s, L, -1, 2);
+            if (a < 0) return 0;
+            int g = ladd(L, k == 100 ? DF_GATE : k == 101 ? DF_FLIP : DF_CAP, DF_NOT, a, -1);
+            if (g < 0) return 0;
+            if (k == 101) L->v[g].num = pr_below(s, 2);
+            if (k == 102) L->v[g].num = 2 + pr_below(s, 3);
         } else {
-            int b = take(s, N, nn, sp->fan, N[a].x, a);
-            if (b < 0) return 0;
-            if ((N[a].role == DF_BATTERY || N[b].role == DF_BATTERY) && k != LG_XOR) k = LG_AND;   /* (no gate stuck) */
-            add(N, &nn, k, DF_GATE, a, b);
-        }
-        if (N[nn - 1].depth > 4) return 0;
-    }
-    /* the lamps, each from a gate of two signals or more (shared ones first): POWER an OR of two branches from the
-     * battery (one move seldom puts it out), DISARM an AND of its conditions, DETONATE an OR or an AND */
-    int bat = -1;
-    for (int i = 0; i < nn; i++)
-        if (N[i].role == DF_BATTERY) bat = i;
-    int pb[2] = {-1, -1};
-    for (int h = 0; h < 2; h++) {
-        float pd = -1e9f;
-        for (int i = 0; i < nn; i++)
-            if ((N[i].supp >> bat & 1) && i != pb[0] && N[i].role != DF_CAP && N[i].kind != LG_SWITCH &&
-                (!h || (N[i].supp & ~N[pb[0]].supp & ~(1u << bat)))) {   /* (the second branch fed by another switch) */
-                float d = N[i].depth + pr_below(s, 100) / 40.0f - 1.5f * N[i].uses;
-                if (d > pd) { pd = d; pb[h] = i; }
-            }
-        if (pb[h] < 0) {                        /* a branch made: the battery through an AND with a signal */
-            int b = take(s, N, nn, 30, N[bat].x, bat);
-            if (b < 0 || N[b].role == DF_CAP) return 0;
-            add(N, &nn, LG_AND, DF_GATE, bat, b);
-            pb[h] = nn - 1;
+            int a = lpick(s, L, -1, 1), b = a >= 0 ? lpick(s, L, a, k == DF_AND || k == DF_XOR ? 0 : 1) : -1;
+            if (b < 0 || ladd(L, DF_GATE, k, a, b) < 0) return 0;
         }
     }
-    add(N, &nn, LG_OR, DF_GATE, pb[0], pb[1]);
-    int pw = nn - 1;
-    int conds = range(s, sp->conds > 1 ? 2 : 1, sp->conds > 1 ? sp->conds : 1);
-    int dc[3] = {-1, -1, -1};
-    deep_w = 1.2f;                              /* (the conditions and DETONATE from deep in the network) */
-    for (int c = 0; c < conds; c++) {
-        uint64_t ex = 1ull << pw;
-        for (int j = 0; j < c; j++) ex |= 1ull << dc[j];
-        for (int i = 0; i < nn; i++)
-            if (N[i].role == DF_CAP) ex |= 1ull << i;
-        dc[c] = take_ex(s, N, nn, c ? 50 : 30, c ? N[dc[0]].x : -1, ex);
-        if (dc[c] < 0) return 0;
-    }
-    int da = dc[0];
-    if (conds > 1) {
-        gnode *g = add(N, &nn, LG_AND, DF_GATE, dc[0], dc[1]);
-        if (conds > 2 && dc[2] >= 0 && dc[2] != dc[1]) {
-            g->src[2] = dc[2];
-            g->nin = 3;
-            N[dc[2]].uses++;
-            if (N[dc[2]].depth + 1 > g->depth) g->depth = N[dc[2]].depth + 1;
-            g->supp |= N[dc[2]].supp;
+    /* POWER: the battery alone, or through an AND with a signal, or that OR another signal */
+    int p = bat, form = pr_below(s, 10);
+    if (form >= 3) {
+        int x = lpick(s, L, bat, 2);
+        p = ladd(L, DF_GATE, DF_AND, bat, x);
+        if (p >= 0 && form >= 7) {
+            int y = lpick(s, L, x, 2);
+            if (y >= 0) p = ladd(L, DF_GATE, DF_OR, p, y);
         }
-        da = nn - 1;
     }
-    uint64_t ex = 1ull << pw | 1ull << da | 1ull << bat;
-    int e1 = take_ex(s, N, nn, 70, -1, ex), e2 = e1 >= 0 ? take_ex(s, N, nn, 70, N[e1].x, ex | 1ull << e1) : -1;
-    if (e1 < 0 || e2 < 0) return 0;
-    add(N, &nn, pr_below(s, 3) ? LG_AND : LG_OR, DF_GATE, e1, e2);
-    int de = nn - 1;
-    deep_w = 0.2f;
-    int lamp_src[3] = {pw, da, de};
-    /* every signal used: one left over joins DETONATE's or DISARM's gate through a gate */
-    for (int guard = 0; guard < 20; guard++) {
-        int u = -1;
-        for (int i = 0; i < nn && u < 0; i++)
-            if (!N[i].uses && i != pw && i != da && i != de) u = i;
-        if (u < 0) break;
-        if (nn >= LG_NODES - 4) return 0;
-        int l = 1 + pr_below(s, 2), kind = l == 1 ? LG_AND : pick_two(s, sp->kinds & ~(1u << LG_NOT));
-        if (N[u].role == DF_CAP || N[u].role == DF_BATTERY) l = 2, kind = N[u].role == DF_BATTERY ? LG_AND : LG_OR;
-        gnode *t = &N[lamp_src[l]];
-        if (t->role == DF_GATE && t->nin == 2 && t->kind != LG_XOR && (l == 2 || t->kind == LG_AND) &&
-            N[u].depth < t->depth) {   /* a third input to the lamp's gate (no row more) */
-            t->src[2] = u;
-            t->nin = 3;
-            t->supp |= N[u].supp;
-            N[u].uses++;
+    if (p < 0) return 0;
+    L->v[p].used++;
+    L->pin[DF_PIN_P] = p;
+    /* A (and B): deep signals; DETONATE: an AND or an OR of two signals, shared with the others mostly */
+    int deep = -1;
+    for (int i = L->n - 1; i >= 0 && deep < 0; i--)
+        if ((L->v[i].role == DF_GATE || L->v[i].role == DF_FLIP) && i != p && !L->v[i].used) deep = i;
+    L->pin[DF_PIN_A] = deep >= 0 ? deep : lpick(s, L, p, 2);
+    if (L->pin[DF_PIN_A] < 0) return 0;
+    L->v[L->pin[DF_PIN_A]].used++;
+    L->pin[DF_PIN_B] = -1;
+    if (sp->b) {
+        L->pin[DF_PIN_B] = lpick(s, L, L->pin[DF_PIN_A], 2);
+        if (L->pin[DF_PIN_B] < 0 || L->pin[DF_PIN_B] == p) return 0;
+        L->v[L->pin[DF_PIN_B]].used++;
+    }
+    /* (DETONATE shares a signal with the module's pins: one input from their logic, not the battery; the other an
+     * unused signal when there is one: no spare part) */
+    int cone[LN] = {0}, cand[LN], ncand = 0;
+    for (int k = 0; k < 3; k++)
+        if (L->pin[k] >= 0) cone[L->pin[k]] = 1;
+    for (int i = L->n - 1; i >= 0; i--)
+        if (cone[i])
+            for (int k = 0; k < L->v[i].nin; k++) cone[L->v[i].src[k]] = 1;
+    for (int i = 0; i < L->n; i++)
+        if (cone[i] && L->v[i].role != DF_BATTERY && i != p) cand[ncand++] = i;
+    if (!ncand) return 0;
+    int e1 = cand[pr_below(s, ncand)], e2 = lpick(s, L, e1, 1);
+    if (e2 < 0) return 0;
+    int d = ladd(L, DF_GATE, pr_below(s, 3) ? DF_AND : DF_OR, e1, e2);
+    if (d < 0) return 0;
+    L->v[d].used++;
+    L->pin[DF_PIN_D] = d;
+    for (int i = 0; i < L->n; i++)              /* (no spare part) */
+        if (!L->v[i].used) return 0;
+    /* the cables, on gates' inputs and the module's A, B, DETONATE */
+    for (int c = 0, guard = 0; c < sp->cables && guard < 40; guard++) {
+        int i = pr_below(s, L->n + 3);
+        if (i >= L->n) {
+            int k = i - L->n + 1;
+            if (L->pin[k] < 0 || L->pcab[k]) continue;
+            L->pcab[k] = 1;
+            c++;
             continue;
         }
-        add(N, &nn, kind, DF_GATE, u, lamp_src[l]);
-        lamp_src[l] = nn - 1;
+        lnode *g = &L->v[i];
+        if (!g->nin) continue;
+        int j = pr_below(s, g->nin);
+        if (g->cab[j]) continue;
+        g->cab[j] = 1;
+        c++;
     }
-    for (int l = 0; l < 3; l++)
-        if (N[lamp_src[l]].role == DF_CAP && l != 2) return 0;   /* a lamp lit an instant only */
-    for (int l = 0; l < 3; l++)
-        if (N[lamp_src[l]].role == DF_BATTERY || N[lamp_src[l]].role == DF_TIMER) return 0;
-    int top = 0;
-    for (int i = 0; i < nn; i++)
-        if (N[i].depth > top) top = N[i].depth;
-    const int ROLE[3] = {DF_POWER, DF_DISARM, DF_DET};
-    for (int l = 0; l < 3; l++) {
-        gnode *g = add(N, &nn, l == 2 ? LG_ALARM : LG_LAMP, ROLE[l], lamp_src[l], -1);
-        g->depth = top + 1;
-    }
-    /* the cables: on the gates', flip-flops' and capacitors' inputs (none on a lamp's: too easy) */
-    int fuses = range(s, sp->fuses_lo, sp->fuses_hi), nf = 0;
-    for (int t = 0; t < 120 && nf < fuses; t++) {
-        int i = pr_below(s, nn);
-        if (N[i].kind == LG_SWITCH || N[i].role == DF_DET || N[i].role == DF_DISARM || N[i].role == DF_POWER) continue;
-        int j = pr_below(s, N[i].nin);
-        if (!N[i].cut[j]) { N[i].cut[j] = 1; nf++; }
-    }
-    if (nf < sp->fuses_lo) return 0;
-    /* the cells: the row by depth, the columns in the order of their places */
-    if (top + 1 >= LG_ROWS) return 0;
-    for (int r = 0; r <= top + 1; r++) {
-        int id[LG_NODES], n = 0;
-        for (int i = 0; i < nn; i++)
-            if (N[i].depth == r) id[n++] = i;
-        if (n > LG_COLS) return 0;
-        for (int a = 1; a < n; a++)
-            for (int b = a; b > 0 && N[id[b - 1]].x > N[id[b]].x; b--) { int t = id[b]; id[b] = id[b - 1]; id[b - 1] = t; }
-        for (int c = 0; c < n; c++) { N[id[c]].row = r; N[id[c]].col = c; }
-    }
-    char tok[64];
-    int len = 0;
-    out[0] = 0;
-    if (sp->secs && sp->secs != DF_SECS) { snprintf(tok, sizeof tok, "T%d ", sp->secs); len = put(out, size, len, tok); }
-    for (int i = 0; i < nn; i++) {
-        const gnode *g = &N[i];
-        char c = (char)('a' + g->col), r = (char)('1' + g->row);
-        tok[0] = 0;
-        if (g->role == DF_POWER) snprintf(tok, sizeof tok, "P%c%c ", c, r);
-        if (g->role == DF_TIMER) snprintf(tok, sizeof tok, "Z%c%c:%d ", c, r, g->size);
-        if (g->role == DF_FLIP) snprintf(tok, sizeof tok, "F%c%c:%d ", c, r, g->init);
-        if (g->role == DF_CAP) snprintf(tok, sizeof tok, "C%c%c:%d ", c, r, g->size);
-        len = put(out, size, len, tok);
-    }
-    len = put(out, size, len, "~");
-    for (int i = 0; i < nn; i++) {
-        const gnode *g = &N[i];
-        const char *name = g->kind == LG_SWITCH ? (g->role == DF_BATTERY ? "K" : g->role == DF_TIMER ? "k" : g->init ? "S" : "s")
-                                                : KIND[g->kind];
-        snprintf(tok, sizeof tok, " %s@%c%d", name, 'a' + g->col, g->row + 1);
-        len = put(out, size, len, tok);
-        for (int j = 0; j < g->nin; j++) {
-            const gnode *f = &N[g->src[j]];
-            snprintf(tok, sizeof tok, "%c%c%d%s", j ? ',' : '(', 'a' + f->col, f->row + 1, g->cut[j] ? "x" : "");
-            len = put(out, size, len, tok);
-        }
-        if (g->nin) len = put(out, size, len, ")");
-    }
-    return len < size - 1;
+    return 1;
 }
 
-/* the text's switches set to a start (bit i: switch i on) */
-static void set_start(char *out, const df_level *D, unsigned st)
+/* the logic as a level of its own (no board): the solver's */
+static int logic_level(const logic *L, df_level *D, int secs)
 {
-    for (int i = 0; i < D->nsw; i++) {
-        const lg_node *n = &D->L.n[D->sw[i]];
-        char pat[8];
-        snprintf(pat, sizeof pat, "@%c%d", 'a' + n->col, n->row + 1);
-        for (char *p = strstr(out, pat); p; p = strstr(p + 1, pat))
-            if (p > out && (p[-1] == 's' || p[-1] == 'S') && p[-2] == ' ' && (p[3] == ' ' || !p[3])) {
-                p[-1] = st >> i & 1 ? 'S' : 's';
-                break;
+    memset(D, 0, sizeof *D);
+    D->secs = secs;
+    D->timer = -1;
+    memset(D->driver, DF_NONE, sizeof D->driver);
+    memset(D->mpin, DF_NONE, sizeof D->mpin);
+    int nets = L->n;
+    for (int i = 0; i < L->n; i++) {
+        const lnode *g = &L->v[i];
+        df_part *p = &D->p[i];
+        p->role = (uint8_t)g->role;
+        p->kind = (uint8_t)g->kind;
+        p->num = (uint8_t)g->num;
+        p->idx = -1;
+        p->nout = 1;
+        p->out[0] = (uint8_t)i;
+        D->driver[i] = (uint8_t)i;
+    }
+    D->nparts = L->n;
+    for (int i = 0; i <= L->n; i++) {           /* the inputs; a cable on one: a part and a net more */
+        int nin = i < L->n ? L->v[i].nin : 4;
+        for (int s = 0; s < nin; s++) {
+            int src = i < L->n ? L->v[i].src[s] : L->pin[s], cab = i < L->n ? L->v[i].cab[s] : L->pcab[s];
+            if (src < 0) continue;
+            int net = src;
+            if (cab) {
+                if (D->nparts >= DF_PARTS - 1 || D->ncut >= DF_MAXCUT) return 0;
+                df_part *c = &D->p[D->nparts];
+                c->role = DF_CABLE;
+                c->idx = (int8_t)D->ncut;
+                c->nin = 1;
+                c->in[0] = (uint8_t)src;
+                c->nout = 1;
+                c->out[0] = (uint8_t)nets;
+                D->driver[nets] = (uint8_t)D->nparts;
+                D->cut[D->ncut++] = D->nparts++;
+                net = nets++;
+            }
+            if (i < L->n) D->p[i].in[s] = (uint8_t)net, D->p[i].nin = (uint8_t)(s + 1);
+            else D->mpin[s] = (uint8_t)net;
+        }
+    }
+    D->module = D->nparts;
+    D->p[D->nparts++].role = DF_MODULE;
+    D->nnets = nets;
+    for (int i = 0; i < L->n; i++) {
+        df_part *p = &D->p[i];
+        if (p->role == DF_SW) { p->idx = (int8_t)D->nsw; D->sw[D->nsw++] = i; }
+        if (p->role == DF_FLIP) { p->idx = (int8_t)D->nff; D->ff[D->nff++] = i; }
+        if (p->role == DF_CAP) { p->idx = (int8_t)D->ncap; D->cap[D->ncap++] = i; }
+        if (p->role == DF_TIMER) D->timer = i;
+    }
+    return order_parts(D);
+}
+
+static int logic_ok(const df_gspec *sp, const df_level *D, const df_state *s0, df_rating *r)
+{
+    df_state t = *s0;                           /* (the quick checks first: the rating is slow) */
+    df_values v;
+    df_eval(D, &t, NULL, 0, &v);
+    if (v.det || v.win) return 0;
+    int par = df_solve(D, s0, NULL, NULL);
+    if (par < sp->par_lo || par > sp->par_hi) return 0;
+    if (df_rate(D, s0, r) != 1) return 0;
+    if (r->par < sp->par_lo || r->par > sp->par_hi || r->ticks > sp->secs - 20) return 0;
+    if (r->lose_first + r->dead_first < 1 || r->lose_first + r->dead_first >= r->moves_first) return 0;
+    if (!sp->greedy && r->greedy_ok) return 0;
+    return 1;
+}
+
+/* ---- the board: the parts placed, then the nets routed as a board's router does -------------------------------------
+ * The placement: each part a footprint (a gate, a flip-flop, a capacitor, the battery, the board timer 3 x 2; a
+ * switch 1 x 2), its output up (the flow towards the module), two free cells round it at least; the cables' pads and
+ * the detonator's pad placed with them; a few thousand small moves keep the ones that make the board tidier: the
+ * wiring's spread (each net's), the flow upwards (a part above what feeds it), the connections as straight lines
+ * crossing each other or a part's body, the cables crossing each other; so the parts sit above and near what feeds
+ * them, as a designer puts them (the right column too: the logic of DETONATE right of the A and B pins). The
+ * routing: each connection in turn (a net's first sink from its driver's pin, the others branching off it at a
+ * right angle), a cheapest path in straight
+ * runs and 45s (a right angle costs more than two 45s), on two layers when the board has them (the top one runs up
+ * and down, the bottom one across, a via between; a trace crosses the other layer's straight across it, never along
+ * it nor turning over it: so the traces cross as on a real board, never on one layer); sometimes by a
+ * waypoint (a detour to follow: no level uses it now). No decoys, no dead ends: every trace runs from a pin to pins;
+ * the rows left empty at the bottom are cut off. The text is read back by the validator, the design checked. */
+typedef struct {
+    int W, H, L;
+    int8_t part[DF_H][DF_W];                    /* -1 free, -2 the module, else the logic's node */
+    uint8_t m[2][DF_H][DF_W];                   /* the ways on each layer */
+    int16_t net[2][DF_H][DF_W];
+    char hole[DF_H][DF_W];                      /* a via 'o', a pad's digit, '!' */
+    uint8_t holel[DF_H][DF_W];                  /* its layers (bits) */
+    int16_t holenet[DF_H][DF_W];                /* (-1: none yet) */
+    uint8_t pin[DF_H][DF_W];                    /* a pin's cell: straight into its part, its layers both taken */
+    int16_t keep[DF_H][DF_W];                   /* kept for a net (net + 1), for a part's inputs (-100 - node); 0 */
+} rboard;
+
+static int popn(unsigned m) { int n = 0; for (; m; m &= m - 1) n++; return n; }
+static int straight_m(unsigned m) { return popn(m) == 2 && (m & (m >> 4 | m << 4)) != 0; }
+static int inb(const rboard *b, int x, int y) { return x >= 0 && y >= 0 && x < b->W && y < b->H; }
+/* a dot there on layer l (a bend, a junction, a hole): in the text it joins every dot beside it */
+static int dot_at(const rboard *b, int l, int x, int y)
+{
+    if (!inb(b, x, y)) return 0;
+    unsigned m = b->m[l][y][x];
+    return (b->holel[y][x] >> l & 1) || (m && !straight_m(m));
+}
+/* no dot beside (x, y) on layer l (at a slant too) but where its ways (after) lead */
+static int lonely(const rboard *b, int l, int x, int y, unsigned ways)
+{
+    for (int d = 0; d < 8; d++)
+        if (!(ways >> d & 1) && dot_at(b, l, x + df_dx[d], y + df_dy[d])) return 0;
+    return 1;
+}
+/* a slant from (x, y) along d crossing another slant between the cells, on layer l */
+static int corner_cut(const rboard *b, int l, int x, int y, int d)
+{
+    if (!(d & 1)) return 0;
+    int ax = x + df_dx[d], ay = y;
+    int w = df_dx[d] > 0 ? (df_dy[d] > 0 ? DFD_SW : DFD_NW) : (df_dy[d] > 0 ? DFD_SE : DFD_NE);
+    return inb(b, ax, ay) && (b->m[l][ay][ax] >> w & 1);
+}
+static int kept_for(const rboard *b, int x, int y, int net, int node)
+{
+    int k = b->keep[y][x];
+    return !k || k == net + 1 || (node >= 0 && k == -100 - node);
+}
+/* a cell net may run through on layer l (node: the part it goes to, -1 none) */
+static int open_cell(const rboard *b, int l, int x, int y, int net, int node)
+{
+    if (!inb(b, x, y) || b->part[y][x] != -1 || b->m[l][y][x] || b->hole[y][x] || b->pin[y][x]) return 0;
+    if (b->L == 2 && b->m[!l][y][x] && b->net[!l][y][x] == net) return 0;
+    return kept_for(b, x, y, net, node);
+}
+
+/* stepping along e into (x, y) on layer l over the other layer's trace there: only across it (straight, not along it) */
+static int crosses_ok(const rboard *b, int l, int x, int y, int e)
+{
+    if (b->L < 2) return 1;
+    unsigned m = b->m[!l][y][x];
+    return !m || (straight_m(m) && !(m >> e & 1) && !(m >> ((e + 4) & 7) & 1));
+}
+
+#define RS_N (2 * DF_H * DF_W * 9 * 4)
+#define RS(l, x, y, a, pd, ph) ((((((l) * DF_H + (y)) * DF_W + (x)) * 9 + (a)) * 2 + (pd)) * 2 + (ph))
+#define RS_CELL(s) (((s) >> 2) / 9)             /* (l * DF_H + y) * DF_W + x */
+#define RS_A(s) (((s) >> 2) % 9)                /* the way it was entered by (8: a hole's, a via's: any way out) */
+typedef struct { float c; int s; } rq;
+
+static void rpush(rq *Q, int *n, rq x)
+{
+    int i = (*n)++;
+    while (i > 0 && Q[(i - 1) / 2].c > x.c) { Q[i] = Q[(i - 1) / 2]; i = (i - 1) / 2; }
+    Q[i] = x;
+}
+static rq rpop(rq *Q, int *n)
+{
+    rq top = Q[0], x = Q[--*n];
+    int i = 0;
+    for (;;) {
+        int c = 2 * i + 1;
+        if (c >= *n) break;
+        if (c + 1 < *n && Q[c + 1].c < Q[c].c) c++;
+        if (Q[c].c >= x.c) break;
+        Q[i] = Q[c];
+        i = c;
+    }
+    if (*n) Q[i] = x;
+    return top;
+}
+
+/* a route's end: a pin's cell and the way from it into its part, or a hole (way -1: a pad, the detonator's) */
+typedef struct { int x, y, way; } rtarget;
+
+static int8_t TG[DF_H][DF_W];
+static float NOISE[DF_H][DF_W];
+
+/* the cost of a step along e on layer l into (x, y) */
+static float step_cost(const rboard *b, int l, int x, int y, int e, int net)
+{
+    float c = (e & 1 ? 1.414f : 1.0f) * NOISE[y][x];
+    if (b->L == 2) {                            /* the top runs up and down, the bottom across */
+        int vert = e == DFD_N || e == DFD_S, horiz = e == DFD_E || e == DFD_W;
+        if ((l == 0 && horiz) || (l == 1 && vert)) c *= 1.9f;
+        else if (e & 1) c *= 1.12f;
+    }
+    for (int d = 0; d < 8; d += 2) {            /* (room kept between traces) */
+        int nx = x + df_dx[d], ny = y + df_dy[d];
+        if (inb(b, nx, ny) && b->m[l][ny][nx] && b->net[l][ny][nx] != net) c += 0.18f;
+    }
+    return c;
+}
+
+static int route_pops;
+static int commit(rboard *b, int net, const int *path, int np, int first, const rtarget *g, int gx, int gy, int gl);
+
+/* a path for net to one of the targets (by (wx, wy) first: -1 none), committed; the target reached, -1 none. It starts
+ * at the driver's pin (sx, sy, its way out sd), or else off the net's cells (a branch at a right angle, a hole of it) */
+static int route(rboard *b, uint32_t *rs, int net, int node, int sx, int sy, int sd, const rtarget *tg, int ntg, int wx,
+                 int wy)
+{
+    static float C[RS_N];
+    static int from[RS_N];
+    static rq Q[RS_N];
+    int W = b->W, H = b->H;
+    for (int i = 0; i < RS_N; i++) C[i] = 1e30f;
+    for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++) NOISE[y][x] = 1 + pr_below(rs, 30) / 100.0f;
+    for (int k = 0; k < ntg; k++) TG[tg[k].y][tg[k].x] = (int8_t)(k + 1);
+    int nq = 0, ph0 = wx < 0, goal = -1, gfrom = -1;
+    float gcost = 1e30f;
+    route_pops = 0;
+#define PUSH(s_, c_, f_) do { int s__ = (s_); float c__ = (c_); \
+        if (c__ < C[s__]) { C[s__] = c__; from[s__] = (f_); if (nq < RS_N - 1) rpush(Q, &nq, (rq){c__, s__}); } } while (0)
+    if (sx >= 0) {                              /* the driver's pin: straight out of its part */
+        for (int l = 0; l < b->L; l++)
+            if (!b->m[l][sy][sx] && !b->m[!l][sy][sx]) PUSH(RS(l, sx, sy, sd, 0, ph0), 0, -1);
+    } else {                                    /* a branch: off the net's traces at a right angle, or its holes */
+        for (int l = 0; l < b->L; l++)
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++) {
+                    if (b->hole[y][x]) {
+                        if (b->holenet[y][x] == net && (b->holel[y][x] >> l & 1) && b->hole[y][x] != '!')
+                            PUSH(RS(l, x, y, 8, 1, ph0), 0.5f, -1);
+                        continue;
+                    }
+                    unsigned m = b->m[l][y][x];
+                    if (!m || b->net[l][y][x] != net || b->pin[y][x] || (b->L == 2 && b->m[!l][y][x])) continue;
+                    for (int e = 0; e < 8; e++) {
+                        if (m >> e & 1) continue;
+                        int ok = 1;
+                        for (int w = 0; w < 8 && ok; w++)   /* (no sharper than a right angle with any way) */
+                            if (m >> w & 1) { int t = (e - w + 8) & 7; ok = t >= 2 && t <= 6; }
+                        if (!ok || !lonely(b, l, x, y, m | 1u << e) || corner_cut(b, l, x, y, e)) continue;
+                        int nx = x + df_dx[e], ny = y + df_dy[e];
+                        if (!inb(b, nx, ny) || TG[ny][nx] || !open_cell(b, l, nx, ny, net, node) ||
+                            !crosses_ok(b, l, nx, ny, e))
+                            continue;
+                        PUSH(RS(l, nx, ny, e, 1, ph0 || (nx == wx && ny == wy)), 1.5f + step_cost(b, l, nx, ny, e, net),
+                             -2 - ((l * DF_H + y) * DF_W + x));
+                    }
+                }
+    }
+    while (nq) {
+        rq it = rpop(Q, &nq);
+        if (it.c > C[it.s]) continue;
+        if (it.c >= gcost) break;
+        route_pops++;
+        int s = it.s, ph = s & 1, a = RS_A(s), cell = RS_CELL(s);
+        int x = cell % DF_W, y = cell / DF_W % DF_H, l = cell / (DF_W * DF_H);
+        int pinc = x == sx && y == sy;
+        for (int e = 0; e < 8; e++) {
+            int t = a < 8 ? (e - a + 8) & 7 : 0, bend = t != 0;
+            if (t >= 3 && t <= 5) continue;     /* (no turn sharper than a right angle) */
+            if (pinc && bend) continue;         /* (a pin's cell stays straight) */
+            if (bend && b->L == 2 && b->m[!l][y][x]) continue;   /* (straight over a trace: no dot on it) */
+            int isdot = bend || a == 8;
+            if (bend) {
+                if (!lonely(b, l, x, y, 1u << e | 1u << ((a + 4) & 7))) continue;
+            }
+            int nx = x + df_dx[e], ny = y + df_dy[e];
+            if (!inb(b, nx, ny) || corner_cut(b, l, x, y, e)) continue;
+            float c = it.c + step_cost(b, l, nx, ny, e, net) + (t == 1 || t == 7 ? 0.35f : t ? 1.4f : 0);
+            int k = TG[ny][nx];
+            if (k) {
+                const rtarget *g = &tg[k - 1];
+                if (!ph || b->m[l][ny][nx]) continue;
+                if (g->way >= 0) {              /* a pin: reached straight, both its layers free */
+                    if (e != g->way || b->m[!l][ny][nx]) continue;
+                } else {                        /* a hole: a dot, alone */
+                    int ok = lonely(b, l, nx, ny, 1u << ((e + 4) & 7));
+                    if (b->L == 2) ok = ok && lonely(b, !l, nx, ny, 0);
+                    if (!ok) continue;
+                }
+                if (c < gcost) { gcost = c; goal = RS(l, nx, ny, e, isdot, 1); gfrom = s; }
+                continue;
+            }
+            if (!open_cell(b, l, nx, ny, net, node) || !crosses_ok(b, l, nx, ny, e)) continue;
+            PUSH(RS(l, nx, ny, e, isdot, ph || (nx == wx && ny == wy)), c, s);
+        }
+        /* a via: the trace goes on on the other layer from here */
+        if (b->L == 2 && a < 8 && !pinc && !b->m[!l][y][x] && !b->pin[y][x] &&
+            lonely(b, l, x, y, 1u << ((a + 4) & 7)) && lonely(b, !l, x, y, 0))
+            PUSH(RS(!l, x, y, 8, 1, ph), it.c + 5.0f, s);
+    }
+    for (int k = 0; k < ntg; k++) TG[tg[k].y][tg[k].x] = 0;
+#undef PUSH
+    if (goal < 0) return -1;
+    /* the path back: goal, ..., the first state, then how it began (-1 a pin or a hole, -2 - cell a branch) */
+    static int path[DF_H * DF_W * 4];
+    int np = 0, first;
+    path[np++] = goal;
+    for (int s = gfrom;;) {
+        if (np >= DF_H * DF_W * 4 - 1) return -1;
+        path[np++] = s;
+        if (from[s] < 0) { first = from[s]; break; }
+        s = from[s];
+    }
+    for (int i = 0; i < np; i++)                /* (no cell twice) */
+        for (int j = i + 1; j < np; j++)
+            if (RS_CELL(path[i]) == RS_CELL(path[j])) return -1;
+    int end = -1, gc = RS_CELL(goal), gx = gc % DF_W, gy = gc / DF_W % DF_H, gl = gc / (DF_W * DF_H);
+    for (int k = 0; k < ntg; k++)
+        if (tg[k].x == gx && tg[k].y == gy) end = k;
+    static rboard undo;
+    undo = *b;
+    if (!commit(b, net, path, np, first, &tg[end], gx, gy, gl)) { *b = undo; return -1; }
+    return end;
+}
+/* the path laid on the board (path: goal first; first: how it began), then checked: the text reads it back as laid
+ * (every dot linked to each dot beside it); 0 when it does not */
+static int commit(rboard *b, int net, const int *path, int np, int first, const rtarget *g, int gx, int gy, int gl)
+{
+    for (int i = np - 1; i >= 0; i--) {
+        int s = path[i], cell = RS_CELL(s), a = RS_A(s);
+        int x = cell % DF_W, y = cell / DF_W % DF_H, l = cell / (DF_W * DF_H);
+        b->net[l][y][x] = (int16_t)net;
+        if (i == np - 1) {
+            if (first <= -2) {                  /* a branch: the junction's new way */
+                int bc = -2 - first, bx = bc % DF_W, by = bc / DF_W % DF_H, bl = bc / (DF_W * DF_H);
+                b->m[bl][by][bx] |= (uint8_t)(1u << a);
+                b->m[l][y][x] |= (uint8_t)(1u << ((a + 4) & 7));
+            } else if (a < 8) {                 /* the driver's pin: its way into its part */
+                b->m[l][y][x] |= (uint8_t)(1u << ((a + 4) & 7));
+                b->pin[y][x] = 1;
+                b->keep[y][x] = (int16_t)(net + 1);
+            }
+            continue;
+        }
+        int p = path[i + 1], pc = RS_CELL(p), px = pc % DF_W, py = pc / DF_W % DF_H, pl = pc / (DF_W * DF_H);
+        if (a == 8) {                           /* a via: the cell before is this one on the other layer */
+            if (px != x || py != y || pl == l) return 0;
+            b->hole[y][x] = 'o';
+            b->holel[y][x] = 3;
+            b->holenet[y][x] = (int16_t)net;
+            continue;
+        }
+        if (pl != l || px + df_dx[a] != x || py + df_dy[a] != y) return 0;
+        b->m[l][py][px] |= (uint8_t)(1u << a);
+        b->m[l][y][x] |= (uint8_t)(1u << ((a + 4) & 7));
+    }
+    if (g->way >= 0) {                          /* the goal: a pin (its way in), or a hole */
+        b->m[gl][gy][gx] |= (uint8_t)(1u << g->way);
+        b->pin[gy][gx] = 1;
+        b->keep[gy][gx] = (int16_t)(net + 1);
+    } else {
+        b->holenet[gy][gx] = (int16_t)net;
+    }
+    for (int i = -1; i < np; i++) {             /* (each cell laid and the ones round it: its dots linked) */
+        int cell = i < 0 ? (first <= -2 ? -2 - first : RS_CELL(path[0])) : RS_CELL(path[i]);
+        int x0 = cell % DF_W, y0 = cell / DF_W % DF_H;
+        for (int l = 0; l < b->L; l++)
+            for (int y = y0 - 1; y <= y0 + 1; y++)
+                for (int x = x0 - 1; x <= x0 + 1; x++)
+                    if (dot_at(b, l, x, y)) {
+                        unsigned m = b->m[l][y][x];
+                        for (int d = 0; d < 8; d++)
+                            if (!(m >> d & 1) && dot_at(b, l, x + df_dx[d], y + df_dy[d])) return 0;
+                    }
+    }
+    return 1;
+}
+
+/* ---- the placement ---- */
+enum { OB_PART, OB_PAD, OB_DET };
+typedef struct { int kind, node, x, y, side; } obj;   /* a part (its body's top left, its output's side), a pad, the
+                                                        * detonator's pad (a cell) */
+#define NOBJ (LN + 2 * DF_MAXCUT + 1)
+
+static int across_of(const lnode *g) { return g->role == DF_SW ? 1 : 3; }
+
+static void dims(const lnode *g, int side, int *w, int *h)
+{
+    int a = across_of(g);
+    if (side == DFD_N || side == DFD_S) *w = a, *h = 2;
+    else *w = 2, *h = a;
+}
+
+/* pin k of a part (0 its output, 1.. its inputs, of n): its cell and the way from it into the part */
+static void pin_of(const lnode *g, const obj *o, int k, int n, int *x, int *y, int *way)
+{
+    int w, h;
+    dims(g, o->side, &w, &h);
+    int side = k ? (o->side + 4) & 7 : o->side, len = side == DFD_N || side == DFD_S ? w : h;
+    int off = !k || len == 1 ? len / 2 : n == 1 ? 1 : n == 2 ? 2 * (k - 1) : k - 1;
+    switch (side) {
+    case DFD_N: *x = o->x + off, *y = o->y - 1; break;
+    case DFD_S: *x = o->x + off, *y = o->y + h; break;
+    case DFD_E: *x = o->x + w, *y = o->y + off; break;
+    default: *x = o->x - 1, *y = o->y + off;
+    }
+    *way = (side + 4) & 7;
+}
+
+typedef struct {
+    int W, H, L, n, nobj, mx[3], mcount;        /* the module's pins' columns (P, A, B); L the layers */
+    obj o[NOBJ];
+    int part_obj[LN], pad_obj[DF_MAXCUT][2], det_obj;
+    int cab_src[DF_MAXCUT], cab_dst[DF_MAXCUT], cab_slot[DF_MAXCUT], ncab;   /* a cable: its source net, the node it
+                                                                            * feeds (-1 - pin: a module's, the D) */
+} placing;
+
+static int ob_legal(const placing *P, const logic *L, int i)
+{
+    const obj *o = &P->o[i];
+    int x0, y0, x1, y1;                         /* its cells, and the clearance round them */
+    if (o->kind == OB_PART) {
+        int w, h;
+        dims(&L->v[o->node], o->side, &w, &h);
+        x0 = o->x, y0 = o->y, x1 = o->x + w - 1, y1 = o->y + h - 1;
+        if (x0 < 1 || x1 > P->W - 1 || y0 < 6 || y1 > P->H - 3) return 0;   /* (the right column too: a part feeding
+                                                                             * DETONATE right of the A and B pins) */
+    } else {
+        x0 = x1 = o->x, y0 = y1 = o->y;
+        if (o->kind == OB_PAD && (x0 < 0 || x0 >= P->W || y0 < 4 || y0 > P->H - 2)) return 0;
+        if (o->kind == OB_DET && (x0 != P->W - 1 || y0 != 3)) return 0;   /* (the fuse's terminal: under the module's
+                                                                         * right end, by the sticks' fuses) */
+        for (int k = 0; k < P->mcount; k++)
+            if (x0 == P->mx[k] && y0 <= 4) return 0;
+    }
+    for (int j = 0; j < P->nobj; j++) {
+        if (j == i) continue;
+        const obj *q = &P->o[j];
+        int a0, b0, a1, b1, gap;
+        if (q->kind == OB_PART) {
+            int w, h;
+            dims(&L->v[q->node], q->side, &w, &h);
+            a0 = q->x, b0 = q->y, a1 = q->x + w - 1, b1 = q->y + h - 1;
+        } else {
+            a0 = a1 = q->x, b0 = b1 = q->y;
+        }
+        gap = o->kind == OB_PART && q->kind == OB_PART ? 2 : o->kind == OB_PART || q->kind == OB_PART ? 1 : 1;
+        if (x0 - gap <= a1 && a0 <= x1 + gap && y0 - gap <= b1 && b0 <= y1 + gap) return 0;
+    }
+    return 1;
+}
+
+/* a net's terminals' spread (half its bounding box's perimeter) */
+typedef struct { int x0, y0, x1, y1, n; } spread;
+static void sp_add(spread *s, int x, int y)
+{
+    if (!s->n++) { s->x0 = s->x1 = x, s->y0 = s->y1 = y; return; }
+    if (x < s->x0) s->x0 = x;
+    if (x > s->x1) s->x1 = x;
+    if (y < s->y0) s->y0 = y;
+    if (y > s->y1) s->y1 = y;
+}
+
+/* where each net's terminals are: the score (the wiring's length, the sides) */
+static float pl_score(const placing *P, const logic *L)
+{
+    spread S[LN + DF_MAXCUT];
+    memset(S, 0, sizeof S);
+    float pen = 0;
+    for (int i = 0; i < L->n; i++) {
+        const lnode *g = &L->v[i];
+        const obj *o = &P->o[P->part_obj[i]];
+        int x, y, w;
+        pin_of(g, o, 0, g->nin, &x, &y, &w);
+        sp_add(&S[i], x, y);
+        pen += o->side == DFD_N ? 0 : o->side == DFD_S ? 3.0f : 1.2f;
+        for (int k = 0; k < g->nin; k++) {
+            pin_of(g, o, k + 1, g->nin, &x, &y, &w);
+            int c = -1;
+            for (int j = 0; j < P->ncab; j++)
+                if (P->cab_dst[j] == i && P->cab_slot[j] == k) c = j;
+            sp_add(&S[c >= 0 ? L->n + c : g->src[k]], x, y);
+            if (c < 0) {                        /* (the flow upwards: a part above what feeds it, as a designer
+                                                 * lays a board out; a trace running down and round is dear) */
+                const lnode *f = &L->v[g->src[k]];
+                int fx, fy, fw;
+                pin_of(f, &P->o[P->part_obj[g->src[k]]], 0, f->nin, &fx, &fy, &fw);
+                if (y >= fy) pen += DF_FLOW * (y - fy + 1);
+            }
+        }
+    }
+    for (int k = 0; k < 4; k++) {               /* the module's pins, the detonator's */
+        if (L->pin[k] < 0) continue;
+        int c = -1, x, y;
+        for (int j = 0; j < P->ncab; j++)
+            if (P->cab_dst[j] == -1 - k) c = j;
+        if (k == DF_PIN_D) x = P->o[P->det_obj].x, y = P->o[P->det_obj].y;
+        else x = P->mx[k], y = 3;
+        sp_add(&S[c >= 0 ? L->n + c : L->pin[k]], x, y);
+    }
+    for (int j = 0; j < P->ncab; j++) {         /* a cable's pads: its source's, its own net's */
+        sp_add(&S[P->cab_src[j]], P->o[P->pad_obj[j][0]].x, P->o[P->pad_obj[j][0]].y);
+        sp_add(&S[L->n + j], P->o[P->pad_obj[j][1]].x, P->o[P->pad_obj[j][1]].y);
+        const obj *a = &P->o[P->pad_obj[j][0]], *b = &P->o[P->pad_obj[j][1]];
+        int d = abs(a->x - b->x) + abs(a->y - b->y);   /* (a cable reaches far) */
+        if (d < (P->W + P->H) / 6) pen += 4.0f * ((P->W + P->H) / 6 - d);
+        for (int q = 1; q < 16; q++) {          /* (and not over a part: its symbol stays readable) */
+            float u = q / 16.0f, fx = a->x + (b->x - a->x) * u + 0.5f, fy = a->y + (b->y - a->y) * u + 0.5f;
+            for (int i = 0; i < L->n; i++) {
+                const obj *o = &P->o[P->part_obj[i]];
+                int w, h;
+                dims(&L->v[o->node], o->side, &w, &h);
+                if (fx >= o->x && fx < o->x + w && fy >= o->y - 0.5f && fy < o->y + h) pen += 1.5f;
+            }
+        }
+    }
+    int x0 = P->W, x1 = 0, y1 = 0;              /* (the parts spread over the board's width, as a designer uses it: no
+                                                 * empty band at its sides; the rows left empty at its bottom are cut
+                                                 * off the board) */
+    for (int i = 0; i < L->n; i++) {
+        const obj *o = &P->o[P->part_obj[i]];
+        int w, h;
+        dims(&L->v[o->node], o->side, &w, &h);
+        if (o->x < x0) x0 = o->x;
+        if (o->x + w > x1) x1 = o->x + w;
+        if (o->y + h > y1) y1 = o->y + h;
+    }
+    (void)y1;
+    pen += DF_FILL * ((x0 > 2 ? x0 - 2 : 0) + (P->W - 2 - x1 > 0 ? P->W - 2 - x1 : 0));
+    /* (the connections as straight lines, from a driver's pin to its sink's: two crossing each other mean a detour
+     * on one layer, a via on two; one over another part means a trace bent round it) */
+    int nseg = 0, sg[96][5];                    /* x0 y0 x1 y1 net */
+#define SEG(n_, ax, ay, bx, by) do { if (nseg < 96) { sg[nseg][0] = ax, sg[nseg][1] = ay, sg[nseg][2] = bx, \
+                                     sg[nseg][3] = by, sg[nseg][4] = n_; nseg++; } } while (0)
+    for (int i = 0; i < L->n; i++) {
+        const lnode *g = &L->v[i];
+        const obj *o = &P->o[P->part_obj[i]];
+        for (int k = 0; k < g->nin; k++) {
+            int x, y, w, c = -1, fx, fy, fw;
+            pin_of(g, o, k + 1, g->nin, &x, &y, &w);
+            for (int j = 0; j < P->ncab; j++)
+                if (P->cab_dst[j] == i && P->cab_slot[j] == k) c = j;
+            const lnode *f = &L->v[g->src[k]];
+            pin_of(f, &P->o[P->part_obj[g->src[k]]], 0, f->nin, &fx, &fy, &fw);
+            if (c < 0) { SEG(g->src[k], fx, fy, x, y); continue; }
+            const obj *a = &P->o[P->pad_obj[c][0]], *b = &P->o[P->pad_obj[c][1]];
+            SEG(g->src[k], fx, fy, a->x, a->y);
+            SEG(L->n + c, b->x, b->y, x, y);
+        }
+    }
+    for (int k = 0; k < 4; k++) {
+        if (L->pin[k] < 0) continue;
+        const lnode *f = &L->v[L->pin[k]];
+        int fx, fy, fw, c = -1, tx = k == DF_PIN_D ? P->o[P->det_obj].x : P->mx[k],
+            ty = k == DF_PIN_D ? P->o[P->det_obj].y : 3;
+        pin_of(f, &P->o[P->part_obj[L->pin[k]]], 0, f->nin, &fx, &fy, &fw);
+        for (int j = 0; j < P->ncab; j++)
+            if (P->cab_dst[j] == -1 - k) c = j;
+        if (c < 0) { SEG(L->pin[k], fx, fy, tx, ty); continue; }
+        const obj *a = &P->o[P->pad_obj[c][0]], *b = &P->o[P->pad_obj[c][1]];
+        SEG(L->pin[k], fx, fy, a->x, a->y);
+        SEG(L->n + c, b->x, b->y, tx, ty);
+    }
+    int cab0 = nseg;                            /* (the cables' own chords: two crossing each other is a tangle) */
+    for (int j = 0; j < P->ncab; j++)
+        SEG(1000 + j, P->o[P->pad_obj[j][0]].x, P->o[P->pad_obj[j][0]].y, P->o[P->pad_obj[j][1]].x,
+            P->o[P->pad_obj[j][1]].y);
+#undef SEG
+    for (int i = 0; i < nseg; i++) {
+        long ax = sg[i][0], ay = sg[i][1], bx = sg[i][2], by = sg[i][3];
+        for (int j = i + 1; j < nseg; j++) {
+            if (sg[j][4] == sg[i][4] || ((i >= cab0) != (j >= cab0))) continue;
+            long cx = sg[j][0], cy = sg[j][1], dx = sg[j][2], dy = sg[j][3];
+            long d1 = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax), d2 = (bx - ax) * (dy - ay) - (by - ay) * (dx - ax),
+                 d3 = (dx - cx) * (ay - cy) - (dy - cy) * (ax - cx), d4 = (dx - cx) * (by - cy) - (dy - cy) * (bx - cx);
+            if ((d1 || d2) && (d3 || d4) && ((d1 >= 0 && d2 <= 0) || (d1 <= 0 && d2 >= 0)) &&
+                ((d3 >= 0 && d4 <= 0) || (d3 <= 0 && d4 >= 0)))   /* (touching too: a pin on the way) */
+                pen += i >= cab0 ? 10.0f : P->L == 1 ? 8.0f : 2.5f;
+        }
+        if (i >= cab0) continue;                /* (a cable over a part: counted above) */
+        for (int q = 1; q < 8; q++) {           /* (over a part's body) */
+            float u = q / 8.0f, fx = ax + (bx - ax) * u + 0.5f, fy = ay + (by - ay) * u + 0.5f;
+            for (int m = 0; m < L->n; m++) {
+                const obj *o = &P->o[P->part_obj[m]];
+                int w, h;
+                dims(&L->v[o->node], o->side, &w, &h);
+                if (fx > o->x && fx < o->x + w && fy > o->y && fy < o->y + h) pen += 1.0f;
+            }
+        }
+    }
+    float s = pen;
+    for (int i = 0; i < L->n + P->ncab; i++)
+        if (S[i].n > 1) s += (S[i].x1 - S[i].x0) + 1.2f * (S[i].y1 - S[i].y0);
+    return s;
+}
+
+static int ob_random(placing *P, const logic *L, uint32_t *rs, int i)
+{
+    obj *o = &P->o[i];
+    for (int t = 0; t < 200; t++) {
+        if (o->kind == OB_PART) {
+            const lnode *g = &L->v[o->node];
+            int src = g->role == DF_SW || g->role == DF_BATTERY || g->role == DF_TIMER, r = pr_below(rs, 10);
+            o->side = DFD_N;                    /* (outputs up: the symbols upright, the flow to the module) */
+            (void)src, (void)r;
+            o->x = 1 + pr_below(rs, P->W - 2);
+            o->y = 6 + pr_below(rs, P->H - 8);
+        } else if (o->kind == OB_PAD) {
+            o->x = pr_below(rs, P->W);
+            o->y = 4 + pr_below(rs, P->H - 5);
+        } else {
+            o->x = P->W - 1;
+            o->y = 3;
+        }
+        if (ob_legal(P, L, i)) return 1;
+    }
+    return 0;
+}
+
+static int place(placing *P, const logic *L, uint32_t *rs, int W, int H, int layers)
+{
+    memset(P, 0, sizeof *P);
+    P->W = W, P->H = H, P->L = layers, P->n = L->n;
+    P->mcount = L->pin[DF_PIN_B] >= 0 ? 3 : 2;   /* the module's pins: POWER by the display, A (and B) towards the right,
+                                                 * the fuse's terminal at the right end */
+    P->mx[DF_PIN_P] = 1;
+    P->mx[DF_PIN_A] = P->mcount == 3 ? W - 5 : W - 3;
+    P->mx[DF_PIN_B] = W - 3;
+    for (int i = 0; i < L->n; i++) {            /* the cables: on inputs, on the module's pins, on DETONATE */
+        for (int k = 0; k < L->v[i].nin; k++)
+            if (L->v[i].cab[k] && P->ncab < DF_MAXCUT) {
+                P->cab_src[P->ncab] = L->v[i].src[k], P->cab_dst[P->ncab] = i, P->cab_slot[P->ncab++] = k;
             }
     }
+    for (int k = 0; k < 4; k++)
+        if (L->pin[k] >= 0 && L->pcab[k] && P->ncab < DF_MAXCUT)
+            P->cab_src[P->ncab] = L->pin[k], P->cab_dst[P->ncab] = -1 - k, P->cab_slot[P->ncab++] = 0;
+    for (int i = 0; i < L->n; i++) P->part_obj[i] = P->nobj, P->o[P->nobj++] = (obj){OB_PART, i, 0, 0, DFD_N};
+    for (int j = 0; j < P->ncab; j++)
+        for (int e = 0; e < 2; e++) P->pad_obj[j][e] = P->nobj, P->o[P->nobj++] = (obj){OB_PAD, j, 0, 0, 0};
+    P->det_obj = P->nobj, P->o[P->nobj++] = (obj){OB_DET, 0, 0, 0, 0};
+    int nob = P->nobj;
+    P->nobj = 0;
+    for (int i = 0; i < nob; i++) {             /* (one at a time: each where it fits among the ones before) */
+        P->nobj = i + 1;
+        if (!ob_random(P, L, rs, i)) return 0;
+    }
+    float score = pl_score(P, L);
+    for (int it = 0; it < 2500; it++) {         /* small moves: kept when the wiring gets shorter (now and then not) */
+        int i = pr_below(rs, nob);
+        if (P->o[i].kind == OB_DET) continue;
+        obj keep = P->o[i];
+        obj *o = &P->o[i];
+        int r = pr_below(rs, 10);
+        if (r < 5) { o->x += pr_below(rs, 5) - 2; o->y += pr_below(rs, 5) - 2; }
+        else if (r < 9) {                     /* (two of a kind swapped) */
+            int j = pr_below(rs, nob);
+            if (P->o[j].kind != o->kind || j == i || o->kind == OB_DET) continue;
+            obj q = P->o[j];
+            P->o[j].x = o->x, P->o[j].y = o->y;
+            o->x = q.x, o->y = q.y;
+            if (!ob_legal(P, L, i) || !ob_legal(P, L, j)) { P->o[j] = q; *o = keep; continue; }
+            float s2 = pl_score(P, L);
+            if (s2 <= score || pr_below(rs, 1000) < 15) score = s2;
+            else { P->o[j] = q; *o = keep; }
+            continue;
+        } else if (!ob_random(P, L, rs, i)) { *o = keep; continue; }
+        if (!ob_legal(P, L, i)) { *o = keep; continue; }
+        float s2 = pl_score(P, L);
+        if (s2 <= score || pr_below(rs, 1000) < 15) score = s2;
+        else *o = keep;
+    }
+    return 1;
 }
 
-int df_make(uint32_t seed, const df_spec *sp, int tries, char *out, int size, df_rating *r)
+/* ---- the board laid: placed, routed, written ---- */
+static const char LETTERS[] = "abcdefghijklnpqrstuvwyzABCDEFGHIJKLNPQRSTUVWYZ";
+
+static int lay_fail;                           /* (the line a board last failed at, and how often each: the tool's) */
+static int lay_hist[4096];
+#define LFAIL do { lay_fail = __LINE__; lay_hist[__LINE__ & 4095]++; return 0; } while (0)
+
+/* a connection: a net to bring to a part's input (node, its input k), a module's pin (node -1, pin k), a cell (node
+ * -2: a pad, the detonator's) */
+typedef struct { int net, node, k, x, y; float len; } rconn;
+
+static int free_spot(const rboard *b, int x, int y)
 {
-    uint32_t s = pr_seed(seed);
-    static df_level D;
-    for (int t = 0; t < tries; t++) {
-        if (!grow(&s, sp, out, size)) continue;
-        if (!df_parse(out, &D, NULL, 0)) continue;
-        if (sp->cross >= 0 && D.L.crossings > sp->cross) continue;
-        /* the starts: every setting of the switches safe and not won whose par is in range (the solver's), a few of
-         * them rated from a random one on */
-        unsigned n = 1u << D.nsw, first = (unsigned)pr_below(&s, (int)n), good[64];
-        int ng = 0;
-        for (unsigned k = 0; k < n && ng < 64; k++) {
-            unsigned st = (first + k) % n;
-            df_state s0 = df_start(&D), x;
-            s0.sw = (uint8_t)st;
-            x = s0;
-            df_values v;
-            df_eval(&D, &x, NULL, 0, &v);
-            if (v.det || v.win) continue;
-            int p = df_solve(&D, &s0, NULL, NULL);
-            if (p >= sp->par_lo && p <= sp->par_hi) good[ng++] = st;
+    if (!inb(b, x, y) || y < 4 || b->part[y][x] != -1 || b->hole[y][x] || b->m[0][y][x] || b->m[1][y][x] ||
+        b->pin[y][x] || b->keep[y][x])
+        return 0;
+    for (int d = 0; d < 8; d++) {
+        int nx = x + df_dx[d], ny = y + df_dy[d];
+        if (inb(b, nx, ny) && (b->hole[ny][nx] || b->pin[ny][nx] || dot_at(b, 0, nx, ny) || dot_at(b, 1, nx, ny))) return 0;
+    }
+    return 1;
+}
+
+static int lay_board(uint32_t *rs, const df_gspec *sp, const logic *L, char *out, int size)
+{
+    static placing P;
+    static rboard b, b0;
+    if (!place(&P, L, rs, sp->W, sp->H, sp->layers)) LFAIL;
+    memset(&b, 0, sizeof b);
+    b.W = sp->W, b.H = sp->H, b.L = sp->layers;
+    memset(b.part, -1, sizeof b.part);
+    for (int y = 0; y < b.H; y++)
+        for (int x = 0; x < b.W; x++) b.holenet[y][x] = -1;
+    for (int y = 0; y < 3; y++)
+        for (int x = 0; x < b.W; x++) b.part[y][x] = -2;
+    int pinx[LN][4], piny[LN][4], pinw[LN][4];  /* each part's pins: 0 its output, 1.. its inputs */
+    for (int i = 0; i < L->n; i++) {
+        const lnode *g = &L->v[i];
+        const obj *o = &P.o[P.part_obj[i]];
+        int w, h;
+        dims(g, o->side, &w, &h);
+        for (int yy = 0; yy < h; yy++)
+            for (int xx = 0; xx < w; xx++) b.part[o->y + yy][o->x + xx] = (int8_t)i;
+        for (int k = 0; k <= g->nin; k++) {
+            pin_of(g, o, k, g->nin, &pinx[i][k], &piny[i][k], &pinw[i][k]);
+            int x = pinx[i][k], y = piny[i][k], bx = x - df_dx[pinw[i][k]], by = y - df_dy[pinw[i][k]];
+            int16_t kp = (int16_t)(k ? -100 - i : i + 1);
+            b.keep[y][x] = kp;                  /* (the pin's cell and the one before it kept for its net) */
+            if (inb(&b, bx, by) && b.part[by][bx] == -1 && !b.keep[by][bx]) b.keep[by][bx] = kp;
         }
-        for (int k = 0; k < ng && k < 6; k++) {
+    }
+    int nets = L->n + P.ncab;
+    int mnet[4];                                /* the nets of the module's pins and DETONATE (a cable's: its own) */
+    for (int k = 0; k < 4; k++) {
+        mnet[k] = L->pin[k];
+        for (int j = 0; j < P.ncab; j++)
+            if (P.cab_dst[j] == -1 - k) mnet[k] = L->n + j;
+    }
+    for (int k = 0; k < 3; k++) {               /* the module's pins: their cells kept */
+        if (k >= P.mcount) break;
+        b.keep[3][P.mx[k]] = (int16_t)(mnet[k] + 1);
+        b.keep[4][P.mx[k]] = (int16_t)(mnet[k] + 1);
+    }
+    for (int j = 0; j < P.ncab; j++)            /* the holes: the pads, the detonator's */
+        for (int e = 0; e < 2; e++) {
+            const obj *o = &P.o[P.pad_obj[j][e]];
+            b.hole[o->y][o->x] = (char)('1' + j);
+            b.holel[o->y][o->x] = (uint8_t)(b.L == 2 ? 3 : 1);
+            b.holenet[o->y][o->x] = (int16_t)(e ? L->n + j : -1);
+        }
+    {
+        const obj *o = &P.o[P.det_obj];
+        b.hole[o->y][o->x] = '!';
+        b.holel[o->y][o->x] = (uint8_t)(b.L == 2 ? 3 : 1);
+    }
+    /* the connections, shortest first (a little shuffled; another order when stuck) */
+    static rconn cn[96];
+    int nc = 0;
+    for (int i = 0; i < L->n; i++)
+        for (int k = 0; k < L->v[i].nin; k++) {
+            int c = -1;
+            for (int j = 0; j < P.ncab; j++)
+                if (P.cab_dst[j] == i && P.cab_slot[j] == k) c = j;
+            if (c >= 0) {
+                const obj *a = &P.o[P.pad_obj[c][0]];
+                cn[nc++] = (rconn){L->v[i].src[k], -2, 0, a->x, a->y, 0};
+                cn[nc++] = (rconn){L->n + c, i, k, 0, 0, 0};
+            } else {
+                cn[nc++] = (rconn){L->v[i].src[k], i, k, 0, 0, 0};
+            }
+        }
+    for (int k = 0; k < 4; k++) {
+        if (L->pin[k] < 0) continue;
+        int c = -1;
+        for (int j = 0; j < P.ncab; j++)
+            if (P.cab_dst[j] == -1 - k) c = j;
+        if (c >= 0) {
+            const obj *a = &P.o[P.pad_obj[c][0]];
+            cn[nc++] = (rconn){L->pin[k], -2, 0, a->x, a->y, 0};
+        }
+        if (k == DF_PIN_D) cn[nc++] = (rconn){mnet[k], -2, 0, P.o[P.det_obj].x, P.o[P.det_obj].y, 0};
+        else cn[nc++] = (rconn){mnet[k], -1, k, P.mx[k], 3, 0};
+    }
+    for (int i = 0; i < L->n; i++)              /* (an output nobody takes: never; the logic is refused before) */
+        if (!L->v[i].used) LFAIL;
+    for (int q = 0; q < nc; q++) {              /* (each one's length from its driver: the shorter routed first) */
+        rconn *c = &cn[q];
+        int dx, dy;
+        if (c->net < L->n) dx = pinx[c->net][0], dy = piny[c->net][0];
+        else dx = P.o[P.pad_obj[c->net - L->n][1]].x, dy = P.o[P.pad_obj[c->net - L->n][1]].y;
+        int tx = c->node >= 0 ? pinx[c->node][1] : c->x, ty = c->node >= 0 ? piny[c->node][1] : c->y;
+        c->len = (float)(abs(tx - dx) + abs(ty - dy));
+    }
+    b0 = b;
+    int routed = 0;
+    for (int attempt = 0; attempt < 12 && !routed; attempt++) {
+        b = b0;
+        int started[LN + DF_MAXCUT] = {0}, ord[96];
+        for (int q = 0; q < nc; q++) ord[q] = q;
+        for (int q = 1; q < nc; q++)            /* (by length, a little shuffled; more each attempt) */
+            for (int r = q; r > 0; r--) {
+                float la = cn[ord[r - 1]].len + pr_below(rs, 3 + 3 * attempt), lb = cn[ord[r]].len + pr_below(rs, 3 + 3 * attempt);
+                if (la <= lb) break;
+                int t = ord[r]; ord[r] = ord[r - 1]; ord[r - 1] = t;
+            }
+        routed = 1;
+        for (int q = 0; q < nc && routed; q++) {
+            const rconn *c = &cn[ord[q]];
+            int net = c->net, nt = 0, sx = -1, sy = -1, sd = 0;
+            rtarget tg[8];
+            if (!started[net] && net < L->n) sx = pinx[net][0], sy = piny[net][0], sd = (pinw[net][0] + 4) & 7;
+            if (c->node >= 0) {                 /* a part's input: any of its free input pins */
+                const lnode *g = &L->v[c->node];
+                for (int k = 1; k <= g->nin; k++) {
+                    int x = pinx[c->node][k], y = piny[c->node][k];
+                    if (!b.pin[y][x]) tg[nt++] = (rtarget){x, y, pinw[c->node][k]};
+                }
+            } else if (c->node == -1) {
+                tg[nt++] = (rtarget){c->x, c->y, DFD_N};
+            } else {
+                tg[nt++] = (rtarget){c->x, c->y, -1};
+            }
+            if (!nt) { routed = 0; break; }
+            int wx = -1, wy = -1;
+            if (pr_below(rs, 100) < sp->way) {   /* a waypoint off the way: a detour to follow */
+                int ax = sx >= 0 ? sx : tg[0].x, ay = sx >= 0 ? sy : tg[0].y;
+                for (int t = 0; t < 40 && wx < 0; t++) {
+                    int cx = (ax + tg[0].x) / 2 - 4 + pr_below(rs, 9), cy = (ay + tg[0].y) / 2 - 4 + pr_below(rs, 9);
+                    if (free_spot(&b, cx, cy) && cy >= 5) wx = cx, wy = cy;
+                }
+            }
+            int node = c->node >= 0 ? c->node : -1;
+            int end = route(&b, rs, net, node, sx, sy, sd, tg, nt, wx, wy);
+            if (end < 0 && wx >= 0) end = route(&b, rs, net, node, sx, sy, sd, tg, nt, -1, -1);
+            if (end < 0) { routed = 0; break; }
+            if (c->node >= 0) {                 /* (the cell before an input pin no longer kept) */
+                int x = tg[end].x - df_dx[tg[end].way], y = tg[end].y - df_dy[tg[end].way];
+                if (inb(&b, x, y) && b.keep[y][x] == -100 - c->node) b.keep[y][x] = 0;
+            }
+            started[net] = 1;
+        }
+    }
+    if (!routed) LFAIL;
+    for (int y = 0; y < b.H; y++)               /* (the cells kept and not used: free) */
+        for (int x = 0; x < b.W; x++)
+            if (!b.pin[y][x]) b.keep[y][x] = 0;
+    (void)nets;
+    /* the text */
+    char *o = out;
+    int left = size;
+    #define OUT(...) do { int w_ = snprintf(o, (size_t)left, __VA_ARGS__); if (w_ < 0 || w_ >= left) LFAIL; \
+                          o += w_; left -= w_; } while (0)
+    OUT("T%d\nM:", sp->secs);
+    for (int k = 0; k < P.mcount; k++) OUT(" %c", "PAB"[k]);
+    OUT("\n");
+    static const char *const KN[6] = {"NOT", "AND", "OR", "XOR", "NAND", "NOR"};
+    static const char SD[8] = {'^', 0, '>', 0, 'v', 0, '<', 0};
+    for (int i = 0; i < L->n; i++) {
+        const lnode *g = &L->v[i];
+        char c = LETTERS[i];
+        int side = P.o[P.part_obj[i]].side;
+        switch (g->role) {
+        case DF_SW: OUT("%c: SW %d\n", c, g->num); break;
+        case DF_BATTERY: OUT("%c: BAT\n", c); break;
+        case DF_TIMER: OUT("%c: TIMER %d\n", c, g->num); break;
+        case DF_FLIP: OUT("%c: FF %d %c\n", c, g->num, SD[side]); break;
+        case DF_CAP: OUT("%c: CAP %d %c\n", c, g->num, SD[side]); break;
+        default: OUT("%c: %s %c\n", c, KN[g->kind], SD[side]);
+        }
+    }
+    int rows = 4;                               /* (the rows left empty at the bottom: cut off the board) */
+    for (int y = 0; y < b.H; y++)
+        for (int x = 0; x < b.W; x++)
+            if (b.part[y][x] != -1 || b.hole[y][x] || b.m[0][y][x] || b.m[1][y][x]) rows = y + 1;
+    for (int l = 0; l < b.L; l++) {
+        OUT("=\n");
+        for (int y = 0; y < rows; y++) {
+            char row[DF_W + 2];
+            for (int x = 0; x < b.W; x++) {
+                unsigned m = b.m[l][y][x];
+                char c = ' ';
+                if (b.part[y][x] == -2) c = 'M';
+                else if (b.part[y][x] >= 0) c = LETTERS[b.part[y][x]];
+                else if (b.holel[y][x] >> l & 1) c = b.hole[y][x];
+                else if (popn(m) >= 3) c = '*';
+                else if (popn(m) == 2)
+                    c = m == (1u << DFD_E | 1u << DFD_W) ? '-' : m == (1u << DFD_N | 1u << DFD_S) ? '|'
+                      : m == (1u << DFD_NE | 1u << DFD_SW) ? '/' : m == (1u << DFD_NW | 1u << DFD_SE) ? '\\' : '.';
+                else if (m) LFAIL;              /* (a loose end: never) */
+                row[x] = c;
+            }
+            int n = b.W;
+            while (n > 0 && row[n - 1] == ' ') n--;
+            row[n] = 0;
+            OUT("%s\n", row);
+        }
+    }
+    #undef OUT
+    return 1;
+}
+
+static char gen_err[160];
+static int gen_stat[4];                        /* (the tool's: logics found, boards laid, read back, kept) */
+int df_make(uint32_t seed, int variant, char *out, int size, int *par)
+{
+    const df_gspec *sp = &GSPEC[variant < 0 ? 0 : variant >= DF_RANDOM ? DF_RANDOM - 1 : variant];
+    uint32_t s = pr_seed(seed);
+    static df_level D, R;
+    static logic L;
+    for (int t = 0; t < 1500; t++) {
+        if (!grow_logic(&s, sp, &L) || !logic_level(&L, &D, sp->secs)) continue;
+        /* the switches' first states: every setting from a random one on, the first that makes a puzzle */
+        int nsw = D.nsw, n = 1 << nsw, first = pr_below(&s, n), found = 0;
+        df_rating r;
+        for (int k = 0; k < n && !found; k++) {
+            int set = (first + k) % n;
             df_state s0 = df_start(&D);
-            s0.sw = (uint8_t)good[k];
-            int res = df_rate(&D, &s0, r);
-            if (res < 0) break;
-            if (!res) continue;
-            if (!df_spec_ok(sp, r)) continue;
-            set_start(out, &D, good[k]);
+            s0.sw = (uint8_t)set;
+            if (!logic_ok(sp, &D, &s0, &r)) continue;
+            for (int i = 0; i < nsw; i++) L.v[D.sw[i]].num = set >> i & 1;
+            found = 1;
+        }
+        if (!found) continue;
+        gen_stat[0]++;
+        for (int k = 0; k < 16; k++) {
+            if (!lay_board(&s, sp, &L, out, size)) continue;
+            gen_stat[1]++;
+            if (!df_parse(out, &R, gen_err, sizeof gen_err)) {
+#ifdef DF_GEN_DEBUG
+                if (getenv("BAD")) fprintf(stderr, "BAD: %s\n%s\n", gen_err, out);
+#endif
+                continue;
+            }
+            if (!df_design(&R, gen_err, sizeof gen_err)) continue;
+            gen_stat[2]++;
+            df_state s1 = df_start(&R);
+            if (df_solve(&R, &s1, NULL, NULL) != r.par) continue;
+            *par = r.par;
             return 1;
         }
     }
     return 0;
 }
 
-int df_text_with_layout(const char *src, const df_level *D, char *out, int size)
-{
-    char lay[LG_LAYOUT + 2];
-    if (!lg_layout_text(&D->L, lay, sizeof lay)) return 0;
-    const char *bar = strchr(src, '|');
-    int n = bar ? (int)(bar - src) : (int)strlen(src);
-    while (n > 0 && src[n - 1] == ' ') n--;
-    if (n + (int)strlen(lay) + 1 > size) return 0;
-    memcpy(out, src, (size_t)n);
-    strcpy(out + n, lay);
-    return 1;
-}
 
-/* ---- the die tab --------------------------------------------------------------------------------------------------- */
-void df_random_spec(int size, df_spec *sp)
+/* the die tab's boards: the generator's, made beforehand (defuse_pool.h: a hard one takes a second on a computer,
+ * several on a phone) */
+int df_random(df_game *g, int variant, uint32_t seed)
 {
-    memset(sp, 0, sizeof *sp);
-    sp->kinds = 1u << LG_AND | 1u << LG_OR | 1u << LG_NOT;
-    sp->fan = 35;
-    sp->cross = 4;
-    switch (size) {
-    case 0:
-        sp->sw_lo = 3; sp->sw_hi = 4; sp->gates_lo = 3; sp->gates_hi = 4; sp->conds = 2; sp->fuses_hi = 1;
-        sp->ff_hi = 1; sp->par_lo = 2; sp->par_hi = 4;
-        break;
-    case 1:
-        sp->kinds |= 1u << LG_XOR;
-        sp->sw_lo = 3; sp->sw_hi = 4; sp->gates_lo = 4; sp->gates_hi = 5; sp->conds = 2; sp->fuses_lo = 1;
-        sp->fuses_hi = 2; sp->ff_hi = 1; sp->cap_hi = 1; sp->par_lo = 3; sp->par_hi = 5;
-        break;
-    default:
-        sp->kinds |= 1u << LG_XOR | 1u << LG_NAND | 1u << LG_NOR;
-        sp->sw_lo = 4; sp->sw_hi = 5; sp->gates_lo = 5; sp->gates_hi = 6; sp->conds = 3; sp->fuses_lo = 1;
-        sp->fuses_hi = 2; sp->ff_lo = 1; sp->ff_hi = 1; sp->cap_lo = 1; sp->cap_hi = 1; sp->timer = 1;
-        sp->par_lo = 4; sp->par_hi = 7; sp->secs = 90;
-    }
-}
-
-int df_random(df_game *g, int size, uint32_t seed)
-{
-    int z = size < 0 ? 0 : size >= DF_RANDOM ? DF_RANDOM - 1 : size, k = (int)(pr_seed(seed) % DF_POOL);
+    int z = variant < 0 ? 0 : variant >= DF_RANDOM ? DF_RANDOM - 1 : variant, k = (int)(pr_seed(seed) % DF_POOL);
     static df_level D;
     if (!df_pool[z][k] || !df_parse(df_pool[z][k], &D, NULL, 0)) return 0;
     df_load(g, &D, -1, df_pool_pars[z][k]);
     return 1;
+}
+
+/* ---- the authoring tool's drafts: a level's logic written by hand, its board drawn by the router ----------------
+ * The spec (lines): "size W H", "layers 1|2", "T secs", "way %" (a detour now and then: 0 by default); the module's pins "P: x", "A: x",
+ * "B: x", and DETONATE "D: x" (x a part's letter; "~x": through a cable); the parts "x: BAT", "x: SW 0|1", "x: TIMER n", "x: FF 0|1 y", "x: CAP n y",
+ * "x: AND y z" (NOT, OR, XOR, NAND, NOR; "~y": that input through a cable). The board: the first one the router
+ * draws from the seed. */
+int df_draw(const char *spec, uint32_t seed, char *out, int size, char *err, int errsize)
+{
+    static logic L;
+    df_gspec sp;
+    memset(&L, 0, sizeof L);
+    memset(&sp, 0, sizeof sp);
+    sp.W = 13, sp.H = 18, sp.secs = DF_SECS, sp.way = 0, sp.layers = 1;
+    for (int k = 0; k < 4; k++) L.pin[k] = -1;
+    char let[LN] = {0}, line[128];
+    typedef struct { int node, slot; char src; int cab; } sref;
+    sref ref[LN * 3 + 4];
+    int nref = 0;
+    for (const char *s = spec; *s;) {
+        const char *e = strchr(s, '\n');
+        int n = e ? (int)(e - s) : (int)strlen(s);
+        if (n >= (int)sizeof line) return fail(err, errsize, "a long line");
+        memcpy(line, s, (size_t)n);
+        line[n] = 0;
+        s = e ? e + 1 : s + n;
+        char a[16] = "", b[16] = "", c[16] = "", d[16] = "";
+        int nt = sscanf(line, "%15s %15s %15s %15s", a, b, c, d);
+        if (nt < 1 || a[0] == '#' || a[0] == '@') continue;
+        if (!strcmp(a, "size")) { sp.W = atoi(b), sp.H = atoi(c); continue; }
+        if (!strcmp(a, "decoys")) return fail(err, errsize, "no decoys: every trace runs from a pin to pins");
+        if (!strcmp(a, "layers")) { sp.layers = atoi(b) == 2 ? 2 : 1; continue; }
+        if (!strcmp(a, "way")) { sp.way = atoi(b); continue; }
+        if (a[0] == 'T' && a[1] >= '0' && a[1] <= '9') { sp.secs = atoi(a + 1); continue; }
+        if (strlen(a) != 2 || a[1] != ':' || nt < 2) return fail(err, errsize, "a bad line: %s", line);
+        if (strchr("PABD", a[0]) && a[0] != 0 && (b[0] == '~' ? b[1] : b[0]) >= 'a' && strlen(b) <= 2) {
+            int pin = a[0] == 'P' ? DF_PIN_P : a[0] == 'A' ? DF_PIN_A : a[0] == 'B' ? DF_PIN_B : DF_PIN_D;
+            ref[nref++] = (sref){-1, pin, b[0] == '~' ? b[1] : b[0], b[0] == '~'};
+            continue;
+        }
+        if (L.n >= LN) return fail(err, errsize, "too many parts");
+        int i = L.n++, role, kind;
+        let[i] = a[0];
+        lnode *g = &L.v[i];
+        memset(g, 0, sizeof *g);
+        if (!kind_of(b, &role, &kind)) return fail(err, errsize, "%c: no kind %s", a[0], b);
+        g->role = role, g->kind = kind;
+        const char *ins[2] = {c, d};
+        int nin = role == DF_GATE ? (kind == DF_NOT ? 1 : 2) : role == DF_FLIP || role == DF_CAP ? 1 : 0, at = 0;
+        if (role == DF_SW || role == DF_TIMER || role == DF_FLIP || role == DF_CAP) g->num = atoi(c), at = 1;
+        if (role == DF_FLIP || role == DF_CAP) ins[0] = d;
+        for (int k = 0; k < nin; k++) {
+            const char *x = ins[k - 0 + (at && role == DF_GATE)];
+            if (!x[0]) return fail(err, errsize, "%c: an input missing", a[0]);
+            ref[nref++] = (sref){i, k, x[0] == '~' ? x[1] : x[0], x[0] == '~'};
+        }
+        g->nin = nin;
+    }
+    for (int r = 0; r < nref; r++) {
+        int j = -1;
+        for (int i = 0; i < L.n; i++)
+            if (let[i] == ref[r].src) j = i;
+        if (j < 0) return fail(err, errsize, "no part %c", ref[r].src);
+        L.v[j].used++;
+        if (ref[r].node < 0) { L.pin[ref[r].slot] = j; L.pcab[ref[r].slot] = ref[r].cab; }
+        else { L.v[ref[r].node].src[ref[r].slot] = j; L.v[ref[r].node].cab[ref[r].slot] = ref[r].cab; }
+    }
+    if (L.pin[DF_PIN_P] < 0 || L.pin[DF_PIN_A] < 0 || L.pin[DF_PIN_D] < 0) return fail(err, errsize, "P, A, D needed");
+    for (int i = 0; i < L.n; i++)               /* (no spare part: every output taken) */
+        if (!L.v[i].used) return fail(err, errsize, "%c: feeds nothing (no spare parts)", let[i]);
+    uint32_t rs = pr_seed(seed);
+    static df_level check;
+    for (int t = 0; t < 400; t++)
+        if (lay_board(&rs, &sp, &L, out, size) && df_parse(out, &check, err, errsize)) {
+            if (!df_design(&check, err, errsize)) return 0;
+            return 1;
+        }
+    return fail(err, errsize, "no board drawn (line %d)", lay_fail);
 }
