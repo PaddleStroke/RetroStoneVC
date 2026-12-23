@@ -708,6 +708,7 @@ typedef struct { uint64_t key; uint32_t cost; uint16_t first; uint8_t done; } sl
 typedef struct { uint32_t cost, at; } heapit;
 
 static int frozen;                              /* the rating's: no time passes */
+static int pace = DF_QUICK;                     /* the moves in a tick, at most (df_fair's: one) */
 
 static uint32_t find(slot *H, uint64_t key)
 {
@@ -771,7 +772,7 @@ static int solve_in(const df_level *D, const df_state *s0, int quick0, int most,
         int q;
         df_state s = unpack(sl->key, &q);
         df_move ms[DF_MAXSW + DF_MAXCUT + 1];
-        int nm = q < DF_QUICK && !(most > 0 && (int)(it.cost & 4095) >= most) ? df_moves(D, &s, ms) : 0;
+        int nm = q < pace && !(most > 0 && (int)(it.cost & 4095) >= most) ? df_moves(D, &s, ms) : 0;
         if (!frozen && (int)(it.cost & 4095) < limit) ms[nm++] = (df_move){DF_MWAIT, 0};
         for (int k = 0; k < nm; k++) {
             df_state ns = s;
@@ -1058,6 +1059,33 @@ int df_rate(const df_level *D, const df_state *start, df_rating *r)
     return 1;
 }
 
+/* the board left alone for t seconds: a way is left to a person who makes a move a second */
+static int still(const df_level *D, int t)
+{
+    df_state s = df_start(D);
+    for (int k = 0; k < t; k++) {
+        int r = df_tick(D, &s, NULL);
+        if (r != DF_SAFE) return r == DF_WON;
+    }
+    pace = 1;
+    int ok = solve_in(D, &s, 0, D->secs - t, NULL, NULL) >= 0;
+    pace = DF_QUICK;
+    return ok;
+}
+
+int df_fair(const df_level *D, int *alone, int *last)
+{
+    df_state s = df_start(D);
+    int a = D->secs, r = DF_SAFE;
+    for (int t = 1; t <= D->secs && r == DF_SAFE; t++)
+        if ((r = df_tick(D, &s, NULL)) == DF_LOST) a = t;
+    int ok = a >= DF_FLOOR && still(D, r == DF_LOST ? (a + 1) / 2 : DF_FLOOR);
+    if (alone) *alone = a;
+    if (last)
+        for (*last = a - 1; *last >= 0 && !still(D, *last); --*last) {}
+    return ok;
+}
+
 /* the design rules the levels and the generator keep (beyond the reading: df_parse): DETONATE comes from logic (a
  * gate, a flip-flop, a capacitor; never a switch, the battery or the timer alone, cable or not), and that logic shares
  * a switch or the timer with POWER, A or B, so the danger is in the interaction */
@@ -1300,6 +1328,29 @@ static int logic_ok(const df_gspec *sp, const df_level *D, const df_state *s0, d
     if (r->lose_first + r->dead_first < 1 || r->lose_first + r->dead_first >= r->moves_first) return 0;
     if (!sp->greedy && r->greedy_ok) return 0;
     return 1;
+}
+
+/* a board that blows too soon by itself, or is lost too soon (df_fair): its capacitor and its timer a little slower,
+ * the least that makes it fair, still a puzzle of its kind (its par the same if that can be); 0: none does, *L as it
+ * was */
+static int logic_slow(const df_gspec *sp, logic *L, df_level *D, df_state *s0, df_rating *r)
+{
+    if (df_fair(D, NULL, NULL)) return 1;
+    int c = D->ncap ? D->cap[0] : -1, z = D->timer, par = r->par;
+    df_rating was = *r;
+    int cn = c >= 0 ? D->p[c].num : 0, zn = z >= 0 ? D->p[z].num : 0;
+    for (int any = 0, more = 1; any < 2; more = more < 12 ? more + 1 : (any++, 1))
+        for (int k = 0; k <= more; k++) {       /* (k of it the timer's) */
+            if ((c < 0 && k < more) || (z < 0 && k) || cn + more - k > 15) continue;
+            if (c >= 0) D->p[c].num = (uint8_t)(cn + more - k);
+            if (z >= 0) D->p[z].num = s0->tmr = (uint8_t)(zn + k);
+            if (!df_fair(D, NULL, NULL) || !logic_ok(sp, D, s0, r) || (!any && r->par != par)) continue;
+            if (c >= 0) L->v[c].num = D->p[c].num;
+            if (z >= 0) L->v[z].num = D->p[z].num;
+            return 1;
+        }
+    *r = was;
+    return 0;
 }
 
 /* ---- the board: the parts placed, then the nets routed as a board's router does -------------------------------------
@@ -2123,15 +2174,16 @@ int df_make(uint32_t seed, int variant, char *out, int size, int *par)
     for (int t = 0; t < 1500; t++) {
         if (!grow_logic(&s, sp, &L) || !logic_level(&L, &D, sp->secs)) continue;
         /* the switches' first states: every setting from a random one on, the first that makes a puzzle */
-        int nsw = D.nsw, n = 1 << nsw, first = pr_below(&s, n), found = 0;
+        int nsw = D.nsw, n = 1 << nsw, first = pr_below(&s, n), found = 0, fair = 0;
         df_rating r;
         for (int k = 0; k < n && !found; k++) {
             int set = (first + k) % n;
             df_state s0 = df_start(&D);
             s0.sw = (uint8_t)set;
             if (!logic_ok(sp, &D, &s0, &r)) continue;
-            for (int i = 0; i < nsw; i++) L.v[D.sw[i]].num = set >> i & 1;
+            for (int i = 0; i < nsw; i++) L.v[D.sw[i]].num = D.p[D.sw[i]].num = set >> i & 1;
             found = 1;
+            fair = logic_slow(sp, &L, &D, &s0, &r);
         }
         if (!found) continue;
         gen_stat[0]++;
@@ -2148,6 +2200,8 @@ int df_make(uint32_t seed, int variant, char *out, int size, int *par)
             gen_stat[2]++;
             df_state s1 = df_start(&R);
             if (df_solve(&R, &s1, NULL, NULL) != r.par) continue;
+            if (!fair) break;                   /* (dropped here, not before: the other boards of the pool stay the
+                                                 * ones their seeds gave without this rule) */
             *par = r.par;
             return 1;
         }

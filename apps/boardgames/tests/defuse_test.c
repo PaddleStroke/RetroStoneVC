@@ -4,7 +4,8 @@
  * a lone switch), the values on hand-drawn boards (a trace passing
  * under another on the bottom layer through two vias, a junction that joins, a cable's direction found, a cut, a
  * flip-flop, a capacitor, the board timer, the module's A AND B), the ticks, undo and restart, a blown bomb that takes
- * no undo; every level read, safe at the start and not won, its par the stored one (the solver's), won by "=" and by
+ * no undo; a fair time to look at every level and every random board (none blows by itself before DF_FLOOR seconds,
+ * none is lost too soon); every level read, safe at the start and not won, its par the stored one (the solver's), won by "=" and by
  * following the hint, a trap in each from the fourth of a chapter on (or an order, or time, that matters), one layer
  * for the first fifteen, two after, the chapters' parts; random play: the pool's boards valid, solved, the same for
  * the same seed.
@@ -356,6 +357,37 @@ static void pool(void)
         }
 }
 
+/* left alone, no bomb blows before DF_FLOOR seconds, and after that long, or half of its time, each can still be won at
+ * a move a second (df_fair); a level till half of its time whatever blows it; the hint knows the way at the last
+ * second too, and it wins */
+static void fair_one(const char *what, int n)
+{
+    int alone, last;
+    if (!df_fair(&G.D, &alone, &last)) {
+        fprintf(stderr, "%s %d: it blows by itself after %d s, lost after %d s\n", what, n, alone, last);
+        fails++;
+    }
+    CHECK(alone >= DF_FLOOR && alone <= G.D.secs);
+    CHECK(last >= (G.level >= 0 || alone < G.D.secs ? (alone + 1) / 2 : DF_FLOOR));
+    for (int t = 0; t < last && !G.over; t++) df_pass(&G);
+    if (!G.over) follow_hints(&G, 200);
+    CHECK(G.over == DF_WON);
+}
+
+static void fair(void)
+{
+    clock_t t = clock();
+    for (int i = 0; i < DF_LEVELS; i++)
+        if (df_open(&G, i)) fair_one("level", i + 1);
+    for (int z = 0; z < DF_RANDOM; z++)
+        for (int k = 0; k < DF_POOL; k++) {
+            CHECK(df_parse(df_pool[z][k], &D, NULL, 0));
+            df_load(&G, &D, -1, df_pool_pars[z][k]);
+            fair_one("random board", z * DF_POOL + k);
+        }
+    fprintf(stderr, "defuse: a fair time on every board, %.0f ms\n", (clock() - t) * 1000.0 / CLOCKS_PER_SEC);
+}
+
 int main(void)
 {
     validator();
@@ -363,6 +395,7 @@ int main(void)
     levels();
     late_hints();
     pool();
+    fair();
     random_play();
     if (fails) {
         fprintf(stderr, "defuse: %d failures\n", fails);

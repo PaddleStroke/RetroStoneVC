@@ -4,7 +4,7 @@
  * validator: df_parse), asks the solver for its par and looks at it the way a player would meet it (the first moves
  * that blow or lead nowhere, how many first moves start a best way, whether the order of the moves matters, whether
  * the obvious move works, time, the crossings of the layers and the junctions on the board, the design rules:
- * df_design), prints that
+ * df_design; a fair time before it blows by itself: df_fair, "alone" and "last"), prints that
  * on stderr, and writes src/games/defuse_levels.h (the texts and the pars). The solver checks; it does not design.
  *   gcc -O2 -DDF_NO_LEVELS -Iapps/boardgames/src -o /tmp/dfgen apps/boardgames/tools/defuse_gen.c \
  *       apps/boardgames/src/games/defuse_rules.c \
@@ -299,8 +299,8 @@ int main(int argc, char **argv)
         return 0;
     }
     int bad = 0, pars[DF_LEVELS] = {0};
-    fprintf(stderr, "%-4s %-28s %3s %3s %4s %5s %4s %5s %3s %3s %4s %4s %5s\n", "lvl", "name", "par", "sec", "trap",
-            "right", "ord", "greed", "tim", "via", "cros", "junc", "board");
+    fprintf(stderr, "%-4s %-28s %3s %3s %4s %5s %4s %5s %3s %3s %4s %4s %5s %5s %4s\n", "lvl", "name", "par", "sec", "trap",
+            "right", "ord", "greed", "tim", "via", "cros", "junc", "board", "alone", "last");
     for (int i = 0; i < n; i++) {
         static df_level D;
         char err[160], name[64] = "";
@@ -331,9 +331,12 @@ int main(int argc, char **argv)
             continue;
         }
         pars[i] = r.par;
-        fprintf(stderr, "%-4d %-28s %3d %3d %2d+%-2d %2d/%-2d %2d/%-2d %5s %3s %3d %4d %4d %2dx%d\n", i + 1, name, r.par,
+        int alone, last, ok = df_fair(&D, &alone, &last);
+        fprintf(stderr, "%-4d %-28s %3d %3d %2d+%-2d %2d/%-2d %2d/%-2d %5s %3s %3d %4d %4d %2dx%d %5d %4d%s\n", i + 1, name, r.par,
                 r.ticks, r.lose_first, r.dead_first, r.nsol, r.moves_first, r.ways, r.orders, r.greedy_ok ? "yes" : "no",
-                r.timing ? (r.deadline ? "dl" : "yes") : "-", r.vias, r.crossings, r.junctions, D.w, D.h);
+                r.timing ? (r.deadline ? "dl" : "yes") : "-", r.vias, r.crossings, r.junctions, D.w, D.h,
+                alone, last, ok ? "" : " BAD: too soon");
+        bad += !ok;
         if (verbose) {
             df_move m;
             df_game G;

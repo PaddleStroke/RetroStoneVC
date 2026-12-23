@@ -583,6 +583,12 @@ static void part(const df_scene *s, const dfl_style *st, int i)
             float x = across ? cx + 0.25f * b.w + f * 0.8f * sp * 0.6f : cx + f * 0.8f * sp,
                   y = across ? cy + f * 0.8f * b.h * 0.7f : cy + 0.25f * b.h;
             float d = fminf(0.22f * c, 0.9f * b.h / fmaxf(1, n));
+            if (n > 5) {                        /* (many: two rows of them, the first one filled first) */
+                int row = (n + 1) / 2, in = k % row;
+                float g = 0.28f * c, along = (in - (row - 1) / 2.0f) * g, side = (k < row ? -0.5f : 0.5f) * g;
+                x = across ? cx + 0.25f * b.w + side : cx + along;
+                y = across ? cy + along : cy + 0.25f * b.h + side;
+            }
             dfk_disc(x, y, d + 2, st->gate_ink, 255);
             dfk_disc(x, y, d, k < ch ? st->core : st->schematic ? st->bg : BLACK, 255);
         }

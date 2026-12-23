@@ -490,7 +490,7 @@ g: AND f c
 @seed 64
 %%
 # Charging
-# A capacitor fills from a switch that is on: in three seconds it fires into DETONATE. A wants that switch off.
+# A capacitor fills from a switch that is on: in ten seconds it fires into DETONATE. A wants that switch off.
 size 14 23
 layers 2
 P: k
@@ -501,7 +501,7 @@ a: SW 1
 b: SW 0
 n: NOT a
 h: AND b n
-c: CAP 3 a
+c: CAP 10 a
 @seed 4
 %%
 # The pulse
@@ -533,7 +533,7 @@ a: SW 1
 b: SW 0
 d: SW 0
 e: AND k p
-c: CAP 3 a
+c: CAP 9 a
 r: OR c d
 h: AND b d
 @seed 51
@@ -551,7 +551,7 @@ b: SW 0
 e: SW 0
 h: AND b e
 g: AND a h
-c: CAP 2 a
+c: CAP 9 a
 @seed 2
 %%
 # Pulse, not blast
@@ -616,7 +616,7 @@ e: SW 0
 h: SW 0
 g: AND a b
 m: AND e h
-c: CAP 2 a
+c: CAP 8 a
 @seed 24
 %%
 # Slow fuse
@@ -635,7 +635,7 @@ q: SW 1
 r: OR a b
 h: AND b e
 n: NOT q
-c: CAP 4 r
+c: CAP 7 r
 @seed 8
 %%
 # Capacitor maze
@@ -651,7 +651,7 @@ a: SW 0
 b: SW 0
 d: SW 1
 c: CAP 2 a
-e: CAP 4 d
+e: CAP 7 d
 f: FF 0 c
 r: OR e ~c
 @seed 50
@@ -704,7 +704,7 @@ h: AND f b
 @seed 52
 %%
 # Time runs out on POWER
-# The board timer takes POWER away by itself in eight seconds; the capacitor fires in four.
+# The board timer takes POWER away by itself in eight seconds; the capacitor fires in six.
 size 15 26
 layers 2
 P: e
@@ -719,7 +719,7 @@ n: NOT z
 e: AND k n
 r: OR a b
 h: AND b c
-q: CAP 4 r
+q: CAP 6 r
 @seed 16
 %%
 # Timer and capacitor
@@ -799,7 +799,7 @@ A: m
 B: n
 D: g
 k: BAT
-z: TIMER 3
+z: TIMER 6
 a: SW 0
 b: SW 0
 c: SW 1
@@ -851,7 +851,7 @@ g: AND q c
 @seed 35
 %%
 # Two clocks
-# A capacitor fires in two seconds, the board timer arms DETONATE with B's switch in six: stop one, beat the other.
+# A capacitor fires in five seconds, the board timer arms DETONATE with B's switch in eight: stop one, beat the other.
 size 16 27
 layers 2
 T75
@@ -859,14 +859,14 @@ P: k
 A: h
 D: r
 k: BAT
-z: TIMER 6
+z: TIMER 8
 a: SW 0
 e: SW 0
 b: SW 0
 c: SW 1
 j: AND a e
 h: AND j b
-q: CAP 2 c
+q: CAP 5 c
 y: AND z b
 r: OR q y
 @seed 19
@@ -967,7 +967,7 @@ d: SW 1
 f: FF 0 a
 h: AND f d
 x: XOR b c
-q: CAP 2 d
+q: CAP 5 d
 @seed 10
 %%
 # Everything at once

@@ -57,6 +57,7 @@
 #define DF_SECS 60
 #define DF_TICK_MS 1000
 #define DF_QUICK 2                              /* the moves a person makes in a tick, at most (the solver's) */
+#define DF_FLOOR 4                              /* no bomb blows by itself before that many seconds */
 #define DF_W 18                                 /* the board's cells, at most */
 #define DF_H 28
 #define DF_PARTS 40                             /* the parts and the cables */
@@ -207,6 +208,12 @@ int  df_rate(const df_level *D, const df_state *start, df_rating *r);
 /* the design rules every level and random board keeps (df_parse checks the reading): DETONATE from logic (never a
  * source alone, cable or not) that shares a switch or the timer with POWER, A or B; 0 and why in err */
 int  df_design(const df_level *D, char *err, int errsize);
+
+/* a fair time to look: left alone the bomb blows after *alone seconds (its countdown's, when nothing on the board does
+ * it first), DF_FLOOR at least; and a person making a move a second can still win after half of that time (after
+ * DF_FLOOR seconds, when only the countdown blows it: a timer may close the way). *last: the last whole second a way is
+ * left after (-1: none). 0: not fair */
+int  df_fair(const df_level *D, int *alone, int *last);
 
 /* ---- random play (the die tab): boards made by chance, in the levels' own spirit ------------------------------- */
 #define DF_RANDOM 3                             /* the difficulties */
