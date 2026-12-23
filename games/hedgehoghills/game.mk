@@ -28,6 +28,7 @@ hedgehoghills-check:
 	+$(HEDGEHOGHILLS_MAKE) host build/host/test_libretro build/host/hedgehoghills_test_states build/host/hedgehoghills_physics build/host/hedgehoghills_test_sky build/host/hedgehoghills_test_split
 	./build/host/hedgehoghills_physics
 	./build/host/hedgehoghills_test_sky
+	@mkdir -p build/hedgehoghills-review
 	./build/host/hedgehoghills_test_split
 	./build/host/test_libretro build/host/hedgehoghills_libretro.so 600
 	$(PYTHON) $(HEDGEHOGHILLS_DIR)/tests/check_game.py
