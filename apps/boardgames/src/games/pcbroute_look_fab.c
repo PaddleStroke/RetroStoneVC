@@ -1258,6 +1258,7 @@ static void fab_board(const pcb_scene *s)
     fab_slot *S = slot_for(s, M, &ox, &oy);
     if (!S || !S->t) return;
     ui_put(S->t, ox, oy, (float)S->W, (float)S->H);
+    pcbl_keep_hatch(s, fab_layer_rgb, 1);
     /* the focus net: its copper on the front a little lit, its pads ringed */
     if (s->focus >= 0 && s->focus < b->nnets) {
         int l = s->layer;
@@ -1282,7 +1283,9 @@ static void fab_board(const pcb_scene *s)
         float ax, ay, bx, by;
         cell_xy(s, S->air[i].a, &ax, &ay);
         cell_xy(s, S->air[i].b, &bx, &by);
-        airwire(s, ax, ay, bx, by, S->air[i].net == s->focus);
+        if (S->air[i].a == S->air[i].b)
+            pcbl_open_ring(ax, ay, q, fmaxf(1.4f, 0.09f * q), RGBA(255, 238, 160, 235), 0);
+        else airwire(s, ax, ay, bx, by, S->air[i].net == s->focus);
     }
     if (s->focus >= 0 && S->nair) ui_animate();
     draft(s);

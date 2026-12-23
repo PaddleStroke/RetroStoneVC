@@ -29,7 +29,7 @@
 #define VIA_R 0.25f
 #define VIA_DRILL 0.10f
 /* shared with the neon look (declared there): pcbl_hash, pcbl_copper_mask, pcbl_ratsnest, pcbl_part, pcbl_label,
- * pcbl_dead_pin */
+ * pcbl_dead_pin; with the others too (pcbroute_look.h): pcbl_open_ring, pcbl_keep_hatch */
 #define MARGIN 0.42f                            /* paper round the board's cells (the game leaves 0.7) */
 #define BEHIND 72                               /* the layers behind: their ink's alpha */
 #define DRY_MS 1100                             /* solved: the ink dries gold across the board */
@@ -724,6 +724,43 @@ static void draw_layers(const pcb_scene *s, float dry_x, int dry)   /* dry: the 
     }
 }
 
+/* a net open in one cell (its copper on two layers there, no via between them): a small ring instead of an airwire */
+void pcbl_open_ring(float x, float y, float c, float wd, pzk_rgba col, int add)
+{
+    float r = 0.42f * c;
+    for (int k = 0; k < 16; k += 2) {           /* (dashed, as the airwires) */
+        float a = k * 0.3926991f, e = a + 0.3926991f;
+        pzk_line(x + r * cosf(a), y + r * sinf(a), x + r * cosf(e), y + r * sinf(e), wd, 0.5f, col, add);
+    }
+}
+
+/* the keepouts a look does not have in its picture, hatched live: each layer's own in its colour (the one drawn on
+ * brighter), with `every` also the ones of every layer, in grey (not under a mounting hole or an unused pin) */
+void pcbl_keep_hatch(const pcb_scene *s, uint32_t (*layer_rgb)(int, int), int every)
+{
+    const pcb_board *b = &s->g->b;
+    int all = (1 << b->layers) - 1;
+    float c = s->cell, wd = fmaxf(1, 0.07f * c), e = 0.06f * c;
+    for (int i = 0; i < b->w * b->h; i++) {
+        int m = b->keep[i] & all, x = i % b->w, y = i / b->w;
+        if (!m || (m == all && (!every || pcbl_dead_pin(b, i))) || part_covers(b, PCB_PART_HOLE, x, y)) continue;
+        float x0 = s->x0 + x * c + e, y0 = s->y0 + y * c + e, w = c - 2 * e;
+        for (int l = 0; l < b->layers; l++) {
+            if (!(m >> l & 1)) continue;
+            if (m != all && l != s->layer && s->layer >= 0 && s->g->c.cu[s->layer][i]) continue;   /* (under copper) */
+            uint32_t rgb = m == all ? 0xd8d8d8 : layer_rgb(l, b->layers);
+            pzk_rgba col = {(Uint8)(rgb >> 16), (Uint8)(rgb >> 8), (Uint8)rgb,
+                            (Uint8)(m == all ? 150 : l == s->layer ? 220 : 90)};
+            for (int k = 1; k < 6; k++) {       /* five diagonals, corner to corner; an odd layer's the other way */
+                float t = k / 3.0f, a = fmaxf(0, t - 1) * w, z = fminf(1, t) * w;
+                if (l & 1) pzk_line(x0 + w - a, y0 + z, x0 + w - z, y0 + a, wd, 0.5f, col, 0);
+                else pzk_line(x0 + a, y0 + z, x0 + z, y0 + a, wd, 0.5f, col, 0);
+            }
+            if (m == all) break;
+        }
+    }
+}
+
 static void dotted(float ax, float ay, float bx, float by, float c, float r, pzk_rgba col)
 {
     float dx = bx - ax, dy = by - ay, L = hypotf(dx, dy), skip = 0.4f * c, step = fmaxf(4, 0.2f * c);
@@ -791,6 +828,11 @@ static void paper_board(const pcb_scene *s)
     for (int i = 0; i < nair; i++) {
         int f = air[i].net == s->focus;
         pzk_rgba col = f ? (pzk_rgba){60, 60, 70, 235} : (pzk_rgba){GRAPHITE[0], GRAPHITE[1], GRAPHITE[2], 170};
+        if (air[i].ax == air[i].bx && air[i].ay == air[i].by) {
+            pcbl_open_ring(s->x0 + (air[i].ax + 0.5f) * c, s->y0 + (air[i].ay + 0.5f) * c, c, fmaxf(1.4f, 0.09f * c),
+                           col, 0);
+            continue;
+        }
         dotted(s->x0 + (air[i].ax + 0.5f) * c, s->y0 + (air[i].ay + 0.5f) * c, s->x0 + (air[i].bx + 0.5f) * c,
                s->y0 + (air[i].by + 0.5f) * c, c, fmaxf(1.6f, (f ? 0.1f : 0.075f) * c), col);
     }

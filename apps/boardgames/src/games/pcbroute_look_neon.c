@@ -384,6 +384,7 @@ static void neon_board(const pcb_scene *s)
         if (k != cu[l].key) { cu[l].key = k; make_copper(s, l); }
     }
     if (base.t) ui_put(base.t, base.x, base.y, (float)base.w, (float)base.h);
+    pcbl_keep_hatch(s, neon_rgb, 0);            /* (one layer's keepouts; the ones of every layer: in the picture) */
     float flash = 0, t = s->ms / 1000.0f;
     if (s->solved_ms) flash = puz_pulse((float)s->solved_ms, 0, FLASH_MS);
     int order[PCB_LAYERS], n = 0;
@@ -418,6 +419,7 @@ static void neon_board(const pcb_scene *s)
         float ax = s->x0 + (w[1] + 0.5f) * c, ay = s->y0 + (w[2] + 0.5f) * c;
         float bx = s->x0 + (w[3] + 0.5f) * c, by = s->y0 + (w[4] + 0.5f) * c;
         float dx = bx - ax, dy = by - ay, L = hypotf(dx, dy), skip = 0.42f * c, step = fmaxf(6, 0.3f * c);
+        if (L < 0.5f) pcbl_open_ring(ax, ay, c, fmaxf(1.4f, 0.09f * c), (pzk_rgba){200, 214, 255, 230}, 1);
         if (L < 2 * skip) continue;
         int k = (int)((L - 2 * skip) / step);
         float off = (L - 2 * skip - k * step) / 2 + skip, dash = 0.42f * step;

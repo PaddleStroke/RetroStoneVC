@@ -129,6 +129,7 @@ int  pcb_check_via(const pcb_game *g, int net, int cell);
 /* a stroke, one move (one undo): cells[0] must be the net's copper on that layer (a pad, a trace, a via); each next
  * cell one step on. Laid as far as it can go: the new pieces laid (0: nothing, no move; steps along the net's own
  * pieces go but are not new). */
+#define PCB_TOKEN 256                           /* a move's longest text, and its end (a solution's) */
 int  pcb_route(pcb_game *g, int net, int layer, const int16_t *cells, int n);
 int  pcb_via(pcb_game *g, int net, int cell);           /* 1: dropped (a move) */
 /* rip up: the trace through that cell on that layer, from it both ways to the nearest pad, via or junction (a move) */

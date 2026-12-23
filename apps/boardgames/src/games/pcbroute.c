@@ -236,9 +236,10 @@ static int undo(void)
         stroke_reset();
     }
     if (!ngrp) return 0;
-    undo_moves(grp[--ngrp]);
+    int back = undo_moves(grp[--ngrp]);
+    if (!back) ngrp = 0;                        /* further back than the rules remember: nothing older either */
     if (!pcb_solved(&G)) solved_at = 0;
-    return 1;
+    return back > 0;
 }
 
 static int status(void) { return solved() ? GS_WIN0 : GS_PLAY; }
@@ -475,23 +476,20 @@ static int lay(void)
 {
     int n = D.ok ? D.n : D.n - 1, end = D.cells[0];
     if (n >= 2) {
-        int k = pcb_route(&G, D.net, layer, D.cells, n);
-        if (k > 0) {
-            D.moves++;
-            end = D.cells[k < n ? k : n - 1];
-        }
-        if (k < n - 1) deny(D.cells[k + 1 < n ? k + 1 : n - 1]);
+        int why, go = pcb_check_stroke(&G, D.net, layer, D.cells, n, &why);   /* how far it goes (pcb_route: the
+                                                 * pieces laid, fewer along the net's own copper) */
+        if (pcb_route(&G, D.net, layer, D.cells, n) > 0) D.moves++;
+        end = D.cells[go];
+        if (go < n - 1) deny(D.cells[go + 1]);
     }
     return end;
 }
 
-/* the finger held still: what is drawn laid, a via, the next layer */
-static void hold_tick(Uint32 now)
+/* the finger held still long enough: what is drawn laid, a via, the next layer */
+static void hold_step(void)
 {
-    if (!D.on || !D.drawing || G.b.layers < 2 || D.ended || solved()) return;
-    if (now - D.still_t < HOLD_MS) return;
-    D.still_t = now;                            /* held on: the next layer after as long again */
     if (!ensure_via()) return;
+    D.via_made = 0;                             /* (held there: wanted, kept when the finger lifts) */
     if (!D.ok) {
         D.n--;
         D.ok = 1;
@@ -512,9 +510,25 @@ static void hold_tick(Uint32 now)
     layer = (layer + 1) % G.b.layers;
     burst_cell = e;
     burst_layer = layer;
-    burst_at = now ? now : 1;
+    burst_at = ui_ms() ? ui_ms() : 1;
     ui_sound(SND_PLACE);
     after(was, 0);
+}
+
+/* held on: a step each HOLD_MS, at its own instant (not at the frame that sees it: a game played again from its record
+ * draws fewer frames, and must take as many steps) */
+static void hold_tick(void)
+{
+    Uint32 now = ui_play_ms();
+    if (D.on && now - D.still_t > 60000) {      /* a leap (a game played again that was left in a stroke): its lifting
+                                                 * was not heard, what it laid stays */
+        push(D.moves);
+        stroke_reset();
+    }
+    while (D.on && D.drawing && G.b.layers > 1 && !D.ended && !solved() && now - D.still_t >= HOLD_MS) {
+        D.still_t += HOLD_MS;
+        hold_step();
+    }
 }
 
 /* the cell a finger at (fx, fy) means: its own, or a neighbour's copper close by (the layer drawn on first) */
@@ -562,7 +576,7 @@ static int token_net(const pcb_game *t, const char *tok)
     return -1;
 }
 
-static int play_tokens(char (*tok)[96], const int *tnet, int nt, int net, int *moves)
+static int play_tokens(char (*tok)[PCB_TOKEN], const int *tnet, int nt, int net, int *moves)
 {
     for (int i = 0; i < nt; i++) {
         if (tnet[i] != net) continue;
@@ -578,7 +592,7 @@ static void hint(void)
     int lv = ui.level;
     if (own_text || lv < 0 || lv >= PCB_LEVELS || !pcb_solutions[lv]) { deny(-1); return; }
     pcb_game *t = malloc(sizeof *t);
-    char (*tok)[96] = malloc(256 * sizeof *tok);
+    char (*tok)[PCB_TOKEN] = malloc(256 * sizeof *tok);
     int *tnet = malloc(256 * sizeof *tnet), nt = 0;
     if (!t || !tok || !tnet || !pcb_level(t, lv)) goto out;
     for (const char *s = pcb_solutions[lv]; *s && nt < 256;) {   /* the solution played on a bare board: each
@@ -587,7 +601,7 @@ static void hint(void)
         while (*s == ' ') s++;
         while (s[n] && s[n] != ' ') n++;
         if (!n) break;
-        if (n < 96) {
+        if (n < PCB_TOKEN) {
             memcpy(tok[nt], s, (size_t)n);
             tok[nt][n] = 0;
             tnet[nt] = token_net(t, tok[nt]);
@@ -690,7 +704,7 @@ static void press(float x, float y)
     int t = ui_tool_hit(x, y);
     if (t >= 0) {
         if (picking && t != nlt() + 1) picking = 0;
-        if (!solved() || t == nlt() + 1) use_tool(t);
+        if (!solved()) use_tool(t);             /* (solved: the shell hears no tap but the tools', no card's) */
         ui_animate();
         return;
     }
@@ -705,9 +719,10 @@ static void press(float x, float y)
     if (solved() || !G.b.w) return;
     float fx, fy;
     to_cells(x, y, &fx, &fy);
+    push(D.moves);                              /* (a stroke whose lifting was not heard: what it laid stays) */
     stroke_reset();
     D.on = 1;
-    D.t0 = D.still_t = ui_ms();
+    D.t0 = D.still_t = ui_play_ms();
     D.sx = fx;
     D.sy = fy;
     int net, here, c = pick(fx, fy, &net, &here);
@@ -724,15 +739,14 @@ static void press(float x, float y)
 static void motion(float x, float y)
 {
     if (!D.on || !D.drawing) return;
-    Uint32 now = ui_ms();
-    hold_tick(now);
+    hold_tick();
     if (!D.drawing) return;
     float fx, fy;
     to_cells(x, y, &fx, &fy);
     if (hypotf(fx - D.sx, fy - D.sy) > 0.3f) {  /* moving: the hold starts again */
         D.sx = fx;
         D.sy = fy;
-        D.still_t = now;
+        D.still_t = ui_play_ms();
     }
     /* the finger's cell, with slack: the last one kept until the finger is clearly out of it */
     int cx = (int)floorf(clampf(fx, 0, G.b.w - 0.001f)), cy = (int)floorf(clampf(fy, 0, G.b.h - 0.001f));
@@ -752,10 +766,14 @@ static void release(float x, float y)
 {
     (void)x;
     (void)y;
+    hold_tick();                                /* (a step due since the last frame) */
     if (!D.on) return;
-    if (!D.drawing) { stroke_reset(); return; }
-    Uint32 now = ui_ms();
-    if (!D.moved && !D.moves && D.n == 1 && now - D.t0 < TAP_MS) {
+    if (!D.drawing) {
+        push(D.moves);
+        stroke_reset();
+        return;
+    }
+    if (!D.moved && !D.moves && D.n == 1 && ui_play_ms() - D.t0 < TAP_MS) {
         tap(D.cells[0]);
         stroke_reset();
         return;
@@ -1236,8 +1254,8 @@ static void draw(void)
 {
     if (made_serial != serial) layout(room);
     if (!G.b.w) return;
-    Uint32 now = ui_ms();
-    hold_tick(now);
+    hold_tick();
+    Uint32 now = ui_ms(), held = ui_play_ms() - D.still_t;
     const pcb_look *L = look();
     int focus = D.on && D.drawing ? D.net : focus_net >= 0 && now - focus_at < FOCUS_MS ? focus_net : -1;
     int show_bad = bad >= 0 && now - bad_at < BAD_MS;
@@ -1287,8 +1305,8 @@ static void draw(void)
         L->board(&s);
     }
     /* the hold: a light growing at the stroke's end; then the new layer's colour bursting there */
-    if (D.on && D.drawing && G.b.layers > 1 && !D.ended && !solved() && now - D.still_t > HOLD_SHOW) {
-        float p = clampf((float)(now - D.still_t - HOLD_SHOW) / (HOLD_MS - HOLD_SHOW), 0, 1), x, y;
+    if (D.on && D.drawing && G.b.layers > 1 && !D.ended && !solved() && held > HOLD_SHOW) {
+        float p = clampf((float)(held - HOLD_SHOW) / (HOLD_MS - HOLD_SHOW), 0, 1), x, y;
         cell_screen(D.cells[D.ok ? D.n - 1 : D.n - 2 >= 0 ? D.n - 2 : 0], &x, &y);
         ui_mark_gold_a(x, y, (0.9f + 1.1f * p) * cell, 0.25f + 0.75f * p);
     }
@@ -1308,7 +1326,7 @@ static void draw(void)
         else ui_tool_paint(i, paint_layer, i | G.b.layers << 2 | skin << 5, 0.62f, i == layer ? UI_ON : 0);
     }
     ui_tool(nlt(), ICON_HINT, solved() || own_text ? UI_DIM : 0);
-    ui_tool_paint(nlt() + 1, paint_skin, 0, 0.7f, picking ? UI_ON : 0);
+    ui_tool_paint(nlt() + 1, paint_skin, 0, 0.7f, picking ? UI_ON : solved() ? UI_DIM : 0);
     if (picking) draw_picker();
     if (D.on || busy() || show_bad || (focus_net >= 0 && now - focus_at < FOCUS_MS)) ui_animate();
 }

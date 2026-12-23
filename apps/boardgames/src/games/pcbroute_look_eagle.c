@@ -829,7 +829,10 @@ static void draw_airwires(const pcb_scene *s)
     for (int i = 0; i < n; i++) {
         int focus = aw[i].net == s->focus;
         float lw = fmaxf(1.2f, (focus ? 0.075f : 0.05f) * s->cell);
-        if (aw[i].a == aw[i].b) continue;
+        if (aw[i].a == aw[i].b) {
+            pcbl_open_ring(CXs(s, aw[i].a), CYs(s, aw[i].a), s->cell, 1.4f * lw, rgba(AIR, focus ? 255 : 215), 0);
+            continue;
+        }
         pzk_line(CXs(s, aw[i].a), CYs(s, aw[i].a), CXs(s, aw[i].b), CYs(s, aw[i].b), lw, 0.5f,
                  rgba(AIR, focus ? 255 : 215), 0);
     }

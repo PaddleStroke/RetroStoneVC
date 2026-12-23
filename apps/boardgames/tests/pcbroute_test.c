@@ -301,6 +301,30 @@ static void stars(void)
     CHECK(pcb_next(&g.b, C("c1"), PCB_E) == -1 && pcb_next(&g.b, C("c1"), PCB_SW) == C("b2"));
 }
 
+/* along the net's own copper: how far a stroke goes (pcb_check_stroke) is not the pieces it lays (pcb_route) */
+static void along(void)
+{
+    CHECK(load("L1 P40|a...a"));
+    CHECK(pcb_script(&g, "0:a:a1-b1-c1"));
+    int16_t s[5] = {C("a1"), C("b1"), C("c1"), C("d1"), C("e1")};
+    int why;
+    CHECK(pcb_check_stroke(&g, 0, 0, s, 5, &why) == 4 && pcb_route(&g, 0, 0, s, 5) == 2 && pcb_solved(&g));
+    CHECK(pcb_check_stroke(&g, 0, 0, s, 5, &why) == 4 && pcb_route(&g, 0, 0, s, 5) == 0);
+}
+
+/* the solutions' pieces: each one fits the game's buffers (pcbroute.c's hint()) */
+static void pieces(void)
+{
+    for (int i = 0; i < PCB_LEVELS; i++) {
+        int n = 0, worst = 0;
+        for (const char *s = pcb_solutions[i]; *s; s++) {
+            n = *s == ' ' ? 0 : n + 1;
+            if (n > worst) worst = n;
+        }
+        CHECK(worst > 0 && worst < PCB_TOKEN);
+    }
+}
+
 static void levels(void)
 {
     static pcb_board b;
@@ -336,6 +360,8 @@ int main(void)
     layers();
     ripup();
     stars();
+    along();
+    pieces();
     levels();
     printf(fails ? "pcbroute: %d failures\n" : "pcbroute: ok\n", fails);
     return fails != 0;
