@@ -5,7 +5,6 @@ Zneškodni bombu, než odpočet dojde k nule. Cesty desky vedou do modulu odpoč
 Sleduj každou cestu od jejího spínače tam, kam opravdu vede: jeden spínač často dosáhne na více míst.
 - Deska může mít dvě vrstvy: cesty spodní jsou bledší a vedou pod ostatními, aniž by se jich dotkly. Malý dvojitý kroužek (prokov) převede cestu z jedné vrstvy do druhé.
 - Kapka, kde se cesty setkávají, je spoj: jsou propojené.
-- Spoj, který končí malým kroužkem, je slepý.
 - Barevný kabel spojuje dvě vzdálená místa desky a klene se nad ní.
 # Tah
 Tah přepne spínač (nahoru: zapnuto) nebo přestřihne kabel. Cesta se signálem (1) má uprostřed světlou čáru; cesta bez signálu (0) ne.

@@ -5,7 +5,6 @@ Desarmer bomben, før nedtællingen når nul. Printpladens baner løber ind i ne
 Følg hver bane fra dens kontakt til, hvor den virkelig går hen: én kontakt når ofte flere steder.
 - En plade kan have to lag: banerne i det nederste er blegere og går under de andre uden at røre dem. En lille dobbeltring (en via) fører en bane fra det ene lag til det andet.
 - En klat, hvor baner mødes, er en samling: de er forbundet.
-- En bane, der ender i en lille ring, er en blindgyde.
 - Et farvet kabel forbinder to fjerne punkter på pladen i en bue over den.
 # Et træk
 Et træk slår en kontakt om (op: tændt) eller klipper et kabel over. En bane med signal (1) har en lys streg ned gennem midten; en bane uden (0) har ikke.

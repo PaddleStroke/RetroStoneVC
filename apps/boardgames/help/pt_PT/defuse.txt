@@ -5,7 +5,6 @@ Desativa a bomba antes de a contagem decrescente chegar a zero. As pistas da pla
 Segue cada pista desde o interruptor até onde ela vai de facto: um interruptor chega muitas vezes a vários sítios.
 - Uma placa pode ter duas camadas: as pistas da de baixo são mais pálidas e passam por baixo das outras sem lhes tocar. Um pequeno anel duplo (uma via) leva uma pista de uma camada à outra.
 - Uma gota onde as pistas se encontram é uma junção: estão ligadas.
-- Uma pista que acaba num pequeno anel é um beco sem saída.
 - Um cabo colorido liga dois pontos afastados da placa, em arco por cima dela.
 # Uma jogada
 Uma jogada vira um interruptor (para cima: ligado) ou corta um cabo. Uma pista com sinal (1) mostra uma linha clara a meio; uma sem sinal (0), não.

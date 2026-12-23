@@ -5,7 +5,6 @@ Rozbrój bombę, zanim odliczanie dojdzie do zera. Ścieżki płytki biegną do 
 Śledź każdą ścieżkę od jej przełącznika tam, dokąd naprawdę prowadzi: jeden przełącznik często sięga kilku miejsc.
 - Płytka może mieć dwie warstwy: ścieżki dolnej są bledsze i przechodzą pod innymi, nie dotykając ich. Mały podwójny pierścień (przelotka) przenosi ścieżkę z jednej warstwy na drugą.
 - Kropla, w której spotykają się ścieżki, to złącze: są połączone.
-- Ścieżka zakończona małym pierścieniem to ślepa uliczka.
 - Kolorowy kabel łączy dwa odległe punkty płytki, przechodząc nad nią łukiem.
 # Ruch
 Ruch przestawia przełącznik (w górę: włączony) albo przecina kabel. Ścieżka z sygnałem (1) ma jasną linię pośrodku; ścieżka bez sygnału (0) jej nie ma.

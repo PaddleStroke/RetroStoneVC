@@ -5,7 +5,6 @@ Pura pommi ennen kuin lähtölaskenta on nollassa. Piirilevyn johtimet kulkevat 
 Seuraa jokaista johdinta kytkimeltä sinne, minne se todella menee: yksi kytkin ulottuu usein moneen paikkaan.
 - Levyllä voi olla kaksi kerrosta: alemman kerroksen johtimet ovat vaaleampia ja kulkevat muiden alta koskematta niihin. Pieni kaksoisrengas (läpivienti) vie johtimen kerroksesta toiseen.
 - Möykky, jossa johtimet kohtaavat, on liitos: ne ovat yhteydessä.
-- Pieneen renkaaseen päättyvä johdin on umpikuja.
 - Värillinen kaapeli yhdistää levyn kaksi kaukaista kohtaa kaarena sen yllä.
 # Siirto
 Siirto kääntää kytkintä (ylhäällä: päällä) tai katkaisee kaapelin. Johtimessa, jossa on signaali (1), näkyy kirkas viiva keskellä; johtimessa ilman (0) ei.

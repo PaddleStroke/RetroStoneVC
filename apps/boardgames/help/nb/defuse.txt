@@ -5,7 +5,6 @@ Desarmer bomben før nedtellingen når null. Kretskortets baner går inn i nedte
 Følg hver bane fra bryteren sin til dit den egentlig går: én bryter når ofte flere steder.
 - Et kort kan ha to lag: banene i det nederste er blekere og går under de andre uten å røre dem. En liten dobbeltring (en via) fører en bane fra det ene laget til det andre.
 - En klatt der baner møtes, er et knutepunkt: de er koblet sammen.
-- En bane som ender i en liten ring, er en blindvei.
 - En farget kabel kobler to fjerne punkter på kortet i en bue over det.
 # Et trekk
 Et trekk slår om en bryter (opp: på) eller klipper en kabel. En bane med signal (1) har en lys strek midt i; en bane uten (0) har ikke.

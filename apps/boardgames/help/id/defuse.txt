@@ -5,7 +5,6 @@ Jinakkan bom sebelum hitung mundurnya mencapai nol. Jalur papan sirkuit masuk ke
 Ikuti setiap jalur dari saklarnya sampai ke tempat yang benar-benar dituju: satu saklar sering mencapai beberapa tempat.
 - Papan bisa punya dua lapisan: jalur lapisan bawah lebih pucat dan lewat di bawah jalur lain tanpa menyentuhnya. Cincin ganda kecil (via) memindahkan jalur dari satu lapisan ke lapisan lain.
 - Gumpalan tempat jalur bertemu adalah sambungan: jalurnya terhubung.
-- Jalur yang berakhir di cincin kecil adalah jalan buntu.
 - Kabel berwarna menghubungkan dua titik yang berjauhan di papan, melengkung di atasnya.
 # Satu langkah
 Satu langkah membalik saklar (atas: menyala) atau memotong kabel. Jalur yang membawa sinyal (1) punya garis terang di tengahnya; jalur tanpa sinyal (0) tidak.

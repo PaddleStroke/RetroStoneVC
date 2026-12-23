@@ -5,7 +5,6 @@ Desarmera bomben innan nedräkningen når noll. Kretskortets ledare går in i ne
 Följ varje ledare från sin brytare dit den verkligen går: en brytare når ofta flera ställen.
 - Ett kort kan ha två lager: ledarna i det undre är blekare och går under de andra utan att röra dem. En liten dubbelring (en via) för en ledare från ett lager till det andra.
 - En klick där ledare möts är en koppling: de hänger ihop.
-- En bana som slutar i en liten ring är en återvändsgränd.
 - En färgad kabel förbinder två avlägsna punkter på kortet i en båge över det.
 # Ett drag
 Ett drag slår om en brytare (upp: på) eller klipper en kabel. En ledare med signal (1) har ett ljust streck längs mitten; en utan (0) har det inte.

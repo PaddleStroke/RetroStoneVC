@@ -5,7 +5,6 @@ Entschärfe die Bombe, bevor ihr Countdown null erreicht. Die Leiterbahnen der P
 Folge jeder Bahn von ihrem Schalter bis dorthin, wo sie wirklich hinführt: Ein Schalter erreicht oft mehrere Stellen.
 - Eine Platine kann zwei Lagen haben: Die Bahnen der unteren sind blasser und laufen unter den anderen hindurch, ohne sie zu berühren. Ein kleiner Doppelring (eine Durchkontaktierung) führt eine Bahn von einer Lage in die andere.
 - Ein Klecks, wo Bahnen sich treffen, ist eine Verbindung: Sie sind verbunden.
-- Eine Bahn, die in einem kleinen Ring endet, ist eine Sackgasse.
 - Ein farbiges Kabel verbindet zwei entfernte Punkte der Platine in einem Bogen darüber.
 # Ein Zug
 Ein Zug legt einen Schalter um (oben: an) oder schneidet ein Kabel durch. Eine Bahn mit Signal (1) zeigt eine helle Linie in ihrer Mitte, eine Bahn ohne Signal (0) nicht.

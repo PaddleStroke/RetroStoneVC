@@ -17,7 +17,7 @@
 
 static const uint8_t PAPER[3] = {246, 240, 226}, INK[3] = {54, 48, 46}, GRID[3] = {72, 136, 146};
 
-static struct { uint32_t key; SDL_Texture *t; float x, y; int w, h; } base;
+static struct paper { uint32_t key; SDL_Texture *t; int w, h; } base[2];   /* (the board in play, the picker's card) */
 
 static void line(uint8_t *o, int W, int H, float ax, float ay, float bx, float by, float lw, const uint8_t rgb[3], float a)
 {
@@ -25,7 +25,7 @@ static void line(uint8_t *o, int W, int H, float ax, float ay, float bx, float b
 }
 
 /* the paper: the frame, cream paper, the engineering grid, the board's outline and its corner marks (as Trace Route's) */
-static void make_base(const df_scene *s)
+static void make_base(struct paper *pic, const df_scene *s)
 {
     const df_level *D = s->D;
     float c = s->cell;
@@ -70,12 +70,10 @@ static void make_base(const df_scene *s)
         line(o, W, H, cx + sx * g, cy, cx + sx * (g + t), cy, lw * 0.7f, INK, 0.6f);
         line(o, W, H, cx, cy + sy * g, cx, cy + sy * (g + t), lw * 0.7f, INK, 0.6f);
     }
-    ui_free(&base.t);
-    base.t = ui_tex(W, H, o);
-    base.x = floorf(b.x);
-    base.y = floorf(b.y);
-    base.w = W;
-    base.h = H;
+    ui_free(&pic->t);
+    pic->t = ui_tex(W, H, o);
+    pic->w = W;
+    pic->h = H;
     free(o);
 }
 
@@ -88,12 +86,16 @@ static void surface(const df_scene *s, const dfl_style *st)
     const uint8_t *p = (const uint8_t *)k;
     for (size_t i = 0; i < sizeof k; i++) { key ^= p[i]; key *= 16777619u; }
     key ^= (uint32_t)(s->D->w * 31 + s->D->h);
-    if (key != base.key || !base.t) {
-        base.key = key;
-        make_base(s);
+    static int last;                            /* the one drawn last: the other one goes */
+    int i = key == base[0].key && base[0].t ? 0 : key == base[1].key && base[1].t ? 1 : -1;
+    if (i < 0) {
+        i = !last;
+        base[i].key = key;
+        make_base(&base[i], s);
     }
+    last = i;
     ui_shadow_flat(b.x + b.w / 2 + 0.08f * s->cell, b.y + b.h / 2 + 0.12f * s->cell, b.w, b.h, 0.6f);
-    if (base.t) ui_put(base.t, floorf(b.x), floorf(b.y), (float)base.w, (float)base.h);
+    if (base[i].t) ui_put(base[i].t, floorf(b.x), floorf(b.y), (float)base[i].w, (float)base[i].h);
 }
 
 static const dfl_style STYLE = {

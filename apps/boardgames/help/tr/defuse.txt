@@ -5,7 +5,6 @@ Geri sayım sıfıra inmeden bombayı etkisiz hâle getir. Devre kartının yoll
 Her yolu anahtarından gerçekten gittiği yere kadar izle: bir anahtar çoğu zaman birkaç yere ulaşır.
 - Bir kartın iki katmanı olabilir: alttakinin yolları daha soluktur ve öbürlerinin altından onlara değmeden geçer. Küçük bir çift halka (via) bir yolu bir katmandan öbürüne geçirir.
 - Yolların buluştuğu bir damla bir bağlantıdır: birbirlerine bağlıdırlar.
-- Küçük bir halkayla biten yol çıkmaz yoldur.
 - Renkli bir kablo, kartın birbirinden uzak iki noktasını üstünden kavis çizerek bağlar.
 # Bir hamle
 Bir hamle bir anahtarı çevirir (yukarı: açık) ya da bir kabloyu keser. Sinyal taşıyan (1) bir yolun ortasında parlak bir çizgi vardır; sinyalsiz (0) yolda yoktur.

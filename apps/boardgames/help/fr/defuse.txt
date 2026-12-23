@@ -5,7 +5,6 @@ Désamorce la bombe avant que son compte à rebours n'atteigne zéro. Les pistes
 Suis chaque piste depuis son interrupteur jusqu'à là où elle va vraiment : un interrupteur atteint souvent plusieurs endroits.
 - Une carte peut avoir deux couches : les pistes de celle du dessous sont plus pâles et passent sous les autres sans les toucher. Un petit double anneau (un via) fait passer une piste d'une couche à l'autre.
 - Une goutte où des pistes se rejoignent est une jonction : elles sont reliées.
-- Une piste qui finit sur un petit anneau est une impasse.
 - Un câble de couleur relie deux points éloignés de la carte, en arc par-dessus.
 # Un coup
 Un coup bascule un interrupteur (en haut : allumé) ou coupe un câble. Une piste qui porte un signal (1) montre un trait clair en son milieu ; une piste sans signal (0), non.

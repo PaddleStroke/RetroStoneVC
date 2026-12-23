@@ -739,7 +739,8 @@ static heapit pop(heapit *Q, int *n)
     return top;
 }
 
-static int solve_q(const df_level *D, const df_state *s0, int quick0, df_move *first, int *ticks)
+/* `most`: the ticks the countdown has left, no move after the last of them (0: the level's own limit) */
+static int solve_in(const df_level *D, const df_state *s0, int quick0, int most, df_move *first, int *ticks)
 {
     df_state t = *s0;
     df_values v;
@@ -753,6 +754,7 @@ static int solve_q(const df_level *D, const df_state *s0, int quick0, df_move *f
     if (!Q) Q = malloc(sizeof(heapit) * SLOTS * 2);
     if (!used) used = malloc(sizeof(uint32_t) * SLOTS);
     int res = -1, nq = 0, stored = 0, limit = D->secs > 8 ? D->secs - 4 : D->secs;
+    if (most > 0 && most < limit) limit = most;
     uint32_t best = 0xffffffffu;
     uint16_t best_first = 0;
     if (!H || !Q || !used) return -1;
@@ -769,7 +771,7 @@ static int solve_q(const df_level *D, const df_state *s0, int quick0, df_move *f
         int q;
         df_state s = unpack(sl->key, &q);
         df_move ms[DF_MAXSW + DF_MAXCUT + 1];
-        int nm = q < DF_QUICK ? df_moves(D, &s, ms) : 0;
+        int nm = q < DF_QUICK && !(most > 0 && (int)(it.cost & 4095) >= most) ? df_moves(D, &s, ms) : 0;
         if (!frozen && (int)(it.cost & 4095) < limit) ms[nm++] = (df_move){DF_MWAIT, 0};
         for (int k = 0; k < nm; k++) {
             df_state ns = s;
@@ -805,6 +807,11 @@ static int solve_q(const df_level *D, const df_state *s0, int quick0, df_move *f
 done:
     for (int i = 0; i < stored; i++) H[used[i]] = (slot){0, 0, 0, 0};
     return res;
+}
+
+static int solve_q(const df_level *D, const df_state *s0, int quick0, df_move *first, int *ticks)
+{
+    return solve_in(D, s0, quick0, 0, first, ticks);
 }
 
 int df_solve(const df_level *D, const df_state *s, df_move *first, int *ticks)
@@ -892,8 +899,9 @@ int df_stars(const df_game *g)
 
 int df_hint(const df_game *g, df_move *m)
 {
-    if (g->over) return 0;
-    return df_solve(&g->D, &g->s, m, NULL) >= 0 && !g->v.win;   /* (0 moves: time alone wins, a wait) */
+    int left = g->D.secs - g->ticks;            /* (no way that waits longer than the countdown has left) */
+    if (g->over || left <= 0) return 0;
+    return solve_in(&g->D, &g->s, 0, left, m, NULL) >= 0 && !g->v.win;   /* (0 moves: time alone wins, a wait) */
 }
 
 int df_script(df_game *g, const char *s)

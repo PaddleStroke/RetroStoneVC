@@ -5,7 +5,6 @@ Desactiva la bomba antes de que su cuenta atrás llegue a cero. Las pistas de la
 Sigue cada pista desde su interruptor hasta donde llega de verdad: un interruptor suele llegar a varios sitios.
 - Una placa puede tener dos capas: las pistas de la de abajo son más pálidas y pasan por debajo de las otras sin tocarlas. Un pequeño anillo doble (una vía) lleva una pista de una capa a la otra.
 - Una gota donde se juntan pistas es una unión: están conectadas.
-- Una pista que acaba en un pequeño anillo es un callejón sin salida.
 - Un cable de color une dos puntos lejanos de la placa, en arco por encima.
 # Una jugada
 Un movimiento acciona un interruptor (arriba: encendido) o corta un cable. Una pista con señal (1) muestra una línea clara por el centro; una sin señal (0), no.

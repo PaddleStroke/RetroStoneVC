@@ -5,7 +5,6 @@ Disinnesca la bomba prima che il conto alla rovescia arrivi a zero. Le piste del
 Segui ogni pista dal suo interruttore fino a dove va davvero: un interruttore raggiunge spesso più punti.
 - Una scheda può avere due strati: le piste di quello sotto sono più chiare e passano sotto le altre senza toccarle. Un piccolo anello doppio (un via) porta una pista da uno strato all'altro.
 - Una goccia dove le piste si incontrano è una giunzione: sono collegate.
-- Una pista che finisce in un piccolo anello è un vicolo cieco.
 - Un cavo colorato unisce due punti lontani della scheda, ad arco sopra di essa.
 # Una mossa
 Una mossa scatta un interruttore (in alto: acceso) o taglia un cavo. Una pista che porta un segnale (1) mostra una linea chiara al centro; una senza segnale (0), no.

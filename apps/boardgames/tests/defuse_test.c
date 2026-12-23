@@ -292,6 +292,23 @@ static void levels(void)
     fprintf(stderr, "defuse: %d levels checked\n", n);
 }
 
+/* a hint late in the countdown: what it leads to fits in the time left */
+static void late_hints(void)
+{
+    int asked = 0;
+    for (int i = 0; i < DF_LEVELS; i++)
+        for (int left = 1; left <= 8; left++) {
+            df_move m;
+            CHECK(df_open(&G, i));
+            while (!G.over && G.D.secs - G.ticks > left) df_pass(&G);
+            if (G.over || !df_hint(&G, &m)) continue;
+            asked++;
+            follow_hints(&G, 200);
+            CHECK(G.over == DF_WON && G.ticks <= G.D.secs);
+        }
+    CHECK(asked > 0);
+}
+
 static void random_play(void)
 {
     for (int z = 0; z < DF_RANDOM; z++) {
@@ -323,11 +340,29 @@ static void random_play(void)
     }
 }
 
+/* every board of random play: it reads, it is not over as it begins, its par is right */
+static void pool(void)
+{
+    for (int z = 0; z < DF_RANDOM; z++)
+        for (int k = 0; k < DF_POOL; k++) {
+            char err[160] = "";
+            if (!df_parse(df_pool[z][k], &D, err, sizeof err) || !df_design(&D, err, sizeof err)) {
+                fprintf(stderr, "pool %d board %d: %s\n", z, k, err);
+                fails++;
+                continue;
+            }
+            df_load(&G, &D, -1, df_pool_pars[z][k]);
+            CHECK(!G.v.det && !G.v.win && G.par > 0 && df_solve(&G.D, &G.s, NULL, NULL) == G.par);
+        }
+}
+
 int main(void)
 {
     validator();
     values();
     levels();
+    late_hints();
+    pool();
     random_play();
     if (fails) {
         fprintf(stderr, "defuse: %d failures\n", fails);

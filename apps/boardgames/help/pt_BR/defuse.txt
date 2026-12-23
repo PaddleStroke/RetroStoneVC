@@ -5,7 +5,6 @@ Desarme a bomba antes que a contagem regressiva chegue a zero. As trilhas da pla
 Siga cada trilha do interruptor até onde ela vai de verdade: um interruptor muitas vezes chega a vários lugares.
 - Uma placa pode ter duas camadas: as trilhas da de baixo são mais pálidas e passam por baixo das outras sem tocá-las. Um pequeno anel duplo (uma via) leva uma trilha de uma camada à outra.
 - Uma gota onde trilhas se encontram é uma junção: elas estão ligadas.
-- Uma trilha que termina num pequeno anel é um beco sem saída.
 - Um cabo colorido liga dois pontos distantes da placa, em arco por cima dela.
 # Uma jogada
 Uma jogada vira um interruptor (para cima: ligado) ou corta um cabo. Uma trilha com sinal (1) mostra uma linha clara no meio; uma sem sinal (0), não.

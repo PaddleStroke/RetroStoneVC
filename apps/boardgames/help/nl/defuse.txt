@@ -5,7 +5,6 @@ Maak de bom onschadelijk voordat het aftellen nul bereikt. De sporen van de prin
 Volg elk spoor van zijn schakelaar tot waar het echt heen gaat: één schakelaar bereikt vaak meerdere plekken.
 - Een print kan twee lagen hebben: de sporen van de onderste zijn bleker en lopen onder de andere door zonder ze te raken. Een klein dubbel ringetje (een via) brengt een spoor van de ene laag naar de andere.
 - Een klodder waar sporen samenkomen is een knooppunt: ze zijn verbonden.
-- Een spoor dat eindigt in een klein ringetje, is een doodlopend spoor.
 - Een gekleurde kabel verbindt twee verre punten van de plaat in een boog erover.
 # Een zet
 Een zet zet een schakelaar om (omhoog: aan) of knipt een kabel door. Een spoor met een signaal (1) heeft een lichte streep in het midden; een spoor zonder (0) niet.

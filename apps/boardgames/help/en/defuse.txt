@@ -5,7 +5,6 @@ Disarm the bomb before its countdown reaches zero. The traces of the circuit boa
 Follow each trace from its switch to where it really goes: one switch often reaches several places.
 - A board may have two layers: the traces of the lower one are paler and pass under the others without touching them. A small double ring (a via) takes a trace from one layer to the other.
 - A blob where traces meet is a junction: they are joined.
-- A trace that ends in a small ring is a dead end.
 - A coloured cable joins two far points of the board, arching over it.
 # A move
 A move flips a switch (up: on) or cuts a cable. A trace carrying a signal (1) shows a bright line down its middle; a trace without one (0) does not.

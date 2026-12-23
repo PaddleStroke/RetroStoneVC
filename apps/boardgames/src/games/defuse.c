@@ -34,7 +34,6 @@
 #define DARK_MS 650
 #define FADE_MS 450
 #define BOOM_MS 1900
-#define AWAY_MS 250                             /* a gap between two frames: the game away, not counted */
 #define LEAP_MS 300000                          /* the clock leaping that far (a kept game played again) */
 
 static df_game G;
@@ -1206,18 +1205,22 @@ static void wave_make(wave *v, const df_values *a, const df_values *b, int origi
     }
 }
 
+/* ms since t, below 0 before it (signed: a game played again from its record ran on a clock of long ago, past the
+ * wrap) */
+static int since(Uint32 t) { return (int)(now_ms - t); }
+
 static const wave *cur_wave(void)                /* the wave showing now (the last begun), or NULL */
 {
     for (int k = nwv - 1; k >= 0; k--)
-        if (now_ms >= WV[k].t0 || k == 0) return &WV[k];
+        if (since(WV[k].t0) >= 0 || k == 0) return &WV[k];
     return NULL;
 }
 static float wave_t(const wave *v) { return v ? (float)(int)(now_ms - v->t0) : 1e9f; }
-static int blown(void) { return G.over == DF_LOST && boom_t && now_ms >= boom_t; }
+static int blown(void) { return G.over == DF_LOST && boom_t && since(boom_t) >= 0; }
 /* disarmed and dying: 0 alive .. 1 all dark */
 static float dark(void)
 {
-    if (G.over != DF_WON || !win_t || now_ms < win_t + DARK_MS) return 0;
+    if (G.over != DF_WON || !win_t || since(win_t) < DARK_MS) return 0;
     float q = (now_ms - win_t - DARK_MS) / (float)FADE_MS;
     if (q < 1) ui_animate();
     return clampf(q, 0, 1);
@@ -1246,6 +1249,7 @@ int dfs_net_lit(const df_scene *s, int net, float d)
     if (net == DF_NONE || dead()) return 0;
     const wave *v = cur_wave();
     if (!v) return G.v.net[net];
+    d = fminf(d, NETLEN[net]);                  /* (1e6: its far end, a cable's) */
     return wave_t(v) >= v->start[net] + d * CELL_MS ? v->b.net[net] : v->a.net[net];
 }
 
@@ -1385,16 +1389,17 @@ static void layout(box b)
     fit();
 }
 
-/* ---- the clock: runs while frames are drawn, a gap not counted ------------------------------------------------- */
-static struct { Uint32 last, real, ms; int stop; } clk;
+/* ---- the clock: the shell's play clock (it waits while the game is away or covered, the same when the game is played
+ * again from its record); the leap at such a replay's end not counted ----------------------------------------------- */
+static struct { Uint32 last, ms; int stop; } clk;
 static int last_sec;
+static int picking;                             /* the looks' picker is open */
 
 static void clock_frame(void)
 {
-    Uint32 now = ui_ms(), real = ui_real_ms();
-    if (!clk.stop && real - clk.real <= AWAY_MS && now - clk.last <= LEAP_MS) clk.ms += now - clk.last;
+    Uint32 now = ui_play_ms();
+    if (!clk.stop && now - clk.last <= LEAP_MS) clk.ms += now - clk.last;
     clk.last = now;
-    clk.real = real;
 }
 static int left_ms(void) { int l = G.D.secs * 1000 - (int)clk.ms; return l < 0 ? 0 : l; }
 
@@ -1413,9 +1418,8 @@ static void calm(void)
 static void fresh_clock(void)
 {
     memset(&clk, 0, sizeof clk);
-    clk.last = ui_ms();                         /* it runs from now (not from the first frame drawn: a game played
+    clk.last = ui_play_ms();                    /* it runs from now (not from the first frame drawn: a game played
                                                  * again draws its frames elsewhere) */
-    clk.real = ui_real_ms();
     last_sec = -1;
 }
 
@@ -1423,6 +1427,7 @@ static void start(int level)
 {
     if (!df_open(&G, level)) df_open(&G, 0);
     bow_for = NULL;
+    picking = 0;
     distances();
     calm();
     fresh_clock();
@@ -1434,6 +1439,7 @@ static void start_random(int variant)
     uint32_t seed = (uint32_t)ui_random(0x7fffffff) + 1u;
     if (!df_random(&G, variant, seed)) df_open(&G, 0);
     bow_for = NULL;
+    picking = 0;
     distances();
     calm();
     fresh_clock();
@@ -1538,7 +1544,7 @@ static int undo(void)
         snip.t = WV[0].t0;
         snip.mend = 1;
     }
-    if (clk.stop) clk.last = ui_ms(), clk.real = ui_real_ms();   /* (stopped: it goes on from now) */
+    if (clk.stop) clk.last = ui_play_ms();      /* (stopped: it goes on from now) */
     clk.stop = 0;
     return 1;
 }
@@ -1629,7 +1635,7 @@ static float spring(float q) { return q <= 0 ? 0 : q >= 1 ? 1 : 1 - expf(-5.5f *
  * screenshots) */
 static const df_look *const LOOKS[] = {&df_look_paper, &df_look_toy, &df_look_fab, &df_look_eagle, &df_look_neon};
 #define NLOOKS ((int)(sizeof LOOKS / sizeof LOOKS[0]))
-static int skin = -1, picking;
+static int skin = -1;
 
 static void skin_set(int k, int keep)
 {
@@ -1919,7 +1925,7 @@ static void draw(void)
             nwv = 0;
         }
     }
-    if (G.over == DF_LOST && boom_t && now_ms >= boom_t && !boomed) {   /* (its sound as it blows, once) */
+    if (G.over == DF_LOST && boom_t && since(boom_t) >= 0 && !boomed) {   /* (its sound as it blows, once) */
         boomed = 1;
         boom_sound();
     }
@@ -1955,7 +1961,8 @@ static void press(float x, float y)
         if (t < 0) return;
     }
     if (t == T_RESET) {
-        if (!G.nh && !G.over) { ui_sound(SND_DENY); return; }
+        if (!G.nh && !G.over && !G.ticks && !G.hinted) { ui_sound(SND_DENY); return; }   /* (nothing to start
+                                                 * again; its time alone can have lost it) */
         ui_sound(SND_TAP);
         restart();
         return;
