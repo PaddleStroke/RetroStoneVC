@@ -1393,13 +1393,19 @@ static void layout(box b)
  * again from its record); the leap at such a replay's end not counted ----------------------------------------------- */
 static struct { Uint32 last, ms; int stop; } clk;
 static int last_sec;
-static int picking;                             /* the looks' picker is open */
+static int picking;                             /* the looks' picker is open (the clock waits meanwhile) */
+static int pick_counts;                         /* a game kept by a version whose clock ran under the picker: it does */
 
 static void clock_frame(void)
 {
     Uint32 now = ui_play_ms();
-    if (!clk.stop && now - clk.last <= LEAP_MS) clk.ms += now - clk.last;
+    if (!clk.stop && !(picking && !pick_counts) && now - clk.last <= LEAP_MS) clk.ms += now - clk.last;
     clk.last = now;
+}
+static void pick(int open)                      /* the picker open or shut: the clock up to now first */
+{
+    clock_frame();
+    picking = open;
 }
 static int left_ms(void) { int l = G.D.secs * 1000 - (int)clk.ms; return l < 0 ? 0 : l; }
 
@@ -1444,6 +1450,14 @@ static void start_random(int variant)
     calm();
     fresh_clock();
     if (B.w > 0) fit();
+}
+
+/* the board in play in a number (game.stamp). A game kept without one was played with the clock running under the
+ * looks' picker: played again so */
+static uint32_t stamp(int unstamped)
+{
+    pick_counts = unstamped;
+    return unstamped ? !df_was_other(&G) : df_stamp(&G);
 }
 
 static int chapter_of(int level) { return df_chapter(level); }
@@ -1947,7 +1961,7 @@ static void press(float x, float y)
     now_ms = ui_ms();
     int t = ui_tool_hit(x, y);
     if (t == T_SKIN) {                          /* the looks' picker, open or shut */
-        picking = !picking;
+        pick(!picking);
         ui_sound(SND_TAP);
         ui_animate();
         return;
@@ -1955,7 +1969,7 @@ static void press(float x, float y)
     if (picking) {                              /* a card: that look, kept; elsewhere: the picker goes */
         int k = t >= 0 ? -1 : card_hit(x, y);
         if (k >= 0) skin_set(k, 1);
-        picking = 0;
+        pick(0);
         ui_sound(SND_TAP);
         ui_animate();
         if (t < 0) return;
@@ -2051,6 +2065,6 @@ static const game defuse_game = {
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1,
     .levels = DF_LEVELS, .chapters = DF_CHAPTERS, .chapter_of = chapter_of, .chapter_icon = paint_emblem,
     .level_stars = level_stars, .start_random = start_random, .score = score, .par = par,
-    .fill = 1, .tools = TOOLS,
+    .fill = 1, .tools = TOOLS, .stamp = stamp,
 };
 REGISTER_GAME(defuse_game)

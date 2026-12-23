@@ -307,6 +307,11 @@ variant chosen in gold light; a game of levels with random play: also its random
 played; a game with a bot: who plays each seat, a byte a seat, 0 a person, else 1 + the bot's level) and each game's
 levels (`shell/levels/<id>`: a byte a level, 0 not solved, else 1 + its stars).
 
+- **The game in progress** (`shell/run/<id>/<k>`): its input, played again when the game is opened. A game of designed
+  levels gives `stamp()` (a hash of the level's data, kept with it): when a later version changed that level, the
+  level starts again instead of taking moves made on another one. Changing a level then needs nothing more. A game
+  that gets the hook later says itself which levels changed since the saves without a stamp (Defuse the Bomb:
+  `df_was_other`).
 - **Where**: `board.sav` in `SDL_GetPrefPath("8BCraft", "RetroStoneBoard")`: Windows `%APPDATA%\8BCraft\RetroStoneBoard`,
   Linux `~/.local/share/8BCraft/RetroStoneBoard`, Android the app's own files. `--save DIR` another folder.
 - **The file**: 20 bytes (`RSBS`, the version 1, three zeros, the records' count, their length, their CRC-32; little-

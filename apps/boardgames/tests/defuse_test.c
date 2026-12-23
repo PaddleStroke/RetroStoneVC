@@ -5,10 +5,10 @@
  * under another on the bottom layer through two vias, a junction that joins, a cable's direction found, a cut, a
  * flip-flop, a capacitor, the board timer, the module's A AND B), the ticks, undo and restart, a blown bomb that takes
  * no undo; a fair time to look at every level and every random board (none blows by itself before DF_FLOOR seconds,
- * none is lost too soon); every level read, safe at the start and not won, its par the stored one (the solver's), won by "=" and by
- * following the hint, a trap in each from the fourth of a chapter on (or an order, or time, that matters), one layer
- * for the first fifteen, two after, the chapters' parts; random play: the pool's boards valid, solved, the same for
- * the same seed.
+ * none is lost too soon); the stamps of the games kept; every level read, safe at the start and not won, its par the
+ * stored one (the solver's), won by "=" and by following the hint, a trap in each from the fourth of a chapter on (or
+ * an order, or time, that matters), one layer for the first fifteen, two after, the chapters' parts; random play: the
+ * pool's boards valid, solved, the same for the same seed.
  * MIT licence, (c) 2026 Pierre-Louis Boyer (8BCraft).
  */
 #include <stdio.h>
@@ -388,6 +388,20 @@ static void fair(void)
     fprintf(stderr, "defuse: a fair time on every board, %.0f ms\n", (clock() - t) * 1000.0 / CLOCKS_PER_SEC);
 }
 
+/* the stamps a game is kept with: each board its own, the same each time */
+static void stamps(void)
+{
+    static uint32_t h[DF_LEVELS + DF_RANDOM * DF_POOL];
+    int n = 0;
+    for (int i = 0; i < DF_LEVELS; i++) { CHECK(df_open(&G, i) && G.board == -1); h[n++] = df_stamp(&G); }
+    for (int b = 0; b < DF_RANDOM * DF_POOL; b++) { G.level = -1, G.board = b; h[n++] = df_stamp(&G); }
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < i; j++) CHECK(h[i] != h[j]);
+    CHECK(df_random(&G, 2, 12345) && G.board >= 2 * DF_POOL && G.board < 3 * DF_POOL);
+    CHECK(df_stamp(&G) == h[DF_LEVELS + G.board]);
+    CHECK(df_open(&G, 30) && df_was_other(&G) && df_open(&G, 31) && !df_was_other(&G));
+}
+
 int main(void)
 {
     validator();
@@ -396,6 +410,7 @@ int main(void)
     late_hints();
     pool();
     fair();
+    stamps();
     random_play();
     if (fails) {
         fprintf(stderr, "defuse: %d failures\n", fails);

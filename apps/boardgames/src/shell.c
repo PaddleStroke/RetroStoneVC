@@ -3160,14 +3160,15 @@ static void view_start(int fresh)
  * game comes back on its cover. JR_ON 0: nothing kept, nothing resumed.
  * A person's moves come in as taps, so the record replays the input. A game with history() also gets its moves'
  * notation logged beside it (EV_NOTE, see "the moves' notation" below; nothing when played again but the list rebuilt):
- * the record a game between devices will need. Version 3 (the frames, the time away); 1 and 2 are still played
+ * the record a game between devices will need. A game with stamp() (a level's data in a number) has it at its record's
+ * start: another number now, and the level starts again. Version 3 (the frames, the time away); 1 and 2 are still played
  * again (drawn at each event, as they were). */
 #define JR_ON 1
 #define JR_PIECE 4096
 #define JR_PIECES 48
 #define JR_MAX (JR_PIECE * JR_PIECES)
 enum { EV_PRESS = 1, EV_MOTION, EV_RELEASE, EV_FINGER, EV_KEY, EV_PASS, EV_UNDO, EV_UNCOVER, EV_SCRIPT, EV_BOT, EV_VIEW,
-       EV_RNG, EV_NOTE, EV_FRAME, EV_AWAY, EV_BACK };
+       EV_RNG, EV_NOTE, EV_FRAME, EV_AWAY, EV_BACK, EV_STAMP };
 /* Version 3: also the frames. EV_FRAME: the last frame drawn before the next event (none: no frame between two
  * events), so the record plays again with its last frame where it was (a flag cleared in draw() the same at the next
  * tap). EV_AWAY: the game left the screen (the menu, the app in the background), EV_BACK: shown again; meanwhile
@@ -3177,7 +3178,8 @@ enum { EV_PRESS = 1, EV_MOTION, EV_RELEASE, EV_FINGER, EV_KEY, EV_PASS, EV_UNDO,
  * clock that skips the time away skips the same time in both (played the same way as version 3). An overlay over
  * the game (ui_covered: the rules page, a panel, the hand-off's cover) is recorded as away too (EV_AWAY at the first
  * frame drawn under it); a record kept before, played again, draws under it as it did. */
-#define JR_VERSION 4
+/* Version 5: EV_STAMP, right after the head, for a game with stamp() (played the same way as version 4). */
+#define JR_VERSION 5
 #define JR_EVERY 1000                           /* the record kept at most this often (ms) while a finger moves */
 static struct jrec {
     uint8_t *b;
@@ -3364,6 +3366,14 @@ static struct jrec *jr_move(int type, int seat, const char *move)
     return r;
 }
 
+static void jr_stamp(struct jrec *r)            /* the open game's puzzle, in its number (game.stamp) */
+{
+    if (!games[cur]->stamp) return;
+    jr_u8(r, EV_STAMP);
+    jr_var(r, 0);
+    jr_u32(r, games[cur]->stamp(0));
+}
+
 /* a new game of the open one begins its record (its start: start_rng[cur], variant v) */
 static void jr_begin(int v, int card)
 {
@@ -3394,6 +3404,7 @@ static void jr_begin(int v, int card)
     if (r->off) r->off_ms += ui_ms() - r->off_at;   /* (begun off the screen: the play clock goes on from where it
                                                  * stood, as start() saw it) */
     r->off = 0;
+    jr_stamp(r);
     jr_dirty = cur;
     jr_soon = 1;
 }
@@ -7138,6 +7149,14 @@ static int jr_resume(int g)
     rp_over = fl >> 2 & 1;                      /* begun on the end card: start() sees it (logicgates' next) */
     start_game(v, 1);
     rp_over = 0;
+    int other = 0;                              /* the level is another one than the game kept was played on */
+    if (games[g]->stamp) {
+        if (p < n && b[p] == EV_STAMP) {
+            p += 2;
+            other = jr_rd(b, n, &p, 4) != games[g]->stamp(0);
+        } else other = !games[g]->stamp(1);
+    }
+    if (other) n = p;                           /* none of its moves played: the level starts again */
     awarded[g] = 1;                             /* (an end passed on the way, then taken back: not counted again) */
     view_start(1);
     screen = SCR_GAME;
@@ -7261,6 +7280,12 @@ static int jr_resume(int g)
     r->b = b;
     r->n = r->cap = n;
     r->ok = 1;
+    if (other) {                                /* (a new record: its head, the level's number now) */
+        r->n = JR_HEAD;
+        r->b[2] = JR_VERSION;
+        jr_stamp(r);
+        jr_touch(g);
+    }
     r->kept = (n + JR_PIECE - 1) / JR_PIECE;
     r->last = ui_ms();
     r->rng = rng;

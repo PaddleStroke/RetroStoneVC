@@ -154,6 +154,7 @@ typedef struct { int n; df_values v[DF_STEPS]; int origin[DF_STEPS]; } df_steps;
 typedef struct {
     df_level D;
     int level;                                  /* 0..DF_LEVELS-1; -1 none */
+    int board;                                  /* random play: its place in the pool (difficulty * DF_POOL + ...); -1 */
     int par;
     df_state start, s;
     df_state hist[DF_HIST];                     /* the state before each move */
@@ -224,6 +225,10 @@ extern const uint8_t df_pool_pars[DF_RANDOM][DF_POOL];
 int  df_make(uint32_t seed, int variant, char *out, int size, int *par);
 /* a board of the pool for a seed (0: none) */
 int  df_random(df_game *g, int variant, uint32_t seed);
+/* the board in play in a number (a hash of its text): another one, and the board has changed */
+uint32_t df_stamp(const df_game *g);
+/* 1: this board was another one when the games in progress were kept without a stamp */
+int  df_was_other(const df_game *g);
 /* the authoring tool's draft: a level's logic (a spec: defuse_rules.c) drawn into a board's text from a seed */
 int  df_draw(const char *spec, uint32_t seed, char *out, int size, char *err, int errsize);
 

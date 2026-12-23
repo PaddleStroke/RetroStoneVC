@@ -140,6 +140,12 @@ typedef struct game {
      * play the same game again. Whoever made them: a person's taps, a bot, script(). The shell keeps the list (and
      * logs it in the game's record); history(-1, NULL, 0) asks the count alone, often (each frame). NULL: none. */
     int  (*history)(int i, char *move, int cap);
+    /* optional, a game of designed levels: the puzzle in play in a number (a hash of its data), asked just after
+     * start(). The game in progress is kept with it; opened again by a later version where the number is another one
+     * (the level changed), its moves are not played: the level starts again. unstamped 1: asked for a game kept
+     * without a number (before the game had this hook): 0 when the level is another one since, else any other value.
+     * NULL: the moves are always played again. */
+    uint32_t (*stamp)(int unstamped);
 } game;
 
 enum { VIEW_BOARD, VIEW_OPEN, VIEW_HIDDEN };

@@ -825,6 +825,7 @@ void df_load(df_game *g, const df_level *D, int level, int par)
 {
     if (&g->D != D) g->D = *D;
     g->level = level;
+    g->board = -1;
     g->par = par;
     g->start = df_start(&g->D);
     df_restart(g);
@@ -2218,7 +2219,35 @@ int df_random(df_game *g, int variant, uint32_t seed)
     static df_level D;
     if (!df_pool[z][k] || !df_parse(df_pool[z][k], &D, NULL, 0)) return 0;
     df_load(g, &D, -1, df_pool_pars[z][k]);
+    g->board = z * DF_POOL + k;
     return 1;
+}
+
+/* ---- the stamp a game in progress is kept with ------------------------------------------------------------------- */
+uint32_t df_stamp(const df_game *g)
+{
+    const char *s = g->level >= 0 ? df_levels[g->level] : g->board >= 0 ? df_pool[g->board / DF_POOL][g->board % DF_POOL]
+                                                                        : NULL;
+    uint32_t h = 2166136261u;
+    for (int start = 1, note = 0; s && *s; s++) {   /* (its text, but the '#' lines) */
+        if (start) note = *s == '#';
+        start = *s == '\n';
+        if (!note) h = (h ^ (uint8_t)*s) * 16777619u;
+    }
+    return h;
+}
+
+/* the boards changed since the games in progress were kept without a stamp (December 2026: their capacitor or timer
+ * slower). Nothing to add here: the stamps tell the later changes */
+int df_was_other(const df_game *g)
+{
+    static const uint8_t LV[] = {31, 33, 34, 38, 39, 40, 44, 49, 52, 57};   /* the levels, from 1 */
+    static const uint8_t RND[] = {7, 12, 14, 17, 30, 38, 41, 43, 51, 56, 58};   /* the hardest random boards, from 0 */
+    for (size_t i = 0; i < sizeof LV; i++)
+        if (g->level == LV[i] - 1) return 1;
+    for (size_t i = 0; i < sizeof RND; i++)
+        if (g->level < 0 && g->board == 2 * DF_POOL + RND[i]) return 1;
+    return 0;
 }
 
 /* ---- the authoring tool's drafts: a level's logic written by hand, its board drawn by the router ----------------
