@@ -562,6 +562,10 @@ static void draw(void)
 {
     if (q0 <= 0) layout(last_box);
     place();
+    if (ui_covered()) {                         /* (under a page, a finger's lifting is not heard) */
+        pt[0].on = pt[1].on = pinch.on = 0;
+        tool_down = -1;
+    }
     Uint32 now = ui_ms();
     int any = 0;
     SDL_Rect clip = {(int)last_box.x, (int)last_box.y, (int)ceilf(last_box.w), (int)ceilf(last_box.h)};
@@ -642,6 +646,11 @@ static int piece_at(float x, float y)
 
 static void pointer_down(int id, float x, float y)
 {
+    for (int i = 0; i < 2; i++)                 /* a pointer of that id, or a tap by the shell's way (-1), still down: */
+        if (pt[i].on && (pt[i].id == id || pt[i].id == -1)) {   /* its lifting was not heard (the rules page...) */
+            pt[i].on = 0;
+            pinch.on = 0;
+        }
     int k = !pt[0].on ? 0 : !pt[1].on ? 1 : -1;
     if (k < 0) return;
     if (!pt[0].on && !pt[1].on) {               /* the gesture's first pointer: a tool, or the board */
@@ -678,7 +687,7 @@ static void pointer_move(int id, float x, float y)
         pan_y += my - (by0 + pinch.py0 * q);
         place();
         ui_animate();
-    } else if (!pinched && moved && z > 1) {    /* one finger slides a zoomed board */
+    } else if (moved && z > 1) {                /* one finger slides a zoomed board */
         pan_x = pan_px0 + (x - pt[k].x0);
         pan_y = pan_py0 + (y - pt[k].y0);
         place();

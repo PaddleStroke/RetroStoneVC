@@ -4046,10 +4046,17 @@ static void draw_solved(float cx, float cy, float u)
     }
     if (row) {                                  /* the moves; the par after its flag */
         int m = g->score(), p = g->par ? g->par() : 0;
-        float h = 0.72f * u, y = cy + 0.17f * u, fd = 0.86f * u, gap = 0.45f * u;
+        float h = 0.72f * u, y = cy + 0.17f * u, fd = 0.86f * u, gap = 0.45f * u, thin = 0.06f * u;
         m = m < 0 ? 0 : m;
         float mw = ui_number_w(m, h), pw = p > 0 ? ui_number_w(p, h) : 0;
-        float w = mw + (p > 0 ? gap + fd + 0.06f * u + pw : 0), x = cx - w / 2;
+        float w = mw + (p > 0 ? gap + fd + thin + pw : 0), most = (SOLVED_W - 0.5f) * u;
+        if (w > most) {                         /* long numbers (Trace Route's copper): smaller, inside the card */
+            float q = most / w;
+            h *= q, fd *= q, gap *= q, thin *= q;
+            mw = ui_number_w(m, h), pw = p > 0 ? ui_number_w(p, h) : 0;
+            w = mw + (p > 0 ? gap + fd + thin + pw : 0);
+        }
+        float x = cx - w / 2;
         ui_number(x + mw / 2, y, h, m, 1);
         if (p > 0) {
             SDL_Texture *flag = btn_tex(paint_btn_icon, ICON_PAR, (int)(fd + 0.5f));
@@ -4060,7 +4067,7 @@ static void draw_solved(float cx, float cy, float u)
                 ui_put_c(flag, x + fd / 2, y, fd, fd);
                 SDL_SetTextureColorMod(flag, 255, 255, 255);
             }
-            ui_number_ex(x + fd + 0.06f * u + pw / 2, y, h, p, NUM_LIGHT, 170, 0);
+            ui_number_ex(x + fd + thin + pw / 2, y, h, p, NUM_LIGHT, 170, 0);
         }
     }
     replay_btn.x = cx - 1.0f * u;
@@ -5957,6 +5964,7 @@ static void touch(Uint32 type, long long id, float x, float y)
 {
     static long long shell_id[MAX_FINGERS];
     static int nshell;
+    static long long tap_id;                    /* the finger whose tap the shell gave the game (a bar's, a tool's) */
     if (type == SDL_FINGERDOWN) {
         id_drop(shell_id, &nshell, id);         /* a finger of that id before has lifted (its lifting unseen) */
         id_drop(PT.held, &PT.nheld, id);
@@ -5974,12 +5982,14 @@ static void touch(Uint32 type, long long id, float x, float y)
         if (hit) {
             if (nshell < MAX_FINGERS) shell_id[nshell++] = id;
             press(x, y);
+            if (PT.game) tap_id = id;
             return;
         }
     }
     for (int k = 0; k < nshell; k++)            /* a finger that began on a button: the shell's to its end */
         if (shell_id[k] == id) {
             if (type == SDL_FINGERUP) shell_id[k] = shell_id[--nshell];
+            if (type == SDL_FINGERUP && PT.game && tap_id == id) release(x, y);   /* (the game had its press) */
             return;
         }
     if (type == SDL_FINGERUP ? id_drop(PT.strays, &PT.nstrays, id) : id_in(PT.strays, PT.nstrays, id)) return;
@@ -7313,6 +7323,7 @@ int main(int argc, char **argv)
     pages_init();                               /* the theme, the screen kept on, the stats */
     screen = SCR_MENU;
     worker_start();                             /* the menu's pictures: a thread of their own */
+    int opened_by_touch = 0;
     while (!quit) {
         SDL_Event e;
         int busy = need_frame || armed;
@@ -7352,6 +7363,11 @@ int main(int argc, char **argv)
                 case SDL_FINGERDOWN:
                 case SDL_FINGERMOTION:
                 case SDL_FINGERUP:
+                    if (e.type == SDL_FINGERDOWN && opened_by_touch) {   /* the touch that opened the game: nobody's */
+                        opened_by_touch = 0;
+                        if (PT.nstrays < MAX_FINGERS) PT.strays[PT.nstrays++] = (long long)e.tfinger.fingerId;
+                        break;
+                    }
                     if (fingers_on()) {
 #ifdef __IPHONEOS__
                         touch(e.type, (long long)e.tfinger.fingerId, e.tfinger.x * scr_w - safe.x,
@@ -7364,9 +7380,13 @@ int main(int argc, char **argv)
                     break;
                 case SDL_MOUSEBUTTONDOWN:
                     if (e.button.button != SDL_BUTTON_LEFT) break;
+                    opened_by_touch = 0;
                     if (e.button.which == SDL_TOUCH_MOUSEID && fingers_on()) break;   /* the fingers say it */
                     to_pixels(e.button.x, e.button.y, &fx, &fy);
                     press(fx, fy);
+                    /* a touch comes twice, SDL's mouse for it first: this press opened (or uncovered) a game that
+                     * hears the fingers, its finger event is still to come */
+                    opened_by_touch = e.button.which == SDL_TOUCH_MOUSEID && fingers_on();
                     after_input();
                     break;
                 case SDL_MOUSEMOTION:
