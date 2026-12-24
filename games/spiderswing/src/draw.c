@@ -355,6 +355,7 @@ void draw_frame(const world *w,int state,int st_t,int best,int new_best,int paus
   }
   /* the full view's layers start at its left edge (stage x VP[0].x: -margin on a wide screen) */
   rs_bg_scroll(RS_BG1,0,-slide);rs_bg_scroll(RS_BG2,-VP[0].x,-VP[0].y);
+  if(ui_pin && slide) rs_bg_pin(RS_BG1,0,RS_SCREEN_H+slide,ht_pin_screen_y(ui_pin));   /* (the sliding panel shows once) */
   rs_bg_scroll(RS_BG3,VP[0].sx[2]-VP[0].x,VP[0].sy[2]-VP[0].y);    /* (a tall screen: the view from its top) */
   rs_viewports(0,NULL,0);
  } else rs_viewports(nviews,VP,RS_HEX(0x284d42));

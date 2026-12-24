@@ -88,4 +88,6 @@ printf "27 tap-at 50%% 60%%\n$((f + 37)) tap-at 30%% 70%%\n$((f + 60)) tap-at 60
 out=$(run --frames $((f + 90)) --input "$T/again.input" --opt seed=2)
 check "... and a tap on the title starts the next run" "state: st=1 .*runs=1 .*s=[1-9]" "$out"
 rm -f "$T"/*.input
+# a phone held upright: the game-over panel slides in whole, once
+python3 games/common/tests/panel_once.py "$H" "$T" --opt bot=1 --opt seed=5 --opt ready=1 --opt botstop=260 || fail=1
 exit $fail

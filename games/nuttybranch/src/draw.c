@@ -1149,7 +1149,9 @@ void draw_frame(const world *w, int state, int st_t, int best_m, int new_best, i
         int pin = !ht_narrow() ? HT_PIN_OFF : state == ST_TITLE ? HT_PIN_TITLE : state == ST_OVER ? HT_PIN_PANEL : HT_PIN_OFF;
         if (pin) {                              /* the title and the panels at the same place on every game's screen */
             ht_pin(pin);
-            tl_ui0 = ht_pin_dy(pin);
+            /* (the panel sliding in: its own lines only, or the 32-row map shows it twice) */
+            if (slide) rs_bg_pin(RS_BG1, 0, RS_SCREEN_H + slide, ht_pin_screen_y(pin));
+            tl_ui0 = ht_pin_dy(pin) + slide;
             tl_ui1 = tl_ui0 + RS_SCREEN_H;
         }
     }

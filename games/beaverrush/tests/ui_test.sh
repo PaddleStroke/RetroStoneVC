@@ -47,4 +47,6 @@ cp "$O/title.png" "$O/title.1"
 shot title 120
 if cmp -s "$O/title.png" "$O/title.1"; then ok "the title renders the same twice"; else ko "the title differs between two runs"; fi
 rm -f "$O/title.1" "$O"/*.log "$O/pause.input"
+# a phone held upright: the game-over panel slides in whole, once
+python3 games/common/tests/panel_once.py "$H" build --opt bot=1 --opt seed=5 --opt ready=1 --opt botstop=60 || fail=1
 exit $fail

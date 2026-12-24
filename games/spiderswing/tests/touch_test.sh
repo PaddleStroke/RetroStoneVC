@@ -106,4 +106,6 @@ for w in $WS 560; do
     s=$(run "w$w" 110 "${START}${LET}66 T2 touch 90%% 50%%\n74 T2 move 10%% 50%%\n" "$w")
     same "$s" "$ref" && ok "width $w: the same run as at 320" || ko "width $w: $s / $ref"
 done
+# a phone held upright: the game-over panel slides in whole, once
+python3 games/common/tests/panel_once.py "$H" "$O" --opt bot=1 --opt seed=5 --opt ready=1 --opt botstop=60 || fail=1
 exit $fail

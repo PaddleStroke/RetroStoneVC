@@ -694,7 +694,10 @@ void draw_frame(const world *w, int state, int st_t, int best, int new_best, int
     rs_bg_scroll(RS_BG1, -pan, -slide);
     rs_bg_pin(RS_BG1, 0, hud_on ? HUD_LINES : 0, hud_y);
     ui_pin = !ht_narrow() ? HT_PIN_OFF : state == ST_TITLE ? HT_PIN_TITLE : state == ST_OVER || state == ST_RESULTS ? HT_PIN_PANEL : HT_PIN_OFF;
-    if (ui_pin) ht_pin(ui_pin);                 /* the title and the panels at the same place on every game's screen */
+    if (ui_pin) {                               /* the title and the panels at the same place on every game's screen */
+        ht_pin(ui_pin);                         /* (as many lines more as the panel still has to slide: it shows once) */
+        if (slide) rs_bg_pin(RS_BG1, 0, RS_SCREEN_H + slide, ht_pin_screen_y(ui_pin));
+    }
     ht_pause(paused, 13);
 
     /* the sprites, front to back */

@@ -85,4 +85,6 @@ for w in $WS 560; do
     a=$(run "b$w" 300 "${START}160 touch 60 150\n161 move 90 150\n230 T2 touch $((w - 34)) 206\n299 up\n" "$w")
     [ "$(field "$a" x)" -lt "$(field "$b" x)" ] && ok "width $w: BRAKE at the bottom right" || ko "width $w brake: $a"
 done
+# a phone held upright: the game-over panel slides in whole, once
+python3 games/common/tests/panel_once.py "$H" "$O" --opt bot=1 --opt seed=5 --opt ready=1 --opt botout=1 || fail=1
 exit $fail

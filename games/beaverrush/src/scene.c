@@ -151,7 +151,12 @@ static void sky_lines(int t)
 
 void scene_hud(int lines) { hud_lines = lines; }
 static int ui_pin_on, ui_pin_top;                /* the pinned UI's band (stage lines), set by draw.c */
-void scene_ui_pin(int on, int top) { ui_pin_on = on; ui_pin_top = top; }
+void scene_ui_pin(int on, int top)
+{
+    ui_pin_on = on;
+    ui_pin_top = top;
+    rs_bg_enable(RS_BG1, 1);                     /* (raster) */
+}
 
 void scene_trunk(int x, int sx, int sy)
 {
@@ -188,6 +193,7 @@ static void raster_out(int line)
 static void raster(int line, void *user)
 {
     (void)user;
+    if (ui_pin_on) rs_bg_enable(RS_BG1, line >= ui_pin_top && line < ui_pin_top + RS_SCREEN_H);   /* the pinned UI's lines only */
     if (line < 0 || line >= RS_SCREEN_H) {
         raster_out(line);
         return;
