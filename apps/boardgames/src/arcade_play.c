@@ -23,6 +23,7 @@
 const char *save_path(void);                    /* save.c: the app's save file (NULL: the picture mode's memory) */
 const char *text_lang(void);                    /* text.c: the app's language ("fr", "pt_BR") */
 void snd_open(int on);                          /* sound.c: the app's own device, closed while a game plays */
+extern int snd_muted;                           /* sound.c: the Settings page's Sound switch is off */
 void shell_system_bars(uint32_t top, uint32_t bottom);   /* shell.c: Android's system bars' colours, 0xRRGGBB */
 
 #define ARCADE_XP_PLAYED 5                      /* a session of ARCADE_MIN_S seconds or more */
@@ -133,9 +134,9 @@ int arcade_play(const char *id, SDL_Renderer *r)
     want.channels = 2;
     want.samples = 512;
     snd_open(0);                                /* Android plays one device at a time: the game's, not the app's */
-    audio = SDL_OpenAudioDevice(NULL, 0, &want, &have, 0);
+    audio = snd_muted ? 0 : SDL_OpenAudioDevice(NULL, 0, &want, &have, 0);   /* the Settings' Sound off: no device */
     if (audio) SDL_PauseAudioDevice(audio, 0);
-    else SDL_Log("arcade: no audio: %s", SDL_GetError());
+    else if (!snd_muted) SDL_Log("arcade: no audio: %s", SDL_GetError());
     open_pads();
     memset(&in, 0, sizeof in);
     nfingers = mouse_down = 0;

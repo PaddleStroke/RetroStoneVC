@@ -130,7 +130,7 @@ $(B)/host/arcade_app_test: $(D)/tests/arcade_app.c $(SRC) $(HDR) $(call arc_deps
 	@mkdir -p $(@D)
 	gcc $(CFLAGS) $(ARC_DEF) $(shell sdl2-config --cflags) -Dmain=board_main -c -o $(B)/host/arcade_shell.o $(D)/src/shell.c
 	gcc $(CFLAGS) $(ARC_DEF) $(ARC_INC) $(shell sdl2-config --cflags) -o $@ $< $(B)/host/arcade_shell.o \
-	    $(filter-out %/shell.c,$(SRC)) $(call arc_link,host) $(shell sdl2-config --libs) -lm
+	    $(filter-out %/shell.c,$(SRC)) $(call arc_link,host) -Wl,--wrap=SDL_QueueAudio $(shell sdl2-config --libs) -lm
 
 test: $(if $(filter all chess,$(GAMES)),$(B)/host/perft) $(patsubst $(D)/tests/%.c,$(B)/host/%,$(TESTS)) \
       $(if $(ARCADE),$(B)/host/arcade_app_test)
