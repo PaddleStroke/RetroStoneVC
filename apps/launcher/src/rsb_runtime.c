@@ -158,11 +158,16 @@ static void state_write(void)
 
 /* ---- modules ------------------------------------------------------------------------------------------------------------ */
 /* each game's translated text: its pack, captured from its constructor at load (rsb_glue.c), installed at its start */
-static struct { const char *id; const rs_i18n_pack *pack; } packs[32];
+typedef struct { const char *id; const rs_i18n_pack *pack; } game_pack;
+static game_pack *packs;                        /* as many as games linked in: no limit to outgrow */
 static int npacks;
 void rsb_i18n_capture(const char *id, const rs_i18n_pack *pack)
 {
-    if (npacks < 32) { packs[npacks].id = id; packs[npacks].pack = pack; npacks++; }
+    game_pack *p = realloc(packs, (size_t)(npacks + 1) * sizeof *p);
+    if (!p) return;                             /* (that game: the kit's words in English) */
+    packs = p;
+    packs[npacks].id = id;
+    packs[npacks++].pack = pack;
 }
 /* the launcher's own pack (build/bundle/gen/launcher/game_text.c, compiled with rs_i18n_register renamed to this) */
 static const rs_i18n_pack *launcher_pack;

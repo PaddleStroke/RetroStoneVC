@@ -125,8 +125,16 @@ $(B)/host/ai_%_test: $(D)/tests/ai_%_test.c $(D)/tests/ai_selfplay.h $(AI_SRC) $
 	@mkdir -p $(@D)
 	gcc $(CFLAGS) -o $@ $< $(AI_SRC) $(wildcard $(D)/src/games/$*_rules.c $(D)/src/games/$*_bot.c) $(BOT_NEEDS_$*) -lm
 
-test: $(if $(filter all chess,$(GAMES)),$(B)/host/perft) $(patsubst $(D)/tests/%.c,$(B)/host/%,$(TESTS))
-	@for t in $^; do echo "== $$t"; ./$$t || exit 1; done
+# the Arcade tab's test (ARCADE: the RetroStone app): tests/arcade_app.c with the whole app, its main renamed
+$(B)/host/arcade_app_test: $(D)/tests/arcade_app.c $(SRC) $(HDR) $(call arc_deps,host)
+	@mkdir -p $(@D)
+	gcc $(CFLAGS) $(ARC_DEF) $(shell sdl2-config --cflags) -Dmain=board_main -c -o $(B)/host/arcade_shell.o $(D)/src/shell.c
+	gcc $(CFLAGS) $(ARC_DEF) $(ARC_INC) $(shell sdl2-config --cflags) -o $@ $< $(B)/host/arcade_shell.o \
+	    $(filter-out %/shell.c,$(SRC)) $(call arc_link,host) $(shell sdl2-config --libs) -lm
+
+test: $(if $(filter all chess,$(GAMES)),$(B)/host/perft) $(patsubst $(D)/tests/%.c,$(B)/host/%,$(TESTS)) \
+      $(if $(ARCADE),$(B)/host/arcade_app_test)
+	@for t in $^; do echo "== $$t"; case $$t in */arcade_app_test) ./$$t $(B)/host;; *) ./$$t;; esac || exit 1; done
 
 shots: $(B)/host/retrostoneboard
 	@mkdir -p $(B)/shots
