@@ -407,10 +407,9 @@ void hsh_encode(const hsh_puzzle *p, char *out)
     out[k] = 0;
 }
 
-int hsh_decode(hsh_game *g, const char *s)
+int hsh_read(hsh_puzzle *p, const char *s)
 {
-    memset(g, 0, sizeof *g);
-    hsh_puzzle *p = &g->p;
+    memset(p, 0, sizeof *p);
     int n = 0;
     while (*s >= '0' && *s <= '9') n = n * 10 + *s++ - '0';
     if (*s++ != ':' || n < 3 || n > HSH_MAX) return 0;
@@ -428,6 +427,14 @@ int hsh_decode(hsh_game *g, const char *s)
     }
     if (s[n * n] || p->nisl < 2) return 0;
     hsh_links(p);
+    return 1;
+}
+
+int hsh_decode(hsh_game *g, const char *s)
+{
+    memset(g, 0, sizeof *g);
+    hsh_puzzle *p = &g->p;
+    if (!hsh_read(p, s)) return 0;
     static bench_rules r;
     static ctx_t x;
     bench_grid sg;

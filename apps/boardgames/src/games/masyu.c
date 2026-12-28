@@ -82,8 +82,9 @@ static SDL_Texture *pic_tex(void (*paint)(int, uint8_t *), int q)
     return ui_tex(q, q, ui_buf(q, q));
 }
 
-/* the loop of a solution (lines[] 1: a line) and the pearls painted into a picture laid out by g */
-static void paint_puzzle_into(const bench_geo *g, const msy_puzzle *p, const uint8_t *lines, uint8_t *o)
+/* the loop of a solution (lines[] 1: a line) and the pearls (each `pearl` of a cell across) painted into a picture laid
+ * out by g */
+static void paint_puzzle_into(const bench_geo *g, const msy_puzzle *p, const uint8_t *lines, float pearl, uint8_t *o)
 {
     int n = p->n, q = g->cs, W = g->w;
     float u = 1.0f / W, t = fmaxf(2.0f, 0.16f * q) * u;
@@ -106,7 +107,7 @@ static void paint_puzzle_into(const bench_geo *g, const msy_puzzle *p, const uin
         }
         art_fig_paint(o, W, f, BRASS, BRASS_DARK, q >= 12 ? 0.002f : 0, 0.5f);
     }
-    int d = (int)fmaxf(3, 0.66f * q);
+    int d = (int)fmaxf(3, pearl * q);
     uint8_t *pb = calloc((size_t)d * d, 4);
     if (!pb) return;
     for (int kind = MSY_WHITE; kind <= MSY_BLACK; kind++) {
@@ -439,7 +440,7 @@ static void paint_puzzle(const msy_puzzle *p, const uint8_t *lines, int size, in
     uint8_t *b = calloc((size_t)g.w * g.h, 4);
     if (!b) return;
     bench_paint_grid(&g, b);
-    paint_puzzle_into(&g, p, lines, b);
+    paint_puzzle_into(&g, p, lines, 0.66f, b);
     int ox = (size - side) / 2 + (int)g.bx, oy = (mid ? (size - side) / 2 : 0) + (int)g.by;
     art_blend(rgba, size, size, b, g.w, g.h, ox, oy);
     free(b);
@@ -470,13 +471,26 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
     paint_puzzle(&p, T.sol, size, (int)(0.92f * size), 1, rgba);
 }
 
+/* a level's tile: its pearls, a little larger than on the board */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    msy_puzzle p;
+    bench_geo g = {0};
+    uint8_t *b = msy_decode(msy_levels[level], &p) ? bench_mini_open(&g, p.n, size) : NULL;
+    if (!b) return;
+    bench_paint_grid(&g, b);
+    paint_puzzle_into(&g, &p, NULL, 0.86f, b);
+    bench_mini_close(&g, b, size, rgba);
+}
+
 static const game masyu_game = {
     .id = "masyu", .order = 421, .variants = MSY_VARIANTS,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw_all,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1,
     .axes = {MSY_SIZES, 3}, .axis_pic = {size_pic, NULL},
-    .levels = MSY_LEVELS, .chapters = MSY_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
+    .levels = MSY_LEVELS, .chapters = MSY_CHAPTERS, .chapter_icon = chapter_icon, .level_thumb = level_thumb,
+    .start_random = start_random,
     .score = score, .level_stars = stars, .fill = 1, .tools = TOOLS,
 };
 REGISTER_GAME(masyu_game)

@@ -473,6 +473,24 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
 /* the picker's sizes (game.axes, above the levels): a puzzle of the size at the medium level, on the whole card */
 static void size_pic(int i, int size, uint8_t *rgba) { card(i * 3 + 1, size, 1, rgba); }
 
+/* a level's tile: the pins and the numbers, no wire yet (numbers too small for digits: squares, and no pins, that
+ * would be lost among them) */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    static slk_game T;
+    if (!slk_decode(&T, slk_levels[level])) return;
+    int n = T.p.n, fw = (int)fmaxf(1, size * BENCH_FRAME), c = (int)((size - 2 * fw) / (n + 0.6f));
+    int f = fw + (int)(0.3f * c), w = n * c + 2 * f;
+    uint8_t *b = c < 3 ? NULL : calloc((size_t)w * w, 4);
+    if (!b) return;
+    paint_board(b, n, c, f, fw, c >= BENCH_MINI_DIGIT * size);
+    for (int k = 0; k < n * n; k++)
+        if (T.p.clue[k] >= 0)
+            bench_mini(b, w, w, size, T.p.clue[k], f + (k % n + 0.5f) * c, f + (k / n + 0.5f) * c, (float)c, PUZ_INK);
+    art_blend(rgba, size, size, b, w, w, (size - w) / 2, (size - w) / 2);
+    free(b);
+}
+
 static const game loop_game = {
     .id = "loop", .order = 448, .variants = SLK_VARIANTS,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
@@ -481,5 +499,6 @@ static const game loop_game = {
     .axes = {SLK_SIZES, 3}, .axis_pic = {size_pic, NULL},
     .score = score, .level_stars = stars, .fill = 1, .tools = 1,
     .levels = SLK_NLEVELS, .chapters = SLK_CHAPTERS, .start_random = start_random, .chapter_icon = chapter_icon,
+    .level_thumb = level_thumb,
 };
 REGISTER_GAME(loop_game)

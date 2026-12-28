@@ -367,13 +367,26 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
     paint_puzzle(&p, T.sol, 0, size, (int)(0.92f * size), 1, rgba);
 }
 
+/* a level's tile: the stones given */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    yyg_puzzle p;
+    bench_geo g = {0};
+    uint8_t *b = yyg_decode(yyg_levels[level], &p) ? bench_mini_open(&g, p.n, size) : NULL;
+    if (!b) return;
+    paint_grid(&g, &p, b);
+    paint_stones(&g, p.n, p.given, p.n * p.n, b);
+    bench_mini_close(&g, b, size, rgba);
+}
+
 static const game yinyang_game = {
     .id = "yinyang", .order = 435, .variants = YYG_VARIANTS,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .key = key, .players = 1u << 1,
     .axes = {YYG_SIZES, 3}, .axis_pic = {size_pic, NULL},
-    .levels = YYG_LEVELS, .chapters = YYG_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
+    .levels = YYG_LEVELS, .chapters = YYG_CHAPTERS, .chapter_icon = chapter_icon, .level_thumb = level_thumb,
+    .start_random = start_random,
     .score = score, .level_stars = stars, .fill = 1, .tools = TOOLS,
 };
 REGISTER_GAME(yinyang_game)

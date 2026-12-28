@@ -71,6 +71,7 @@ void hsh_make(int n, int level, uint32_t seed, hsh_puzzle *p);
 /* a designed level (hashi_levels.h): "<n>:" then a character a point, row by row ('.' water, '1'..'8' an island);
  * hsh_encode writes it (out: 4 + n * n bytes at least) */
 void hsh_encode(const hsh_puzzle *p, char *out);
+int  hsh_read(hsh_puzzle *p, const char *s);    /* its islands and links alone, nothing solved; 0: not a puzzle */
 /* its bridges found by the solver; 0: not one puzzle with one solution */
 int  hsh_decode(hsh_game *g, const char *s);
 

@@ -359,13 +359,31 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
     paint_puzzle(&p, T.sol, 0, size, (int)(0.92f * size), 1, rgba);
 }
 
+/* a level's tile: its walls and their numbers (too small for digits: a pale dot on a wall with a number) */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    lu_puzzle p;
+    bench_geo g = {0};
+    uint8_t *b = lu_decode(lu_levels[level], &p) ? bench_mini_open(&g, p.n, size) : NULL;
+    if (!b) return;
+    paint_walls(&g, &p, b);
+    for (int c = 0; c < p.n * p.n; c++) {
+        if (p.wall[c] < 0) continue;
+        float q = (float)g.cs, x = g.ox + (c % p.n + 0.5f) * q, y = g.oy + (c / p.n + 0.5f) * q, r = 0.16f * q;
+        if (q >= BENCH_MINI_DIGIT * size) bench_mini_cell(&g, b, size, c, p.wall[c], NUMBER);
+        else puz_ink_rect(b, g.w, g.h, x - r, y - r, x + r, y + r, NUMBER, 0.85f);
+    }
+    bench_mini_close(&g, b, size, rgba);
+}
+
 static const game lightup_game = {
     .id = "lightup", .order = 410, .variants = LU_VARIANTS,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1,
     .axes = {LU_SIZES, 3}, .axis_pic = {size_pic, NULL},
-    .levels = LU_LEVELS, .chapters = LU_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
+    .levels = LU_LEVELS, .chapters = LU_CHAPTERS, .chapter_icon = chapter_icon, .level_thumb = level_thumb,
+    .start_random = start_random,
     .score = score, .level_stars = stars, .fill = 1, .tools = TOOLS,
 };
 REGISTER_GAME(lightup_game)

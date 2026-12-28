@@ -445,13 +445,34 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
     paint_puzzle(&p, T.sol, 0, size, (int)(0.92f * size), 1, rgba);
 }
 
+/* a level's tile: its clues (a single number as a digit where there is room; of several, each a small square) */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    tpa_puzzle p;
+    bench_geo g = {0};
+    uint8_t *b = tpa_decode(tpa_levels[level], &p) ? bench_mini_open(&g, p.n, size) : NULL;
+    if (!b) return;
+    paint_grid(&g, &p, 0, b);
+    for (int c = 0; c < p.n * p.n; c++) {
+        if (p.count[c] == 1) bench_mini_cell(&g, b, size, c, p.num[c][0], PUZ_INK);
+        for (int i = 0; p.count[c] > 1 && i < p.count[c]; i++) {
+            float x, y, h, r = 0.13f * g.cs;
+            clue_spot(p.count[c], i, &x, &y, &h);
+            x = g.ox + (c % p.n + x) * g.cs, y = g.oy + (c / p.n + y) * g.cs;
+            puz_ink_rect(b, g.w, g.h, x - r, y - r, x + r, y + r, BENCH_MINI_INK, 0.9f);
+        }
+    }
+    bench_mini_close(&g, b, size, rgba);
+}
+
 static const game tapa_game = {
     .id = "tapa", .order = 434, .variants = TPA_VARIANTS,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .key = key, .players = 1u << 1,
     .axes = {TPA_SIZES, 3}, .axis_pic = {size_pic, NULL},
-    .levels = TPA_LEVELS, .chapters = TPA_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
+    .levels = TPA_LEVELS, .chapters = TPA_CHAPTERS, .chapter_icon = chapter_icon, .level_thumb = level_thumb,
+    .start_random = start_random,
     .score = score, .level_stars = stars, .fill = 1, .tools = TOOLS,
 };
 REGISTER_GAME(tapa_game)

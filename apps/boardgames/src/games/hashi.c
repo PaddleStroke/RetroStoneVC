@@ -35,10 +35,12 @@ static float bx, by;
 static int q, fr, made_key = -1, made_small, isl_d;
 static SDL_Texture *t_board, *t_small, *t_island[9], *t_plank;
 
+#define ISLAND_DIGIT 0.44f                      /* an island's number, a part of its width */
+
 /* ---- the pictures ------------------------------------------------------------------------------------------------ */
 /* an island d across centred at (cx, cy) in a picture: a disc of the plank's wood, a brass ring round it, its number
- * burned in */
-static void paint_island(uint8_t *o, int w, int h, float cx, float cy, int d, int number)
+ * burned in, dh of d high */
+static void paint_island(uint8_t *o, int w, int h, float cx, float cy, int d, int number, float dh)
 {
     uint8_t *b = calloc((size_t)d * d, 4);
     if (!b) return;
@@ -54,7 +56,7 @@ static void paint_island(uint8_t *o, int w, int h, float cx, float cy, int d, in
     art_fig *f = art_fig_new();
     art_arc(f, ART_PART, 0.5f, 0.5f, 0.37f, 0.495f, 0, 360);
     art_fig_paint(b, d, f, BRASS, BRASS_DARK, 0.018f, 0.7f);
-    if (number > 0) puz_burn(b, d, d, number, r, r + 0.02f * d, 0.44f * d);
+    if (number > 0) puz_burn(b, d, d, number, r, r + 0.02f * d, dh * d);
     art_blend(o, w, h, b, d, d, (int)lroundf(cx - r), (int)lroundf(cy - r));
     free(b);
 }
@@ -102,7 +104,7 @@ static void token(int player, int size, uint8_t *rgba)
         for (int y = (int)y0; y < (int)(y0 + th); y++)
             for (int x = (int)(size * 0.4f); x < size; x++) rgba[4 * (y * size + x) + 3] = 255;
     }
-    paint_island(rgba, size, size, 0.36f * size, cy, d, 2);
+    paint_island(rgba, size, size, 0.36f * size, cy, d, 2, ISLAND_DIGIT);
 }
 
 static void layout(box b)
@@ -127,7 +129,7 @@ static void layout(box b)
             ui_free(&t_island[k]);
             uint8_t *t = ui_buf(isl_d, isl_d);
             memset(t, 0, (size_t)isl_d * isl_d * 4);
-            paint_island(t, isl_d, isl_d, isl_d / 2.0f, isl_d / 2.0f, isl_d, k);
+            paint_island(t, isl_d, isl_d, isl_d / 2.0f, isl_d / 2.0f, isl_d, k, ISLAND_DIGIT);
             t_island[k] = ui_tex(isl_d, isl_d, t);
         }
         int th = (int)fmaxf(3, 0.25f * q), len = 8 * th;
@@ -441,7 +443,8 @@ static void card_of(const hsh_puzzle *pp, int variant, int size, int bare, uint8
         }
     }
     for (int i = 0; i < p.nisl; i++)
-        paint_island(b, w, w, f + (p.ix[i] + 0.5f) * c, f + (p.iy[i] + 0.5f) * c, (int)(0.86f * c), p.need[i]);
+        paint_island(b, w, w, f + (p.ix[i] + 0.5f) * c, f + (p.iy[i] + 0.5f) * c, (int)(0.86f * c), p.need[i],
+                     ISLAND_DIGIT);
     art_blend(rgba, size, size, b, w, w, o, variant < 0 ? o : 0);
     free(b);
     if (variant >= 0 && !bare) bench_stones(rgba, size, w, level);
@@ -468,6 +471,34 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
 /* the picker's sizes (game.axes, above the levels): a puzzle of the size at the medium level, on the whole card */
 static void size_pic(int i, int size, uint8_t *rgba) { card(i * 3 + 1, size, 1, rgba); }
 
+/* a level's tile: its islands, no bridge yet (their numbers where they can be read, else plain brass discs) */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    hsh_puzzle p;
+    if (!hsh_read(&p, hsh_levels[level])) return;
+    int n = p.n, f = (int)fmaxf(1, size * BENCH_FRAME), c = (size - 2 * f) / n, w = n * c + 2 * f;
+    int d = (int)(0.94f * c), digits = c >= BENCH_MINI_DIGIT * size;
+    uint8_t *b = c < 3 ? NULL : calloc((size_t)w * w, 4), *disc = b ? calloc((size_t)d * d, 4) : NULL;
+    if (!disc) {
+        free(b);
+        return;
+    }
+    paint_board(b, n, c, f, c >= 14);
+    if (!digits) {
+        art_fig *g = art_fig_new();
+        art_ellipse(g, ART_PART, 0.5f, 0.5f, 0.45f, 0.45f);
+        art_fig_paint(disc, d, g, BRASS, BRASS_DARK, fmaxf(0.06f, 1.3f / d), 0.15f);
+    }
+    for (int i = 0; i < p.nisl; i++) {
+        float x = f + (p.ix[i] + 0.5f) * c, y = f + (p.iy[i] + 0.5f) * c;
+        if (digits) paint_island(b, w, w, x, y, d, p.need[i], 0.62f);
+        else art_blend(b, w, w, disc, d, d, (int)lroundf(x - d / 2.0f), (int)lroundf(y - d / 2.0f));
+    }
+    free(disc);
+    art_blend(rgba, size, size, b, w, w, (size - w) / 2, (size - w) / 2);
+    free(b);
+}
+
 static const game hashi_game = {
     .id = "hashi", .order = 447, .variants = HSH_VARIANTS,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
@@ -476,5 +507,6 @@ static const game hashi_game = {
     .axes = {HSH_SIZES, 3}, .axis_pic = {size_pic, NULL},
     .score = score, .level_stars = stars, .fill = 1, .tools = 1,
     .levels = HSH_NLEVELS, .chapters = HSH_CHAPTERS, .start_random = start_random, .chapter_icon = chapter_icon,
+    .level_thumb = level_thumb,
 };
 REGISTER_GAME(hashi_game)

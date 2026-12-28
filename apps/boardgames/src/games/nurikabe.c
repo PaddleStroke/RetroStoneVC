@@ -348,13 +348,27 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
     paint_puzzle(&p, T.sol, 0, size, (int)(0.92f * size), 1, rgba);
 }
 
+/* a level's tile: its numbers, the sea still to lay */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    nrk_puzzle p;
+    bench_geo g = {0};
+    uint8_t *b = nrk_decode(nrk_levels[level], &p) ? bench_mini_open(&g, p.n, size) : NULL;
+    if (!b) return;
+    paint_grid(&g, &p, b);
+    for (int c = 0; c < p.n * p.n; c++)
+        if (p.clue[c]) bench_mini_cell(&g, b, size, c, p.clue[c], PUZ_INK);
+    bench_mini_close(&g, b, size, rgba);
+}
+
 static const game nurikabe_game = {
     .id = "nurikabe", .order = 418, .variants = NRK_VARIANTS,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1,
     .axes = {NRK_SIZES, 3}, .axis_pic = {size_pic, NULL},
-    .levels = NRK_LEVELS, .chapters = NRK_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
+    .levels = NRK_LEVELS, .chapters = NRK_CHAPTERS, .chapter_icon = chapter_icon, .level_thumb = level_thumb,
+    .start_random = start_random,
     .score = score, .level_stars = stars, .fill = 1, .tools = TOOLS,
 };
 REGISTER_GAME(nurikabe_game)

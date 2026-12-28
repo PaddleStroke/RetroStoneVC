@@ -447,9 +447,29 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
     free(b);
 }
 
+/* a level's tile: the empty board and its numbers (too small for digits: squares, darker than bench_mini's, for this
+ * board is dark) */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    rct_puz p;
+    bench_geo g = {0};
+    uint8_t *b = rct_decode(rct_levels[level], &p) ? bench_mini_open(&g, p.n, size) : NULL;
+    if (!b) return;
+    paint_board(b, g.w, g.fr, p.n, (float)g.cs, g.ox, g.oy);
+    float q = (float)g.cs, r = 0.26f * q;
+    for (int c = 0; c < p.n * p.n; c++) {
+        float x = g.ox + (c % p.n + 0.5f) * q, y = g.oy + (c / p.n + 0.5f) * q;
+        if (!p.clue[c]) continue;
+        if (q >= BENCH_MINI_DIGIT * size) bench_mini_cell(&g, b, size, c, p.clue[c], PUZ_INK);
+        else puz_ink_rect(b, g.w, g.h, x - r, y - r, x + r, y + r, PUZ_INK, 0.85f);
+    }
+    bench_mini_close(&g, b, size, rgba);
+}
+
 static const game rectangles_game = {
     .id = "rectangles", .order = 415, .variants = RCT_VARIANTS,
-    .levels = RCT_STAGES, .chapters = RCT_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
+    .levels = RCT_STAGES, .chapters = RCT_CHAPTERS, .chapter_icon = chapter_icon, .level_thumb = level_thumb,
+    .start_random = start_random,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1,
