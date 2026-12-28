@@ -370,7 +370,7 @@ static void bar(int player, box b)
 
 /* ---- the pictures of puzzles: the menu's and the picker's cards, the chapters' tabs ----------------------------- *
  * A puzzle with the red of sol (all, or the cells of the first half's thermometers when half), side x side, at the
- * top of the card (centred: mid) */
+ * top of the card (centred: mid); sol NULL: a level's tile, no red (its counts larger, small ones as bars) */
 static void paint_puzzle(const thm_puzzle *p, const uint8_t *sol, int half, int size, int side, int mid, uint8_t *rgba)
 {
     bench_geo g;
@@ -379,15 +379,21 @@ static void paint_puzzle(const thm_puzzle *p, const uint8_t *sol, int half, int 
     uint8_t *b = calloc((size_t)g.w * g.h, 4), full[THM_CELLS];
     if (!b) return;
     int n = p->n, q = g.cs;
-    for (int c = 0; c < n * n; c++) full[c] = sol[c] && (!half || p->of[c] < p->thermos / 2);
+    for (int c = 0; c < n * n; c++) full[c] = sol && sol[c] && (!half || p->of[c] < p->thermos / 2);
     bench_paint_grid(&g, b);
     paint_thermos(&g, p, full, b);
-    if (q >= 9)
+    float dh = (sol ? 0.56f : 0.68f) * q;
+    int bars = !sol && dh < 0.083f * size;
+    for (int i = 0; bars && i < n; i++) {
+        bench_mini_bar(b, g.w, g.h, g.ox, g.oy + (i + 0.5f) * q, -1, 0, (float)q, BAND * q, p->count[0][i] / (float)n);
+        bench_mini_bar(b, g.w, g.h, g.ox + (i + 0.5f) * q, g.oy, 0, -1, (float)q, BAND * q, p->count[1][i] / (float)n);
+    }
+    if (q >= 9 && !bars)
         for (int way = 0; way < 2; way++)
             for (int i = 0; i < n; i++) {
                 float x = way ? g.ox + (i + 0.5f) * q : g.ox - BAND * q / 2;
                 float y = way ? g.oy - BAND * q / 2 : g.oy + (i + 0.5f) * q;
-                puz_digits(b, g.w, g.h, p->count[way][i], x, y, 0.56f * q, COUNT, 1, 1);
+                puz_digits(b, g.w, g.h, p->count[way][i], x, y, dh, COUNT, 1, 1);
             }
     int ox = (size - side) / 2 + (int)g.bx, oy = (mid ? (size - side) / 2 : 0) + (int)g.by;
     art_blend(rgba, size, size, b, g.w, g.h, ox, oy);
@@ -419,6 +425,13 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
     paint_puzzle(&p, T.sol, 0, size, (int)(0.92f * size), 1, rgba);
 }
 
+/* a level's tile: its thermometers, empty, and its counts */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    static thm_puzzle p;
+    if (thm_decode(thm_levels[level], &p)) paint_puzzle(&p, NULL, 0, size, size, 1, rgba);
+}
+
 static const game thermometers_game = {
     .id = "thermometers", .order = 420, .variants = THM_VARIANTS,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
@@ -426,6 +439,7 @@ static const game thermometers_game = {
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1,
     .axes = {THM_SIZES, 3}, .axis_pic = {size_pic, NULL},
     .levels = THM_LEVELS, .chapters = THM_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
+    .level_thumb = level_thumb,
     .score = score, .level_stars = stars, .fill = 1, .tools = TOOLS,
 };
 REGISTER_GAME(thermometers_game)

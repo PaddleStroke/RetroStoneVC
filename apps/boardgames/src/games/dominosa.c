@@ -535,9 +535,37 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
     free(b);
 }
 
+/* a level's tile: its grid of numbers, no bone laid, standing as on the screen (a quarter turned on a phone held
+ * upright); where the digits are too small, a bone's pips for each */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    dsa_puz p;
+    if (!dsa_decode(dsa_levels[level], &p)) return;
+    int f = (int)fmaxf(1, size * BENCH_FRAME), up = ui.h > ui.w;
+    float q = floorf((size - 2.4f * f) / p.w), m = floorf((size - p.w * q) / 2);
+    int W = (int)((up ? p.h : p.w) * q + 2 * m), H = (int)((up ? p.w : p.h) * q + 2 * m);
+    uint8_t *b = calloc((size_t)W * H, 4);
+    if (!b) return;
+    paint_board(b, W, H, f, &p, q, m, m, 0, up);
+    for (int c = 0; c < p.w * p.h; c++) {
+        int col = c % p.w, row = c / p.w;
+        float x = m + (up ? row : col) * q, y = m + (up ? col : row) * q, xy[9][2], r = 0.09f * q;
+        if (0.72f * q >= BENCH_MINI_LEAST * size) {
+            puz_digits(b, W, H, p.num[c], x + q / 2, y + 0.53f * q, 0.72f * q, PUZ_INK, 1, 1);
+            continue;
+        }
+        for (int k = pips(p.num[c], xy) - 1; k >= 0; k--)
+            puz_ink_rect(b, W, H, x + xy[k][0] * q - r, y + xy[k][1] * q - r, x + xy[k][0] * q + r,
+                         y + xy[k][1] * q + r, PUZ_INK, 0.9f);
+    }
+    art_blend(rgba, size, size, b, W, H, (size - W) / 2, (size - H) / 2);
+    free(b);
+}
+
 static const game dominosa_game = {
     .id = "dominosa", .order = 417, .variants = DSA_VARIANTS,
     .levels = DSA_STAGES, .chapters = DSA_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
+    .level_thumb = level_thumb,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1,

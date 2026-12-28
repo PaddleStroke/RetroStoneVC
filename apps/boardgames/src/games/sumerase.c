@@ -89,7 +89,8 @@ static SDL_Texture *pic_tex(void (*paint)(int, uint8_t *), int q)
 }
 
 /* a small grid with its targets painted into a picture (size x size): erased digits in their hollows (all of the
- * solution's, or the first `shown` of them in reading order) */
+ * solution's, or the first `shown` of them in reading order); sol NULL: a level's tile, nothing erased (small digits as
+ * tints of ink, small targets as bars) */
 static void paint_puzzle(const sme_puzzle *p, const uint8_t *sol, int shown, int size, int side, int mid,
                          uint8_t *rgba)
 {
@@ -105,15 +106,26 @@ static void paint_puzzle(const sme_puzzle *p, const uint8_t *sol, int shown, int
     hole_pic(q, t);
     for (int c = 0; c < n * n; c++) {
         float x = g.ox + c % n * q, y = g.oy + c / n * q;
-        int gone = sol[c] && k++ < shown;
+        int gone = sol && sol[c] && k++ < shown;
         if (gone) art_blend(b, g.w, g.h, t, q, q, (int)x, (int)y);
-        if (q >= 9)
+        if (!sol) bench_mini_full(b, g.w, g.h, size, p->num[c], 9, x + q / 2.0f, y + q / 2.0f, (float)q, PUZ_INK);
+        else if (q >= 9)
             puz_digits(b, g.w, g.h, p->num[c], x + q / 2.0f, y + q * 0.52f, 0.56f * q, PUZ_INK, gone ? 0.25f : 1, 1);
     }
-    for (int i = 0; i < n && q >= 9; i++) {
+    float th = (sol ? 0.5f : 0.6f) * q;
+    if (!sol && th < 0.08f * size) {
+        int most = 1;
+        for (int i = 0; i < n; i++) most = (int)fmaxf(most, fmaxf(p->row[i], p->col[i]));
+        for (int i = 0; i < n; i++) {
+            float at = (i + 0.5f) * q;
+            bench_mini_bar(b, g.w, g.h, g.ox + n * q, g.oy + at, 1, 0, (float)q, BAND * q, p->row[i] / (float)most);
+            bench_mini_bar(b, g.w, g.h, g.ox + at, g.oy + n * q, 0, 1, (float)q, BAND * q, p->col[i] / (float)most);
+        }
+    }
+    for (int i = 0; i < n && (sol ? q >= 9 : th >= 0.08f * size); i++) {
         float bx = g.ox + n * q + BAND * q / 2, by = g.oy + (i + 0.52f) * q;
-        puz_digits(b, g.w, g.h, p->row[i], bx, by, 0.5f * q, PUZ_INK, 1, 1);
-        puz_digits(b, g.w, g.h, p->col[i], g.ox + (i + 0.5f) * q, g.oy + n * q + BAND * q / 2, 0.5f * q, PUZ_INK, 1, 1);
+        puz_digits(b, g.w, g.h, p->row[i], bx, by, th, PUZ_INK, 1, 1);
+        puz_digits(b, g.w, g.h, p->col[i], g.ox + (i + 0.5f) * q, g.oy + n * q + BAND * q / 2, th, PUZ_INK, 1, 1);
     }
     int ox = (size - side) / 2 + (int)g.bx, oy = (mid ? (size - side) / 2 : 0) + (int)g.by;
     art_blend(rgba, size, size, b, g.w, g.h, ox, oy);
@@ -387,6 +399,14 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
     paint_puzzle(&p, sol, SME_CELLS, size, (int)(0.92f * size), 1, rgba);
 }
 
+/* a level's tile: its digits and its targets, nothing erased */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    sme_puzzle p;
+    uint8_t sol[SME_CELLS];
+    if (sme_decode(sme_levels[level], &p, sol)) paint_puzzle(&p, NULL, 0, size, size, 1, rgba);
+}
+
 static const game sumerase_game = {
     .id = "sumerase", .order = 491, .variants = SME_VARIANTS,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
@@ -394,6 +414,7 @@ static const game sumerase_game = {
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1, .key = key,
     .axes = {SME_SIZES, 3}, .axis_pic = {size_pic, NULL},
     .levels = SME_LEVELS, .chapters = SME_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
+    .level_thumb = level_thumb,
     .score = score, .level_stars = stars, .fill = 1, .tools = TOOLS,
 };
 REGISTER_GAME(sumerase_game)

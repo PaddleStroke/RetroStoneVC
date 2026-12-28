@@ -58,10 +58,12 @@ static int fit(bench_geo *g, int n, box b)
     return bench_fit(g, b);
 }
 
-/* the town's numbers (and given heights) into a picture laid out by g: the menu's and the picker's cards */
-static void paint_clues(const bench_geo *g, const sky_puzzle *p, const uint8_t *heights, uint8_t *o)
+/* the town's numbers (and given heights) into a picture laid out by g: the menu's and the picker's cards; tile: a
+ * level's tile so large (0: another picture), its numbers larger in their cells, or where still too small bars at the
+ * edges and bare towers */
+static void paint_clues(const bench_geo *g, const sky_puzzle *p, const uint8_t *heights, int tile, uint8_t *o)
 {
-    int q = g->cs, n = p->n;
+    int q = g->cs, n = p->n, small = 0.7f * q < 0.083f * tile;
     for (int e = 0; e < 4; e++)
         for (int i = 0; i < n; i++) {
             if (!p->clue[e][i]) continue;
@@ -70,10 +72,16 @@ static void paint_clues(const bench_geo *g, const sky_puzzle *p, const uint8_t *
             if (e == SKY_BOTTOM) y = g->oy + n * q + BAND * q / 2;
             if (e == SKY_LEFT) x = g->ox - BAND * q / 2;
             if (e == SKY_RIGHT) x = g->ox + n * q + BAND * q / 2;
-            puz_digits(o, g->w, g->h, p->clue[e][i], x, y, 0.56f * q, CLUE, 1, 1);
+            if (small) {
+                int dx = (e == SKY_RIGHT) - (e == SKY_LEFT), dy = (e == SKY_BOTTOM) - (e == SKY_TOP);
+                bench_mini_bar(o, g->w, g->h, x - dx * BAND * q / 2, y - dy * BAND * q / 2, dx, dy, (float)q, BAND * q,
+                               p->clue[e][i] / (float)n);
+            }
+            else puz_digits(o, g->w, g->h, p->clue[e][i], x, y, (tile ? 0.7f : 0.56f) * q, CLUE, 1, 1);
         }
     for (int c = 0; c < n * n; c++) {
         if (!heights[c]) continue;
+        if (tile) bench_stain(g, o, c, 0.8f);
         int t = (int)tower(heights[c], n, q);
         uint8_t *b = calloc((size_t)t * t, 4);
         if (!b) continue;
@@ -81,8 +89,9 @@ static void paint_clues(const bench_geo *g, const sky_puzzle *p, const uint8_t *
         float x = g->ox + (c % n + 0.5f) * q, y = g->oy + (c / n + 0.5f) * q;
         art_blend(o, g->w, g->h, b, t, t, (int)(x - t / 2.0f), (int)(y - t / 2.0f));
         free(b);
-        puz_digits(o, g->w, g->h, heights[c], x, y, 0.5f * q, p->given[c] ? BENCH_GIVEN : BENCH_BLUE, 1,
-                   p->given[c] != 0);
+        if (!small)
+            puz_digits(o, g->w, g->h, heights[c], x, y, (tile ? 0.6f : 0.5f) * q,
+                       p->given[c] ? BENCH_GIVEN : BENCH_BLUE, 1, p->given[c] != 0);
     }
 }
 
@@ -382,8 +391,9 @@ static void bar(int player, box b)
 /* ---- the pictures of towns: the menu's and the picker's cards (a town of the size, its numbers; the menu's: half
  * built; under the picker's, its level in ebony stones), the chapters' tabs ------------------------------------- */
 /* a town (its given heights, and those of sol: all of them, or the first half; sol NULL: none) on a side x side
- * plank, at the top of a size x size picture (in its middle when mid) */
-static void paint_town(const sky_puzzle *p, const uint8_t *sol, int half, int size, int side, int mid, uint8_t *rgba)
+ * plank, at the top of a size x size picture (in its middle when mid); tile: a level's tile */
+static void paint_town(const sky_puzzle *p, const uint8_t *sol, int half, int size, int side, int mid, int tile,
+                       uint8_t *rgba)
 {
     uint8_t heights[SKY_CELLS];
     int n = p->n;
@@ -395,7 +405,7 @@ static void paint_town(const sky_puzzle *p, const uint8_t *sol, int half, int si
     uint8_t *b = calloc((size_t)g.w * g.h, 4);
     if (!b) return;
     bench_paint_grid(&g, b);
-    paint_clues(&g, p, heights, b);
+    paint_clues(&g, p, heights, tile ? size : 0, b);
     int ox = (size - side) / 2 + (int)g.bx, oy = (mid ? (size - side) / 2 : 0) + (int)g.by;
     art_blend(rgba, size, size, b, g.w, g.h, ox, oy);
     free(b);
@@ -407,7 +417,7 @@ static void card(int variant, int size, int bare, uint8_t *rgba)
     sky_puzzle p;
     uint8_t sol[SKY_CELLS];
     sky_make(sky_size(v), sky_level(v), 2026u + (uint32_t)v, &p, sol);
-    paint_town(&p, variant < 0 ? sol : NULL, 1, size, side, variant < 0, rgba);
+    paint_town(&p, variant < 0 ? sol : NULL, 1, size, side, variant < 0, 0, rgba);
     if (variant >= 0 && !bare) bench_stones(rgba, size, side, sky_level(v));
 }
 
@@ -423,7 +433,14 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
     static sky_game T;
     sky_puzzle p;
     if (!sky_decode(sky_levels[(ch + 1) * SKY_LEVELS / SKY_CHAPTERS - 1], &p) || !sky_load(&T, &p)) return;
-    paint_town(&p, T.sol, 0, size, (int)(0.92f * size), 1, rgba);
+    paint_town(&p, T.sol, 0, size, (int)(0.92f * size), 1, 0, rgba);
+}
+
+/* a level's tile: the numbers at its edges, the towers given */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    sky_puzzle p;
+    if (sky_decode(sky_levels[level], &p)) paint_town(&p, NULL, 0, size, size, 1, 1, rgba);
 }
 
 static const game skyscrapers_game = {
@@ -433,6 +450,7 @@ static const game skyscrapers_game = {
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1,
     .axes = {SKY_SIZES, 3}, .axis_pic = {size_pic, NULL},
     .levels = SKY_LEVELS, .chapters = SKY_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
+    .level_thumb = level_thumb,
     .score = score, .level_stars = stars, .fill = 1, .tools = TOOLS,
 };
 REGISTER_GAME(skyscrapers_game)

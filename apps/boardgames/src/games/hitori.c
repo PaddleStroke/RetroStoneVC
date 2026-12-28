@@ -291,7 +291,7 @@ static void bar(int player, box b)
 
 /* ---- the pictures of puzzles: the menu's and the picker's cards, the chapters' tabs ----------------------------- *
  * A puzzle with the shading of sol (all, or the first half of the cells' when half), side x side, at the top of the
- * card (centred: mid) */
+ * card (centred: mid); sol NULL: a level's tile, nothing shaded (small numbers as tints of ink) */
 static void paint_puzzle(const hto_puzzle *p, const uint8_t *sol, int half, int size, int side, int mid, uint8_t *rgba)
 {
     bench_geo g;
@@ -305,9 +305,10 @@ static void paint_puzzle(const hto_puzzle *p, const uint8_t *sol, int half, int 
     tile_pic(q, t);
     for (int c = 0; c < n * n; c++) {
         float x = g.ox + c % n * q, y = g.oy + c / n * q;
-        int dark = sol[c] && (!half || c < n * n / 2);
+        int dark = sol && sol[c] && (!half || c < n * n / 2);
         if (dark) art_blend(b, g.w, g.h, t, q, q, (int)x, (int)y);
-        if (q >= 9)
+        if (!sol) bench_mini_full(b, g.w, g.h, size, p->num[c], n, x + q / 2.0f, y + q / 2.0f, (float)q, PUZ_INK);
+        else if (q >= 9)
             puz_digits(b, g.w, g.h, p->num[c], x + q / 2.0f, y + q * 0.52f, 0.56f * q, dark ? EBONY_DIGIT : PUZ_INK,
                        dark ? 0.6f : 1, 1);
     }
@@ -342,6 +343,13 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
     paint_puzzle(&p, T.sol, 0, size, (int)(0.92f * size), 1, rgba);
 }
 
+/* a level's tile: its numbers */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    hto_puzzle p;
+    if (hto_decode(hto_levels[level], &p)) paint_puzzle(&p, NULL, 0, size, size, 1, rgba);
+}
+
 static const game hitori_game = {
     .id = "hitori", .order = 419, .variants = HTO_VARIANTS,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
@@ -349,6 +357,7 @@ static const game hitori_game = {
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1,
     .axes = {HTO_SIZES, 3}, .axis_pic = {size_pic, NULL},
     .levels = HTO_LEVELS, .chapters = HTO_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
+    .level_thumb = level_thumb,
     .score = score, .level_stars = stars, .fill = 1, .tools = TOOLS,
 };
 REGISTER_GAME(hitori_game)
