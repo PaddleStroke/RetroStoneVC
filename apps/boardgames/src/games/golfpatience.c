@@ -25,18 +25,17 @@ static solui U = {.R = &pg_rules, .rec = &G, .deck = DECK_FRENCH, .waste_fan = 1
 static int dealing;
 
 /* ---- the table --------------------------------------------------------------------------------------------------- */
-static void layout(box b)
+static void place(solui *u, box b)
 {
-    U.b = b;
     float w = floorf(fminf(b.w / 7.46f, b.h / 4.86f)), h = SOLUI_ASPECT * w;
     float pitch = fminf(1.16f * w, (b.w - 1.1f * w) / 6), x0 = b.x + b.w / 2 - 3 * pitch;
     /* the columns' step: as set, more on a tall screen (each card shown more), never closer: five cards always fit */
-    U.up_step = clampf((b.h / w - 3.5f) / 4, 0.36f, 0.6f);
-    float col_h = h + 4 * U.up_step * w, gap = fminf(1.4f * w, fmaxf(0.5f * w, (b.h - col_h - h) / 3));
+    u->up_step = clampf((b.h / w - 3.5f) / 4, 0.36f, 0.6f);
+    float col_h = h + 4 * u->up_step * w, gap = fminf(1.4f * w, fmaxf(0.5f * w, (b.h - col_h - h) / 3));
     float top = b.y + (b.h - col_h - gap - h) / 2 + h / 2;
-    U.w = w;
+    u->w = w;
     for (int i = 0; i < PG_PILES; i++) {
-        solspot *s = &U.at[i];
+        solspot *s = &u->at[i];
         memset(s, 0, sizeof *s);
         s->fan = i < PG_STOCK ? SF_COLUMN : SF_PILE;
         if (i < PG_STOCK) {
@@ -48,6 +47,12 @@ static void layout(box b)
             s->y = top + col_h - h / 2 + gap + h / 2;
         }
     }
+}
+
+static void layout(box b)
+{
+    U.b = b;
+    place(&U, b);
 }
 
 static void begin(void)
@@ -150,12 +155,23 @@ static void thumb(int v, int size, uint8_t *rgba)
     if (v == PG_WRAP) solui_paint_again(rgba, size, 0.8f * size, 0.78f * size, (int)(0.2f * size));
 }
 
+/* a level's tile: its deal on the table */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    static solrec r;
+    uint8_t deck[52];
+    int v = solui_level(pg_levels, PG_LEVELS, level, deck, 52);
+    pg_deal_cards(&r, v, deck);
+    solui_level_thumb(&U, place, &r, 1.35f, size, rgba);
+}
+
 static const game golfpatience_game = {
     .id = "golfpatience", .order = 344, .variants = PG_VARIANTS,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1, .view = VIEW_OPEN,
     .tools = 1, .level_stars = level_stars, .score = score,
+    .level_thumb = level_thumb,
     .levels = PG_LEVELS, .chapters = PG_CHAPTERS, .start_random = start_random,
 };
 REGISTER_GAME(golfpatience_game)

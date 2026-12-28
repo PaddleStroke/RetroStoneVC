@@ -231,7 +231,7 @@ static void level_thumb(int level, int size, uint8_t *rgba)
     int f = (int)fmaxf(1, size * BENCH_FRAME), q = (size - 2 * f) / 9, w = 9 * q + 2 * f, o = (size - w) / 2;
     uint8_t *b = q < 2 ? NULL : calloc((size_t)w * w, 4);
     if (!b) return;
-    paint_board(b, q, f, p);
+    paint_board(b, q, f, NULL);
     for (int c = 0; c < SU_CELLS; c++)
         if (p[c]) bench_mini(b, w, w, size, p[c], f + (c % 9 + 0.5f) * q, f + (c / 9 + 0.5f) * q, (float)q, BENCH_GIVEN);
     art_blend(rgba, size, size, b, w, w, o, o);

@@ -24,12 +24,11 @@ static solui U = {.R = &sp_rules, .rec = &G, .deck = DECK_FRENCH, .waste_fan = 1
 static int dealing;
 
 /* ---- the table --------------------------------------------------------------------------------------------------- */
-static void layout(box b)
+static void place(solui *u, box b)
 {
-    U.b = b;
-    soltable t = solui_table(&U, b, 10, 2.8f, 20);
+    soltable t = solui_table(u, b, 10, 2.8f, 20);
     for (int i = 0; i < SPI_PILES; i++) {
-        solspot *s = &U.at[i];
+        solspot *s = &u->at[i];
         int col = i < SPI_FOUND ? i : i < SPI_STOCK ? i - SPI_FOUND : 9;
         s->x = t.x0 + col * t.pitch;
         s->y = i < SPI_FOUND ? t.cy : t.ty;
@@ -37,6 +36,12 @@ static void layout(box b)
         s->first = i >= SPI_FOUND && i < SPI_STOCK;
         s->room = t.room;
     }
+}
+
+static void layout(box b)
+{
+    U.b = b;
+    place(&U, b);
 }
 
 static void begin(void)
@@ -120,12 +125,23 @@ static void thumb(int v, int size, uint8_t *rgba)
     }
 }
 
+/* a level's tile: its deal on the table */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    static solrec r;
+    uint8_t deck[104];
+    int v = solui_level(sp_levels, SPI_LEVELS, level, deck, 104);
+    sp_deal_cards(&r, v, deck);
+    solui_level_thumb(&U, place, &r, 1.4f, size, rgba);
+}
+
 static const game spider_game = {
     .id = "spider", .order = 340, .variants = SP_VARIANTS,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1, .view = VIEW_OPEN,
     .tools = 1, .level_stars = level_stars, .score = score,
+    .level_thumb = level_thumb,
     .levels = SPI_LEVELS, .chapters = SPI_CHAPTERS, .start_random = start_random,
 };
 REGISTER_GAME(spider_game)

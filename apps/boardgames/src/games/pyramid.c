@@ -28,9 +28,8 @@ static float passes_x, passes_y;                /* where the passes left are wri
 /* ---- the table --------------------------------------------------------------------------------------------------- */
 /* the pyramid's cards side by side, or overlapping a little when the width is short (each card's index still
  * shows): the cards as big as the room allows; the stock under it, or in a column on its left on a wide screen */
-static void layout(box b)
+static void place(solui *u, box b)
 {
-    U.b = b;
     int wide = b.w > 1.25f * b.h;
     float k = wide ? 0.5f : 0.55f;              /* a row's step down, in card heights */
     float w = floorf(wide ? fminf(b.w / 9.9f, b.h / (6 * k * SOLUI_ASPECT + SOLUI_ASPECT + 0.2f))
@@ -40,9 +39,9 @@ static void layout(box b)
                        : clampf((b.w - 1.15f * w) / 6, 0.85f * w, 1.1f * w);
     float tall = 6 * vs + h + (wide ? 0 : 0.5f * w + h + 0.6f * w);
     float top = b.y + (b.h - tall) / 2 + h / 2;
-    U.w = w;
+    u->w = w;
     for (int i = 0; i < PY_PILES; i++) {
-        solspot *s = &U.at[i];
+        solspot *s = &u->at[i];
         memset(s, 0, sizeof *s);
         s->fan = i < PY_STOCK ? SF_SLOT : SF_PILE;
         if (i < PY_STOCK) {
@@ -60,6 +59,14 @@ static void layout(box b)
             s->y = top + row * (6 * vs) / 2;
         }
     }
+}
+
+static void layout(box b)
+{
+    U.b = b;
+    place(&U, b);
+    int wide = b.w > 1.25f * b.h;
+    float w = U.w, h = SOLUI_ASPECT * w;
     passes_x = U.at[PY_STOCK].x;
     passes_y = wide ? U.at[PY_STOCK].y + 0.5f * h + 0.42f * w : U.at[PY_STOCK].y + 0.5f * h + 0.4f * w;
 }
@@ -151,12 +158,23 @@ static void thumb(int v, int size, uint8_t *rgba)
     cards_paint_at(rgba, size, DECK_FRENCH, CARD(SUIT_HEARTS, RANK_KING), 0.8f * size, 0.83f * size, (int)(w * size));
 }
 
+/* a level's tile: its deal on the table */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    static solrec r;
+    uint8_t deck[52];
+    int v = solui_level(py_levels, PY_LEVELS, level, deck, 52);
+    py_deal_cards(&r, v, deck);
+    solui_level_thumb(&U, place, &r, 1.2f, size, rgba);
+}
+
 static const game pyramid_game = {
     .id = "pyramid", .order = 345, .variants = PY_VARIANTS,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1, .view = VIEW_OPEN,
     .tools = 1, .level_stars = level_stars, .score = score,
+    .level_thumb = level_thumb,
     .levels = PY_LEVELS, .chapters = PY_CHAPTERS, .start_random = start_random,
 };
 REGISTER_GAME(pyramid_game)

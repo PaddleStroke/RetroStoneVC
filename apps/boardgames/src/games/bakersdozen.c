@@ -30,16 +30,15 @@ static int dealing;
  * cards under its first one */
 static float two_rows_w(box b) { return floorf(fminf(b.w / (6 * 1.06f + 1.1f), b.h / 10.6f)); }
 
-static void layout(box b)
+static void place(solui *u, box b)
 {
-    U.b = b;
-    U.up_step = U.base_up > 0 ? U.base_up : U.up_step;
-    U.down_step = U.base_down > 0 ? U.base_down : U.down_step;
+    u->up_step = u->base_up > 0 ? u->base_up : u->up_step;
+    u->down_step = u->base_down > 0 ? u->base_down : u->down_step;
     float w2 = two_rows_w(b), w1 = floorf(fminf(b.w / (12 * 1.06f + 1.1f), b.h / (3.06f + 2.6f)));
     if (w1 >= w2) {                             /* one row of thirteen */
-        soltable t = solui_table(&U, b, 13, 2.6f, 12);
+        soltable t = solui_table(u, b, 13, 2.6f, 12);
         for (int i = 0; i < BKD_PILES; i++) {
-            solspot *s = &U.at[i];
+            solspot *s = &u->at[i];
             memset(s, 0, sizeof *s);
             s->x = t.x0 + (i < BKD_FOUND ? i : i - BKD_FOUND + 9) * t.pitch;
             s->y = i < BKD_FOUND ? t.cy : t.ty;
@@ -48,14 +47,14 @@ static void layout(box b)
         }
         return;
     }
-    if (U.base_up <= 0) U.base_up = U.up_step, U.base_down = U.down_step;
-    float w = U.w = w2, pitch = fminf(1.16f * w, (b.w - 1.1f * w) / 6), x0 = b.x + b.w / 2 - 3 * pitch;
+    if (u->base_up <= 0) u->base_up = u->up_step, u->base_down = u->down_step;
+    float w = u->w = w2, pitch = fminf(1.16f * w, (b.w - 1.1f * w) / 6), x0 = b.x + b.w / 2 - 3 * pitch;
     float ty = b.y + 0.76f * w, top = ty + 0.9f * w, band = (b.y + b.h - top) / 2;
     float room = band - 1.55f * w;
-    U.up_step = clampf(room / w / 7, U.base_up, 0.55f);
-    U.spread = 1;                               /* (each row's columns spread in its band) */
+    u->up_step = clampf(room / w / 7, u->base_up, 0.55f);
+    u->spread = 1;                               /* (each row's columns spread in its band) */
     for (int i = 0; i < BKD_PILES; i++) {
-        solspot *s = &U.at[i];
+        solspot *s = &u->at[i];
         memset(s, 0, sizeof *s);
         if (i < BKD_FOUND) {
             int row = i < 7 ? 0 : 1, col = i < 7 ? i : i - 7;
@@ -69,6 +68,12 @@ static void layout(box b)
             s->fan = SF_PILE;
         }
     }
+}
+
+static void layout(box b)
+{
+    U.b = b;
+    place(&U, b);
 }
 
 static void begin(void)
@@ -149,12 +154,23 @@ static void thumb(int v, int size, uint8_t *rgba)
         solui_paint_column(rgba, size, DECK_FRENCH, 0.13f + 0.245f * c, 0.44f, w, 0, cols[c], 4, 0, 0.12f);
 }
 
+/* a level's tile: its deal on the table */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    static solrec r;
+    uint8_t deck[52];
+    int v = solui_level(bkd_levels, BKD_LEVELS, level, deck, 52);
+    bkd_deal_cards(&r, v, deck);
+    solui_level_thumb(&U, place, &r, 1.3f, size, rgba);
+}
+
 static const game bakersdozen_game = {
     .id = "bakersdozen", .order = 343, .variants = 1,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1, .view = VIEW_OPEN,
     .tools = 1, .level_stars = level_stars, .score = score,
+    .level_thumb = level_thumb,
     .levels = BKD_LEVELS, .chapters = BKD_CHAPTERS, .start_random = start_random,
 };
 REGISTER_GAME(bakersdozen_game)

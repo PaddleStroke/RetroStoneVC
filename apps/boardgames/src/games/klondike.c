@@ -141,7 +141,7 @@ static void level_thumb(int level, int size, uint8_t *rgba)
     uint8_t deck[52];
     int v = solui_level(kl_levels, KL_LEVELS, level, deck, 52);
     kl_deal_cards(&r, v, deck);
-    solui_level_thumb(&U, place, &r, size, rgba);
+    solui_level_thumb(&U, place, &r, 1.4f, size, rgba);
 }
 
 static const game klondike_game = {

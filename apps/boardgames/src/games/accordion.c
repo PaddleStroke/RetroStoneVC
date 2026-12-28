@@ -30,9 +30,8 @@ static int dealing, dropped;
 static float drop[2];                           /* where a dragged pile was let go */
 
 /* ---- the table --------------------------------------------------------------------------------------------------- */
-static void layout(box b)
+static void place(solui *u, box b)
 {
-    U.b = b;
     int best = 7;
     float bw = 0;
     for (int cols = 4; cols <= 13; cols++) {    /* the most room for each card */
@@ -41,15 +40,21 @@ static void layout(box b)
         if (w > bw) bw = w, best = cols;
     }
     int cols = best, rows = (ACD_PILES + cols - 1) / cols;
-    float w = U.w = floorf(bw), px = fminf(b.w / cols, 1.16f * w), py = fminf(b.h / rows, 1.2f * SOLUI_ASPECT * w);
+    float w = u->w = floorf(bw), px = fminf(b.w / cols, 1.16f * w), py = fminf(b.h / rows, 1.2f * SOLUI_ASPECT * w);
     float x0 = b.x + b.w / 2 - (cols - 1) * px / 2, y0 = b.y + b.h / 2 - (rows - 1) * py / 2;
     for (int i = 0; i < ACD_PILES; i++) {
-        solspot *s = &U.at[i];
+        solspot *s = &u->at[i];
         memset(s, 0, sizeof *s);
         s->x = x0 + (i % cols) * px;
         s->y = y0 + (i / cols) * py;
         s->fan = SF_PILE;
     }
+}
+
+static void layout(box b)
+{
+    U.b = b;
+    place(&U, b);
 }
 
 /* a move's slides: the pile flies onto the other (from the finger, after a drag), then the piles after it slide back
@@ -207,12 +212,37 @@ static void thumb(int v, int size, uint8_t *rgba)
     cards_paint_at(rgba, size, DECK_FRENCH, CARD(SUIT_HEARTS, 7), 0.8f * size, 0.47f * size, (int)(w * size));
 }
 
+/* the first cards of the row, the ones a game begins with, for a level's tile: larger than all of them would be */
+static void place_tile(solui *u, box b)
+{
+    enum { COLS = 5, ROWS = 4 };
+    float w = u->w = floorf(b.w / (COLS * 1.08f));
+    for (int i = 0; i < ACD_PILES; i++) {
+        solspot *s = &u->at[i];
+        memset(s, 0, sizeof *s);
+        s->x = b.x + (i % COLS + 0.5f) * b.w / COLS;
+        s->y = b.y + (i / COLS + 0.5f) * 1.06f * SOLUI_ASPECT * w;
+        s->fan = i < COLS * ROWS ? SF_SLOT : SF_PILE;
+    }
+}
+
+/* a level's tile: the first cards of its row */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    static solrec r;
+    uint8_t deck[52];
+    int v = solui_level(acd_levels, ACD_LEVELS, level, deck, 52);
+    acd_deal_cards(&r, v, deck);
+    solui_level_thumb(&U, place_tile, &r, 1.0f, size, rgba);
+}
+
 static const game accordion_game = {
     .id = "accordion", .order = 349, .variants = 1,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1, .view = VIEW_OPEN,
     .tools = 1, .level_stars = level_stars, .score = score,
+    .level_thumb = level_thumb,
     .levels = ACD_LEVELS, .chapters = ACD_CHAPTERS, .start_random = start_random,
 };
 REGISTER_GAME(accordion_game)

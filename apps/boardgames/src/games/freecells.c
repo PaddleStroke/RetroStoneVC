@@ -25,14 +25,13 @@ static solui U = {.R = &fc_rules, .rec = &G, .deck = DECK_FRENCH, .waste_fan = 1
 static int dealing;
 
 /* ---- the table --------------------------------------------------------------------------------------------------- */
-static void layout(box b)
+static void place(solui *u, box b)
 {
-    U.b = b;
-    soltable t = solui_table(&U, b, 8, 2.4f, 15);
+    soltable t = solui_table(u, b, 8, 2.4f, 15);
     float w = t.w, gap = fminf(0.3f * w, (b.w - 1.1f * w - 7 * t.pitch) / 2);   /* the cells and the foundations a
                                                                                  * little apart */
     for (int i = 0; i < FC_PILES; i++) {
-        solspot *s = &U.at[i];
+        solspot *s = &u->at[i];
         int col = i < FC_CELL ? i : i - FC_CELL;
         s->x = t.x0 + col * t.pitch + (i >= FC_CELL ? (col < 4 ? -gap : gap) : 0);
         s->y = i < FC_CELL ? t.cy : t.ty;
@@ -40,6 +39,12 @@ static void layout(box b)
         s->room = t.room;
         s->first = 0;
     }
+}
+
+static void layout(box b)
+{
+    U.b = b;
+    place(&U, b);
 }
 
 static void begin(void)
@@ -131,12 +136,23 @@ static void thumb(int v, int size, uint8_t *rgba)
     solui_paint_column(rgba, size, DECK_FRENCH, 0.83f, 0.6f, w, 0, c2, 2, 0, 0.17f);
 }
 
+/* a level's tile: its deal on the table */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    static solrec r;
+    uint8_t deck[52];
+    int v = solui_level(fc_levels, FC_LEVELS, level, deck, 52);
+    fc_deal_cards(&r, v, deck);
+    solui_level_thumb(&U, place, &r, 1.35f, size, rgba);
+}
+
 static const game freecells_game = {
     .id = "freecells", .order = 330, .variants = 1,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1, .view = VIEW_OPEN,
     .tools = 1, .level_stars = level_stars, .score = score,
+    .level_thumb = level_thumb,
     .levels = FC_LEVELS, .chapters = FC_CHAPTERS, .start_random = start_random,
 };
 REGISTER_GAME(freecells_game)

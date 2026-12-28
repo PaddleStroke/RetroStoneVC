@@ -79,12 +79,14 @@ static inline void bench_shade(uint8_t *o, int w, int h, float x0, float y0, flo
 }
 
 /* a given in a level's tile (q: its cell's size there, size: the tile's picture): its digit, or where it would be too
- * small to read, a square of its ink */
+ * small to read, a small square of brown ink (so the grid's lines and its regions still read) */
+#define BENCH_MINI_DIGIT 0.13f                  /* the least cell a digit is drawn in, a part of the picture */
+static const uint8_t BENCH_MINI_INK[3] = {122, 82, 50};
 static inline void bench_mini(uint8_t *o, int w, int h, int size, int value, float cx, float cy, float q,
                               const uint8_t rgb[3])
 {
-    if (q >= 0.13f * size) puz_digits(o, w, h, value, cx, cy + 0.03f * q, 0.7f * q, rgb, 1, 1);
-    else puz_ink_rect(o, w, h, cx - 0.28f * q, cy - 0.28f * q, cx + 0.28f * q, cy + 0.28f * q, rgb, 0.85f);
+    if (q >= BENCH_MINI_DIGIT * size) puz_digits(o, w, h, value, cx, cy + 0.03f * q, 0.7f * q, rgb, 1, 1);
+    else puz_ink_rect(o, w, h, cx - 0.22f * q, cy - 0.22f * q, cx + 0.22f * q, cy + 0.22f * q, BENCH_MINI_INK, 0.9f);
 }
 
 /* the woods' tones, factors on the house plank (the grain stays): tiles, regions */

@@ -24,18 +24,23 @@ static solui U = {.R = &yk_rules, .rec = &G, .deck = DECK_FRENCH, .waste_fan = 1
 static int dealing;
 
 /* ---- the table --------------------------------------------------------------------------------------------------- */
-static void layout(box b)
+static void place(solui *u, box b)
 {
-    U.b = b;
-    soltable t = solui_table(&U, b, 7, 2.8f, 17);
+    soltable t = solui_table(u, b, 7, 2.8f, 17);
     for (int i = 0; i < YK_PILES; i++) {
-        solspot *s = &U.at[i];
+        solspot *s = &u->at[i];
         memset(s, 0, sizeof *s);
         s->x = t.x0 + (i < YK_FOUND ? i : i - YK_FOUND + 3) * t.pitch;
         s->y = i < YK_FOUND ? t.cy : t.ty;
         s->fan = i < YK_FOUND ? SF_COLUMN : SF_PILE;
         s->room = t.room;
     }
+}
+
+static void layout(box b)
+{
+    U.b = b;
+    place(&U, b);
 }
 
 static void begin(void)
@@ -115,12 +120,23 @@ static void thumb(int v, int size, uint8_t *rgba)
     solui_paint_column(rgba, size, DECK_FRENCH, 0.83f, 0.46f, w, 2, c2, 3, 0.03f, 0.13f);
 }
 
+/* a level's tile: its deal on the table */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    static solrec r;
+    uint8_t deck[52];
+    int v = solui_level(yk_levels, YK_LEVELS, level, deck, 52);
+    yk_deal_cards(&r, v, deck);
+    solui_level_thumb(&U, place, &r, 1.35f, size, rgba);
+}
+
 static const game yukon_game = {
     .id = "yukon", .order = 342, .variants = 1,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1, .view = VIEW_OPEN,
     .tools = 1, .level_stars = level_stars, .score = score,
+    .level_thumb = level_thumb,
     .levels = YK_LEVELS, .chapters = YK_CHAPTERS, .start_random = start_random,
 };
 REGISTER_GAME(yukon_game)

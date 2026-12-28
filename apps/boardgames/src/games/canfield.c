@@ -25,12 +25,11 @@ static solui U = {.R = &cn_rules, .rec = &G, .deck = DECK_FRENCH, .waste_fan = 3
 static int dealing;
 
 /* ---- the table --------------------------------------------------------------------------------------------------- */
-static void layout(box b)
+static void place(solui *u, box b)
 {
-    U.b = b;
-    soltable t = solui_table(&U, b, 7, 2.4f, 15);
+    soltable t = solui_table(u, b, 7, 2.4f, 15);
     for (int i = 0; i < CN_PILES; i++) {
-        solspot *s = &U.at[i];
+        solspot *s = &u->at[i];
         memset(s, 0, sizeof *s);
         int col = i < CN_RESERVE ? i + 3 : i == CN_RESERVE ? 0 : i < CN_STOCK ? i - CN_FOUND + 3 : i - CN_STOCK;
         s->x = t.x0 + col * t.pitch;
@@ -39,6 +38,12 @@ static void layout(box b)
         s->room = t.room;
         s->tight = i == CN_RESERVE;             /* the reserve's backs close together */
     }
+}
+
+static void layout(box b)
+{
+    U.b = b;
+    place(&U, b);
 }
 
 static void begin(void)
@@ -118,12 +123,23 @@ static void thumb(int v, int size, uint8_t *rgba)
     solui_paint_column(rgba, size, DECK_FRENCH, 0.67f, 0.5f, w, 0, pile, 3, 0, 0.14f);
 }
 
+/* a level's tile: its deal on the table */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    static solrec r;
+    uint8_t deck[52];
+    int v = solui_level(cn_levels, CN_LEVELS, level, deck, 52);
+    cn_deal_cards(&r, v, deck);
+    solui_level_thumb(&U, place, &r, 1.4f, size, rgba);
+}
+
 static const game canfield_game = {
     .id = "canfield", .order = 347, .variants = 1,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1, .view = VIEW_OPEN,
     .tools = 1, .level_stars = level_stars, .score = score,
+    .level_thumb = level_thumb,
     .levels = CN_LEVELS, .chapters = CN_CHAPTERS, .start_random = start_random,
 };
 REGISTER_GAME(canfield_game)

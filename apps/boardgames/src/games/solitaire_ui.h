@@ -883,31 +883,39 @@ static inline void solui_fill(uint8_t *rgba, int size, int x0, int y0, int x1, i
         }
 }
 
-/* a card of a level's tile, w wide, its top left at (x, y): its small face or its back when all of it shows; one
- * under others (seen: the pixels across and down left to see) an ivory edge with a stroke of its colour */
-static inline void solui_mini(uint8_t *rgba, int size, int deck, int card, int x, int y, int w, int seen_x, int seen_y)
+/* a card of a level's tile, w wide, its middle's x and its top y: its small face when all of it shows; one under others
+ * a strip (sw wide, seen: the pixels down left to see): its back's green, or an ivory edge with a stroke of its colour */
+static inline void solui_mini(uint8_t *rgba, int size, int deck, int card, float x, float y, int w, int sw, int seen)
 {
     static const uint8_t ivory[3] = {250, 244, 230}, rim[3] = {120, 100, 76}, red[3] = {196, 40, 36},
-                         black[3] = {40, 34, 34};
-    int h = (int)(SOLUI_ASPECT * w + 0.5f), a = seen_x > 0 ? seen_x : w, b = seen_y > 0 ? seen_y : h;
-    if (card == CARD_NONE || (a == w && b == h)) {
-        cards_paint_at(rgba, size, deck, card, x + w / 2.0f, y + h / 2.0f, w);
+                         black[3] = {40, 34, 34}, green[3] = {62, 112, 88}, dark[3] = {36, 66, 52};
+    if (seen <= 0) {
+        cards_paint_at(rgba, size, deck, card, x, y + 0.5f * SOLUI_ASPECT * w, w);
         return;
     }
-    solui_fill(rgba, size, x, y, x + w, y + h, rim);
-    solui_fill(rgba, size, x + 1, y + 1, x + w - 1, y + h - 1, ivory);
-    int m = b < h ? (b + 1) / 4 : h / 5, l = a < w ? (a + 1) / 4 : w / 5;
-    solui_fill(rgba, size, x + 1 + l, y + 1 + m, x + a - l, y + b - m, sol_red(card) ? red : black);
+    int x0 = (int)(x - sw / 2.0f + 0.5f), y0 = (int)(y + 0.5f), h = seen + (int)(0.3f * w), m = seen / 4;
+    solui_fill(rgba, size, x0, y0, x0 + sw, y0 + h, card == CARD_NONE ? dark : rim);
+    solui_fill(rgba, size, x0 + 1, y0 + 1, x0 + sw - 1, y0 + h, card == CARD_NONE ? green : ivory);
+    if (card != CARD_NONE)
+        solui_fill(rgba, size, x0 + sw / 5, y0 + 1 + m, x0 + sw - sw / 5, y0 + seen - m, sol_red(card) ? red : black);
 }
 
-/* a level's tile: the deal's columns (or its layout) as they lie on the table, as large as the tile takes; the piles
- * beside them are left out. place: the game's layout, the places of its piles in a box; r: the deal. The table in play
- * is not touched. */
-static inline void solui_level_thumb(const solui *of, void (*place)(solui *u, box b), solrec *r, int size, uint8_t *rgba)
+/* a card in a level's tile: the columns', a layout's, a reserve's */
+static inline int solui_in_tile(const solui *u, const solpos *p, int pile)
+{
+    int f = u->at[pile].fan;
+    return p->n[pile] && (f == SF_COLUMN || f == SF_SLOT || f == SF_FAN) && p->kind[pile] != SP_STOCK;
+}
+
+/* a level's tile: the deal's columns (or its layout) as they lie on the table, as large as the tile takes: the cards
+ * free to play grow by `grow` over the strips of the covered ones; the piles beside the columns are left out. place:
+ * the game's layout, the places of its piles in a box; r: the deal. The table in play is not touched. */
+static inline void solui_level_thumb(const solui *of, void (*place)(solui *u, box b), solrec *r, float grow, int size,
+                                     uint8_t *rgba)
 {
     static solui u;
     const solpos *p = &r->pos;
-    float x, y, x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+    float x, y, x0 = 0, y0 = 0, x1 = 0, y1 = 0, W = 0;
     for (float tall = 1.8f; tall > 0.95f; tall -= 0.1f) {   /* the tallest table whose columns fit the tile */
         u = *of;
         u.rec = r;
@@ -915,24 +923,31 @@ static inline void solui_level_thumb(const solui *of, void (*place)(solui *u, bo
         if (u.base_up > 0) u.up_step = u.base_up, u.down_step = u.base_down;
         place(&u, (box){0, 0, (float)size, tall * size});
         x0 = y0 = 1e9f, x1 = y1 = -1e9f;
-        for (int k = 0; k < p->npiles; k++)
-            for (int i = 0; u.at[k].fan != SF_PILE && p->kind[k] != SP_STOCK && i < p->n[k]; i++) {
-                solui_xy(&u, p, k, i, &x, &y);
+        W = floorf(grow * u.w);
+        for (int c = 0; c < p->npiles; c++)
+            for (int i = 0; solui_in_tile(&u, p, c) && i < p->n[c]; i++) {
+                solui_xy(&u, p, c, i, &x, &y);
                 x0 = fminf(x0, x), x1 = fmaxf(x1, x), y0 = fminf(y0, y), y1 = fmaxf(y1, y);
             }
-        if (y1 - y0 + SOLUI_ASPECT * u.w <= size) break;
+        if (y1 - y0 + SOLUI_ASPECT * W <= 0.94f * size) break;
     }
-    float w = u.w, h = SOLUI_ASPECT * w, k = y1 > y0 ? clampf((0.92f * size - h) / (y1 - y0), 1, 1.4f) : 1;   /* longer steps */
-    float dx = (size - x0 - x1 - w) / 2, dy = (size - h - (y1 - y0) * k) / 2 - y0 * k;
-    for (int c = 0; c < p->npiles; c++)
-        for (int i = 0; u.at[c].fan != SF_PILE && p->kind[c] != SP_STOCK && i < p->n[c]; i++) {
-            float nx, ny;
-            solui_xy(&u, p, c, i, &x, &y);
-            nx = x, ny = y;
-            if (i + 1 < p->n[c]) solui_xy(&u, p, c, i + 1, &nx, &ny);
-            solui_mini(rgba, size, u.deck, i < p->down[c] ? CARD_NONE : p->c[c][i], (int)(x + dx + 0.5f),
-                       (int)(y * k + dy + 0.5f), (int)w, (int)(nx - x + 0.5f), (int)((ny - y) * k + 0.5f));
-        }
+    /* across, all of the tile; down, longer steps to near its foot, a little under its top (the level's number) */
+    float H = SOLUI_ASPECT * W, kx = x1 > x0 ? fminf((size - W) / (x1 - x0), 1.3f) : 1;
+    float ky = y1 > y0 ? clampf((0.88f * size - H) / (y1 - y0), 0.5f, 2.4f) : 1, tall = (y1 - y0) * ky + H;
+    float ox = (size - (x1 - x0) * kx) / 2, oy = fminf(0.08f * size, (size - tall) / 2) + fmaxf(0, 0.44f * (0.88f * size - tall));
+    int sw = (int)fminf(W, 0.98f * u.w * kx);
+    for (int top = 0; top < 2; top++)           /* the strips, then the cards that show whole */
+        for (int c = 0; c < p->npiles; c++)
+            for (int i = 0; solui_in_tile(&u, p, c) && i < p->n[c]; i++) {
+                int last = i + 1 == p->n[c];
+                if (last != top) continue;
+                float nx, ny;
+                solui_xy(&u, p, c, i, &x, &y);
+                nx = x, ny = y;
+                if (!last) solui_xy(&u, p, c, i + 1, &nx, &ny);
+                solui_mini(rgba, size, u.deck, i < p->down[c] ? CARD_NONE : p->c[c][i], ox + (x - x0) * kx,
+                           oy + (y - y0) * ky, (int)W, sw, last ? 0 : (int)fmaxf(1, (ny - y) * ky + 0.5f));
+            }
 }
 
 /* the token: two cards, one over the other */

@@ -25,18 +25,17 @@ static int dealing;
 /* ---- the table --------------------------------------------------------------------------------------------------- */
 /* the peaks' cards side by side, or overlapping a little on a narrow screen (each card's index still shows): the
  * cards as big as the room allows */
-static void layout(box b)
+static void place(solui *u, box b)
 {
-    U.b = b;
     int wide = b.w > b.h;
     float k = wide ? 0.44f : 0.5f;              /* a row's step down, in card heights */
     float w = floorf(fminf(b.w / (9 * 0.8f + 1.1f), b.h / ((3 * k + 2) * SOLUI_ASPECT + 0.95f))), h = SOLUI_ASPECT * w;
     float pitch = clampf((b.w - 1.1f * w) / 9, 0.8f * w, 1.06f * w), vs = k * h, cx = b.x + b.w / 2;
     float gap = fminf(1.2f * w, fmaxf(0.6f * w, (b.h - 3 * vs - 2 * h) / 3));
     float tall = 3 * vs + h + gap + h, top = b.y + (b.h - tall) / 2 + h / 2;
-    U.w = w;
+    u->w = w;
     for (int i = 0; i < TP_PILES; i++) {
-        solspot *s = &U.at[i];
+        solspot *s = &u->at[i];
         memset(s, 0, sizeof *s);
         s->fan = i < TP_STOCK ? SF_SLOT : SF_PILE;
         if (i < TP_STOCK) {
@@ -47,6 +46,12 @@ static void layout(box b)
             s->y = top + 3 * vs + h + gap;
         }
     }
+}
+
+static void layout(box b)
+{
+    U.b = b;
+    place(&U, b);
 }
 
 static void begin(void)
@@ -164,12 +169,23 @@ static void thumb(int v, int size, uint8_t *rgba)
     free(a);
 }
 
+/* a level's tile: its deal on the table */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    static solrec r;
+    uint8_t deck[52];
+    int v = solui_level(tp_levels, TP_LEVELS, level, deck, 52);
+    tp_deal_cards(&r, v, deck);
+    solui_level_thumb(&U, place, &r, 1.3f, size, rgba);
+}
+
 static const game threepeaks_game = {
     .id = "threepeaks", .order = 346, .variants = TP_VARIANTS,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1, .view = VIEW_OPEN,
     .tools = 1, .level_stars = level_stars, .score = score,
+    .level_thumb = level_thumb,
     .levels = TP_LEVELS, .chapters = TP_CHAPTERS, .start_random = start_random,
 };
 REGISTER_GAME(threepeaks_game)
