@@ -5192,21 +5192,25 @@ static void draw_cards(void)
 
 /* ---- the level screen -------------------------------------------------------------------------------------------- */
 /* a level's picture (game.level_thumb) at the size shown, kept for the chapter shown (a texture a tile); made again
- * when the level's best changes (a puzzle solved may show its picture) */
+ * when the level's best changes (a puzzle solved may show its picture), the theme or the way the screen is held */
 static SDL_Texture *lv_pic[CHAPTER_MAX];
-static int lv_key[CHAPTER_MAX][4];
+static int lv_key[CHAPTER_MAX][5];
+
+/* what the pictures follow besides the level: the theme (light boards), the screen upright (boards turned with it) */
+static int level_look(void) { return (TH.dark ? 1 : 0) + (ui.h > ui.w ? 2 : 0); }
 
 static int level_pic_made(int i, int level, int size)
 {
     const int *key = lv_key[i];
-    return lv_pic[i] && key[0] == cur && key[1] == level && key[2] == size && key[3] == LV.best[level];
+    return lv_pic[i] && key[0] == cur && key[1] == level && key[2] == size && key[3] == LV.best[level] &&
+           key[4] == level_look();
 }
 
 /* (painted a few at a time, as the cards' pictures: NULL meanwhile, the tile shows its number; ahead: now) */
 static SDL_Texture *level_pic_ex(int i, int level, int size, int ahead)
 {
     SDL_Texture **t = lv_pic;
-    int (*key)[4] = lv_key;
+    int (*key)[5] = lv_key;
     if (size < 4 || i < 0 || i >= CHAPTER_MAX) return NULL;
     if (level_pic_made(i, level, size)) return t[i];
     if (!ahead && !paint_may()) return NULL;
@@ -5222,6 +5226,7 @@ static SDL_Texture *level_pic_ex(int i, int level, int size, int ahead)
     key[i][1] = level;
     key[i][2] = size;
     key[i][3] = LV.best[level];
+    key[i][4] = level_look();
     return t[i];
 }
 

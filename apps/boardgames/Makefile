@@ -132,7 +132,14 @@ $(B)/host/arcade_app_test: $(D)/tests/arcade_app.c $(SRC) $(HDR) $(call arc_deps
 	gcc $(CFLAGS) $(ARC_DEF) $(ARC_INC) $(shell sdl2-config --cflags) -o $@ $< $(B)/host/arcade_shell.o \
 	    $(filter-out %/shell.c,$(SRC)) $(call arc_link,host) -Wl,--wrap=SDL_QueueAudio $(shell sdl2-config --libs) -lm
 
+# the level pages' pictures: tests/level_thumbs.c with the whole app (it takes src/shell.c in)
+$(B)/host/level_thumbs: $(D)/tests/level_thumbs.c $(SRC) $(HDR) $(call arc_deps,host)
+	@mkdir -p $(@D)
+	gcc $(CFLAGS) $(ARC_DEF) $(shell sdl2-config --cflags) -o $@ $< $(filter-out %/shell.c,$(SRC)) \
+	    $(call arc_link,host) -Wl,--wrap=ui_random,--wrap=ui_save_set,--wrap=ui_sound $(shell sdl2-config --libs) -lm
+
 test: $(if $(filter all chess,$(GAMES)),$(B)/host/perft) $(patsubst $(D)/tests/%.c,$(B)/host/%,$(TESTS)) \
+      $(B)/host/level_thumbs \
       $(if $(ARCADE),$(B)/host/arcade_app_test)
 	@for t in $^; do echo "== $$t"; case $$t in */arcade_app_test) ./$$t $(B)/host;; *) ./$$t;; esac || exit 1; done
 

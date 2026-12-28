@@ -293,14 +293,15 @@ static inline void bench_mini_cell(const bench_geo *g, uint8_t *o, int size, int
                (float)g->cs, rgb);
 }
 
-/* a row's or a column's count beside the grid (q: a cell; below 0: not told): its digits, or where they would be too
- * small to read, a short bar */
-static inline void bench_mini_count(uint8_t *o, int w, int h, int size, int value, float cx, float cy, float q,
-                                    const uint8_t rgb[3])
+/* a row's (way 0) or a column's count beside the grid (q: a cell; below 0: not told; most: the greatest it can be): its
+ * digits, or where they would be too small to read, a bar out of the grid as long as it is large */
+static inline void bench_mini_count(uint8_t *o, int w, int h, int size, int value, int most, int way, float cx, float cy,
+                                    float q, const uint8_t rgb[3])
 {
     if (value < 0) return;
     if (q >= BENCH_MINI_DIGIT * size) puz_digits(o, w, h, value, cx, cy, 0.7f * q, rgb, 1, 1);
-    else puz_ink_rect(o, w, h, cx - 0.2f * q, cy - 0.09f * q, cx + 0.2f * q, cy + 0.09f * q, BENCH_MINI_INK, 0.8f);
+    else if (value) bench_mini_bar(o, w, h, way ? cx : cx + 0.36f * q, way ? cy + 0.36f * q : cy, -!way, -way, q, 0.72f * q,
+                                   fminf(1, value / (float)most));
 }
 
 static inline void bench_cell_xy(const bench_geo *g, int c, float *x, float *y)   /* a cell's top left corner */

@@ -486,8 +486,8 @@ static void level_thumb(int level, int size, uint8_t *rgba)
     paint_board(b, n, c, f, c >= 14);
     if (!digits) {
         art_fig *g = art_fig_new();
-        art_ellipse(g, ART_PART, 0.5f, 0.5f, 0.45f, 0.45f);
-        art_fig_paint(disc, d, g, BRASS, BRASS_DARK, fmaxf(0.06f, 1.3f / d), 0.15f);
+        art_ellipse(g, ART_PART, 0.5f, 0.5f, 0.42f, 0.42f);
+        art_fig_paint(disc, d, g, BRASS_DARK, PUZ_INK, fmaxf(0.06f, 1.3f / d), 0.15f);
     }
     for (int i = 0; i < p.nisl; i++) {
         float x = f + (p.ix[i] + 0.5f) * c, y = f + (p.iy[i] + 0.5f) * c;

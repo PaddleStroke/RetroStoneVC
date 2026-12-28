@@ -683,7 +683,8 @@ static void level_thumb(int level, int size, uint8_t *rgba)
     for (int way = 0; way < 2; way++)
         for (int i = 0; i < n; i++) {
             float at = ox + (i + 0.5f) * q, in = ox - 0.55f * BAND * q;
-            bench_mini_count(b, S, S, size, way ? T.cols[i] : T.rows[i], way ? at : in, way ? in : at, (float)q, CLUE);
+            bench_mini_count(b, S, S, size, way ? T.cols[i] : T.rows[i], n, way, way ? at : in,
+                             way ? in : at, (float)q, CLUE);
         }
     art_blend(rgba, size, size, b, S, S, (size - S) / 2, (size - S) / 2);
     free(b);

@@ -400,7 +400,8 @@ static void level_thumb(int level, int size, uint8_t *rgba)
     for (int way = 0; way < 2; way++)
         for (int i = 0; i < p.n; i++) {
             float at = (i + 0.5f) * g.cs, in = BAND * g.cs / 2;
-            bench_mini_count(b, g.w, g.h, size, p.count[way][i], way ? g.ox + at : g.ox - in,
+            bench_mini_count(b, g.w, g.h, size, p.count[way][i], (p.n + 1) / 2, way,
+                             way ? g.ox + at : g.ox - in,
                              way ? g.oy - in : g.oy + at, (float)g.cs, COUNT);
         }
     bench_mini_close(&g, b, size, rgba);

@@ -485,8 +485,11 @@ static void level_thumb(int level, int size, uint8_t *rgba)
     if (!b) return;
     paint_board(b, n, c, f, fw, c >= BENCH_MINI_DIGIT * size);
     for (int k = 0; k < n * n; k++)
-        if (T.p.clue[k] >= 0)
-            bench_mini(b, w, w, size, T.p.clue[k], f + (k % n + 0.5f) * c, f + (k / n + 0.5f) * c, (float)c, PUZ_INK);
+        if (T.p.clue[k] >= 0) {
+            float x = f + (k % n + 0.5f) * c, y = f + (k / n + 0.5f) * c, r = (0.1f + 0.08f * T.p.clue[k]) * c;
+            if (c >= BENCH_MINI_DIGIT * size) bench_mini(b, w, w, size, T.p.clue[k], x, y, (float)c, PUZ_INK);
+            else puz_ink_rect(b, w, w, x - r, y - r, x + r, y + r, BENCH_MINI_INK, 0.9f);   /* larger for a larger number */
+        }
     art_blend(rgba, size, size, b, w, w, (size - w) / 2, (size - w) / 2);
     free(b);
 }
