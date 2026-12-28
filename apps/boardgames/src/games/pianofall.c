@@ -745,10 +745,10 @@ static int script(const char *moves)
 /* a small board of lanes over a keyboard, bars falling in it: (lane, top, foot) as parts of the board's height, the
  * lane counted in white keys (+0.5: the black key past that white one) */
 #define KEYS_LEN 2.4f                          /* the little keyboard's keys: short, the board above it tall */
-static void paint_scene(uint8_t *o, int size, int n, const float (*bars)[3], int nb, uint32_t lit)
-{
+static void paint_lanes(uint8_t *o, int size, int w, int first, int n, const float (*bars)[3], int nb, uint32_t lit)
+{                                               /* w: its width; first: its first white key (0 a C .. 6 a B) */
     memset(o, 0, (size_t)size * size * 4);
-    int w = (int)(0.92f * size), q = (w - 2) / n, f = q > 12 ? q / 6 : 2;
+    int q = (w - 2) / n, f = q > 12 ? q / 6 : 2;
     int kbh = (int)(KEYS_LEN * q) + q / 2 + 1 + 2 * f, x0 = (size - w) / 2, ky0 = size - kbh - (int)(0.02f * size);
     int by0 = (int)(0.04f * size), bh0 = ky0 - by0 + f;
     static const uint8_t dark[3] = {26, 22, 24};
@@ -765,7 +765,12 @@ static void paint_scene(uint8_t *o, int size, int n, const float (*bars)[3], int
     }
     art_roundrect_put(o, size, size, x0 + f, line, n * q, (int)fmaxf(2, 0.025f * size), 0,
                       (const uint8_t[3]){214, 170, 84}, 1);
-    pk_paint_keyboard(o, size, size, x0, ky0, w, n, KEYS_LEN, lit);
+    pk_paint_keys(o, size, size, x0, ky0, w, first, n, KEYS_LEN, lit);
+}
+
+static void paint_scene(uint8_t *o, int size, int n, const float (*bars)[3], int nb, uint32_t lit)
+{
+    paint_lanes(o, size, (int)(0.92f * size), 0, n, bars, nb, lit);
 }
 
 static void thumb(int variant, int size, uint8_t *rgba)
@@ -801,6 +806,28 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
     paint_scene(rgba, size, 7, all[c], nb[c], 0);
 }
 
+/* a level's tile: its song's first bars about to fall, over its own keyboard. A stretch of the music, not of the time:
+ * a quick song's bars stay as tall as a slow one's */
+#define TILE_SIXTEENTHS 20
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    pfl_game g;
+    pfl_load(&g, level);
+    float b[24][3], span = TILE_SIXTEENTHS * 15000.0f / (g.bpm > 0 ? g.bpm : 100);
+    int nb = 0, n = pfl_whites(&g), q = ((int)(0.96f * size) - 2) / (n > 0 ? n : 1);
+    if (n < 1 || q < 3) return;
+    for (int i = 0; i < g.n && nb < 24; i++) {
+        float foot = 0.93f - (g.note[i].t - g.note[0].t) / span, top = foot - g.note[i].len / span + 0.018f;
+        if (foot <= 0.03f) break;
+        int wi = 0;                             /* the white keys below it */
+        for (int p = g.low; p < g.note[i].pitch; p++) wi += !pfl_black(p);
+        b[nb][0] = pfl_black(g.note[i].pitch) ? wi - 0.5f : (float)wi;
+        b[nb][1] = fmaxf(top, 0);
+        b[nb++][2] = foot;
+    }
+    paint_lanes(rgba, size, n * q + 2, pk_white_of(g.low % 12), n, (const float (*)[3])b, nb, 0);
+}
+
 static void token(int player, int size, uint8_t *rgba)   /* an ivory disc, a note on it */
 {
     (void)player;
@@ -814,7 +841,7 @@ static const game pianofall_game = {
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1, .fill = 1, .tools = TOOLS,
-    .levels = PFL_LEVEL_COUNT, .chapters = PFL_CHAPTER_COUNT, .start_random = start_random,
+    .levels = PFL_LEVEL_COUNT, .level_thumb = level_thumb, .chapters = PFL_CHAPTER_COUNT, .start_random = start_random,
     .chapter_icon = chapter_icon, .level_stars = level_stars, .score = score, .finger = finger,
 };
 REGISTER_GAME(pianofall_game)

@@ -24,6 +24,7 @@
 #include "games/melody.h"
 #include "games/pianokit.h"
 #include "games/puzzles.h"
+#include "games/pzkit.h"
 #include "shell.h"
 #include "text.h"
 
@@ -821,12 +822,62 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)   /* a keyboard, 
     pk_paint_keyboard(rgba, size, size, (size - w) / 2, (int)(0.1f * size), w, 5, 3.6f, LIT[c]);
 }
 
+/* a level's tile: the staff with a dot a note, all on the middle line as the game shows them before any is found, over
+ * its keyboard. The notes are the answer: only the stretch of keys the tune stays in is lit, whole, five white keys at
+ * least (a tune of one note would give it away) */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    const mel_level *L = mel_level_at(level);
+    int lo = MEL_HIGH, hi = MEL_LOW, whites = L->whites > 0 ? L->whites : 8;
+    for (int i = 0; i < L->n; i++) lo = L->p[i] < lo ? L->p[i] : lo, hi = L->p[i] > hi ? L->p[i] : hi;
+    int a = (lo - MEL_LOW) / 12 * 7 + white_of((lo - MEL_LOW) % 12);   /* its ends, in white keys */
+    int b = (hi - MEL_LOW) / 12 * 7 + white_of((hi - MEL_LOW) % 12) + mel_black(hi);
+    for (int up = 1; b - a < 4 && (a > 0 || b < whites - 1); up = !up) {
+        if (up && b < whites - 1) b++;
+        else if (!up && a > 0) a--;
+    }
+    uint32_t lit = 0;
+    for (int k = 0; k <= MEL_HIGH - MEL_LOW; k++) {
+        int w = k / 12 * 7 + white_of(k % 12);
+        if (w >= a && w <= b && !(w == b && mel_black(k + MEL_LOW))) lit |= 1u << k;
+    }
+    int q = ((int)(0.97f * size) - 2) / whites, f = q > 12 ? q / 6 : 2, kw2 = whites * q + 2 * f;
+    float len = (0.44f * size - 0.5f * q) / q;
+    int kh2 = q / 2 + 1 + (int)(len * q) + 2 * f, top = (int)(0.02f * size);
+    pk_paint_keyboard(rgba, size, size, (size - kw2) / 2, size - top - kh2, whites * q + 2, whites, len, lit);
+    /* the staff's plank, one row or as many as its dots need */
+    int fr2 = (int)fmaxf(2, 0.02f * size), pw = kw2 - 2 * fr2, ph = size - kh2 - 3 * top - 2 * fr2;
+    uint8_t *o = malloc((size_t)(pw + 2 * fr2) * (ph + 2 * fr2) * 4);
+    if (!o) return;
+    int W2 = pw + 2 * fr2, H2 = ph + 2 * fr2, nr = L->n <= 14 ? 1 : 2, per = (L->n + nr - 1) / nr;
+    art_plank(pw, ph, fr2, o);
+    float gap = ph / (nr * 6.0f), t = fmaxf(1, 0.007f * size), step = fminf(0.15f * size, (pw - 0.5f * gap) / per);
+    float r = fminf(0.4f * step, 0.045f * size);
+    for (int row = 0; row < nr; row++) {
+        float mid = floorf(fr2 + (row + 0.5f) * ph / nr) + 0.5f;
+        for (int l = -2; l <= 2; l++) {
+            float y = floorf(mid + l * gap);
+            puz_ink_rect(o, W2, H2, fr2 + 2, y, W2 - fr2 - 2, y + t, INK, 0.62f);
+        }
+        int in = row < nr - 1 ? per : L->n - row * per;
+        for (int i = 0; i < in; i++) {
+            float x = W2 / 2.0f + (i - (in - 1) / 2.0f) * step;
+            int first = !row && !i;             /* the next to find: larger, in gold light, as in the game */
+            if (first) pzk_stroke(o, W2, H2, x, mid, x, mid, 1.75f * r, GOLD, 0.9f);
+            pzk_stroke(o, W2, H2, x, mid, x, mid, first ? 1.2f * r : r, (const uint8_t[3]){70, 48, 32}, 1);
+        }
+    }
+    art_blend(rgba, size, size, o, W2, H2, (size - W2) / 2, top);
+    free(o);
+}
+
 static const game melody_game = {
     .id = "melody", .order = 449, .variants = MEL_VARIANTS + 1,   /* (the last one: free play) */
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1, .fill = 1, .tools = TOOLS,
-    .levels = MEL_LEVEL_COUNT, .chapters = MEL_CHAPTER_COUNT, .start_random = start_random, .chapter_icon = chapter_icon,
+    .levels = MEL_LEVEL_COUNT, .level_thumb = level_thumb,
+    .chapters = MEL_CHAPTER_COUNT, .start_random = start_random, .chapter_icon = chapter_icon,
     .level_stars = level_stars, .finger = finger,
 };
 REGISTER_GAME(melody_game)

@@ -496,6 +496,28 @@ static void thumb(int variant, int size, uint8_t *rgba)
     pair_pic(&p, size, 0, rgba);
 }
 
+/* one grid of a puzzle alone on its plank (its first) */
+static void single_pic(const sdf_puzzle *p, int size, uint8_t *rgba)
+{
+    pair_geo g;
+    int fr = (int)fmaxf(2, size * BENCH_FRAME), q = (size - 2 * fr) / (p->w > p->h ? p->w : p->h);
+    if (q < 1) return;
+    memset(&g, 0, sizeof g);
+    g.q = q;
+    g.fr = fr;
+    g.pw = p->w * q + 2 * fr;
+    g.ph = p->h * q + 2 * fr;
+    g.gx[0] = g.gy[0] = (float)fr;
+    uint8_t *b = malloc((size_t)g.pw * g.ph * 4);
+    if (!b) return;
+    art_plank(g.pw - 2 * fr, g.ph - 2 * fr, fr, b);
+    uint8_t *cache[SDF_COLOURS * SDF_SYMBOLS] = {0};
+    paint_grid(b, &g, p, 0, cache);
+    for (int i = 0; i < SDF_COLOURS * SDF_SYMBOLS; i++) free(cache[i]);
+    art_blend(rgba, size, size, b, g.pw, g.ph, (size - g.pw) / 2, (size - g.ph) / 2);
+    free(b);
+}
+
 /* a chapter's tab: its first level's grid alone */
 static void chapter_icon(int chapter, int size, uint8_t *rgba)
 {
@@ -503,23 +525,14 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
     sdf_puzzle p;
     if (!sdf_decode(sdf_levels[ch * SDF_LEVELS / SDF_CHAPTERS], &p)) return;
     p.n = 0;
-    pair_geo g;
-    int fr = (int)fmaxf(2, size * BENCH_FRAME), q = (size - 2 * fr) / (p.w > p.h ? p.w : p.h);
-    if (q < 1) return;
-    memset(&g, 0, sizeof g);
-    g.q = q;
-    g.fr = fr;
-    g.pw = p.w * q + 2 * fr;
-    g.ph = p.h * q + 2 * fr;
-    g.gx[0] = g.gy[0] = (float)fr;
-    uint8_t *b = malloc((size_t)g.pw * g.ph * 4);
-    if (!b) return;
-    art_plank(g.pw - 2 * fr, g.ph - 2 * fr, fr, b);
-    uint8_t *cache[SDF_COLOURS * SDF_SYMBOLS] = {0};
-    paint_grid(b, &g, &p, 0, cache);
-    for (int i = 0; i < SDF_COLOURS * SDF_SYMBOLS; i++) free(cache[i]);
-    art_blend(rgba, size, size, b, g.pw, g.ph, (size - g.pw) / 2, (size - g.ph) / 2);
-    free(b);
+    single_pic(&p, size, rgba);
+}
+
+/* a level's tile: its first grid as the player sees it, never both (a difference would show) */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    sdf_puzzle p;
+    if (sdf_decode(sdf_levels[level], &p)) single_pic(&p, size, rgba);
 }
 
 static const game spotdiff_game = {
@@ -527,7 +540,8 @@ static const game spotdiff_game = {
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1,
-    .levels = SDF_LEVELS, .chapters = SDF_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
+    .levels = SDF_LEVELS, .level_thumb = level_thumb,
+    .chapters = SDF_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
     .score = score, .level_stars = stars, .fill = 1, .tools = TOOLS,
 };
 REGISTER_GAME(spotdiff_game)

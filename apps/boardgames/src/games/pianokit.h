@@ -338,9 +338,11 @@ static inline void pk_paint_glyph(uint8_t *o, int w, int h, float x, float y, fl
     free(b);
 }
 
-/* a little keyboard painted into a picture: its case at (x, y), w wide, n white keys from a C, each len times as long
- * as wide (3.6: a piano's), the keys lit (bit i: the key i semitones above that C) */
-static inline void pk_paint_keyboard(uint8_t *o, int pw, int ph, int x, int y, int w, int n, float len, uint32_t lit)
+/* a little keyboard painted into a picture: its case at (x, y), w wide, n white keys from the white key `first` (0 a C
+ * .. 6 a B), each len times as long as wide (3.6: a piano's), the keys lit (bit i: the key i semitones above the C at
+ * or below its first key) */
+static inline void pk_paint_keys(uint8_t *o, int pw, int ph, int x, int y, int w, int first, int n, float len,
+                                 uint64_t lit)
 {
     int q = (w - 2) / n, f = q > 12 ? q / 6 : 2, khh = (int)(len * q), lp = q / 2 + 1;
     if (q < 3) return;
@@ -351,15 +353,15 @@ static inline void pk_paint_keyboard(uint8_t *o, int pw, int ph, int x, int y, i
     if (c && k && b && bq > 1) {
         pk_paint_case(iw, ih, f, lp, c);
         for (int i = 0; i < n; i++) {
-            int key = i / 7 * 12 + (const int[7]){0, 2, 4, 5, 7, 9, 11}[i % 7];
+            int j = first + i, key = j / 7 * 12 + (const int[7]){0, 2, 4, 5, 7, 9, 11}[j % 7];
             pk_paint_white(q - 1, khh, 0, lit >> key & 1, k);
             for (int yy = 0; yy < khh; yy++)
                 memcpy(c + 4 * ((size_t)(f + lp + yy) * cw + f + i * q), k + 4 * (size_t)yy * (q - 1), (size_t)(q - 1) * 4);
         }
         for (int i = 0; i + 1 < n; i++) {
-            int m = i % 7;
+            int j = first + i, m = j % 7;
             if (m == 2 || m == 6) continue;
-            int key = i / 7 * 12 + (const int[7]){1, 3, 0, 6, 8, 10, 0}[m];
+            int key = j / 7 * 12 + (const int[7]){1, 3, 0, 6, 8, 10, 0}[m];
             pk_paint_black(bq, bhh, 0, lit >> key & 1, b);
             art_blend(c, cw, ch, b, bq, bhh, f + (i + 1) * q - bq / 2, f + lp);
         }
@@ -368,6 +370,12 @@ static inline void pk_paint_keyboard(uint8_t *o, int pw, int ph, int x, int y, i
     free(c);
     free(k);
     free(b);
+}
+
+/* the same from a C */
+static inline void pk_paint_keyboard(uint8_t *o, int pw, int ph, int x, int y, int w, int n, float len, uint32_t lit)
+{
+    pk_paint_keys(o, pw, ph, x, y, w, 0, n, len, lit);
 }
 
 static inline void pk_paint_badge(int d, uint8_t *o)   /* sound off: a crossed-out speaker on a dark disc */
