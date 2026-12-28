@@ -89,6 +89,28 @@ static inline void bench_mini(uint8_t *o, int w, int h, int size, int value, flo
     else puz_ink_rect(o, w, h, cx - 0.22f * q, cy - 0.22f * q, cx + 0.22f * q, cy + 0.22f * q, BENCH_MINI_INK, 0.9f);
 }
 
+/* the same where every cell has a number (most: the greatest): its digit, or its cell inked the darker the greater the
+ * number, as squares alike everywhere would make every level look the same */
+#define BENCH_MINI_LEAST 0.088f                 /* the least height of a digit there, a part of the picture */
+static inline void bench_mini_full(uint8_t *o, int w, int h, int size, int value, int most, float cx, float cy, float q,
+                                   const uint8_t rgb[3])
+{
+    if (0.72f * q >= BENCH_MINI_LEAST * size) puz_digits(o, w, h, value, cx, cy + 0.03f * q, 0.72f * q, rgb, 1, 1);
+    else puz_ink_rect(o, w, h, cx - 0.42f * q, cy - 0.42f * q, cx + 0.42f * q, cy + 0.42f * q, BENCH_MINI_INK,
+                      0.9f * value / most);
+}
+
+/* a count at a grid's edge too small to read in a level's tile: a bar out of the grid from (x, y), the middle of its
+ * cell's side, one way (dx, dy), as long as the count is large (part: 0..1 of len) */
+static inline void bench_mini_bar(uint8_t *o, int w, int h, float x, float y, int dx, int dy, float q, float len,
+                                  float part)
+{
+    float t = 0.28f * q, a = 0.12f * len, b = a + 0.76f * len * (0.2f + 0.8f * part);
+    float x0 = x + dx * a, x1 = x + dx * b, y0 = y + dy * a, y1 = y + dy * b;
+    if (dx) puz_ink_rect(o, w, h, fminf(x0, x1), y - t, fmaxf(x0, x1), y + t, PUZ_INK, 0.75f);
+    else puz_ink_rect(o, w, h, x - t, fminf(y0, y1), x + t, fmaxf(y0, y1), PUZ_INK, 0.75f);
+}
+
 /* the woods' tones, factors on the house plank (the grain stays): tiles, regions */
 #define BENCH_TONES 6
 static const float BENCH_TONE[BENCH_TONES][3] = {
@@ -99,6 +121,37 @@ static const float BENCH_TONE[BENCH_TONES][3] = {
     {0.99f, 1.02f, 0.86f},                      /* olive ash */
     {0.93f, 0.74f, 0.64f},                      /* padauk, faded */
 };
+
+static const uint8_t BENCH_GROUP_TONES[4] = {0, 1, 3, 4};   /* BENCH_TONE: the regions' and cages' woods */
+
+/* groups of cells (lab: each cell's, n of them, on a grid cols x rows) given tones 0..3 so that no two side by side
+ * share one (greedily) */
+static inline void bench_colour(const uint8_t *lab, int cols, int rows, int n, uint8_t *tone)
+{
+    for (int k = 0; k < n; k++) {
+        unsigned used = 0;
+        for (int c = 0; c < cols * rows; c++) {
+            if (lab[c] != k) continue;
+            int nb[4] = {c % cols ? c - 1 : -1, c % cols < cols - 1 ? c + 1 : -1, c >= cols ? c - cols : -1,
+                         c < cols * (rows - 1) ? c + cols : -1};
+            for (int i = 0; i < 4; i++)
+                if (nb[i] >= 0 && lab[nb[i]] < k) used |= 1u << tone[lab[nb[i]]];
+        }
+        int t = 0;
+        while (t < 3 && used >> t & 1) t++;
+        tone[k] = (uint8_t)t;
+    }
+}
+
+/* a cell of the picture (w wide) tinted by a wood's tone, softened by k (0: none, 1: the whole tone) */
+static inline void bench_tint(uint8_t *o, int w, float x0, float y0, float x1, float y1, const float tone[3], float k)
+{
+    for (int y = (int)y0; y < (int)y1; y++)
+        for (int x = (int)x0; x < (int)x1; x++) {
+            uint8_t *p = o + 4 * ((size_t)y * w + x);
+            for (int i = 0; i < 3; i++) p[i] = (uint8_t)clampf(p[i] * (1 + k * (tone[i] - 1)), 0, 255);
+        }
+}
 
 /* a wooden tile, w x h: the plank tinted (tone: a factor per channel, the grain stays), rounded (rad) and bevelled */
 static inline void bench_tile(uint8_t *o, int w, int h, float rad, const float tone[3])

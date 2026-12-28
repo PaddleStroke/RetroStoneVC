@@ -57,9 +57,18 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
         svu_icon(rgba, size, &s, p);
 }
 
+/* a level's tile: its regions, each in its own wood, and its clues' cells */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    sv_shape s;
+    uint8_t p[SV_CELLS];
+    if (jsu_shape(&s, p, jsu_levels[level])) svu_small(rgba, size, &s, p, 1);
+}
+
 static const game jigsawsudoku_game = {
     .id = "jigsawsudoku", .order = 352, .variants = JSU_VARIANTS, .thumb = thumb, .start = start,
     SVU_GAME_FIELDS,
     .levels = JSU_LEVELS, .chapters = JSU_CHAPTERS, .start_random = start_random, .chapter_icon = chapter_icon,
+    .level_thumb = level_thumb,
 };
 REGISTER_GAME(jigsawsudoku_game)

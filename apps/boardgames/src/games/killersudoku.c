@@ -54,9 +54,17 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
         svu_icon(rgba, size, &s, NULL);
 }
 
+/* a level's tile: its cages, each in its own wood (their sums are too small to read there) */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    sv_shape s;
+    if (ksu_shape(&s, ksu_levels[level])) svu_small(rgba, size, &s, NULL, 1);
+}
+
 static const game killersudoku_game = {
     .id = "killersudoku", .order = 351, .variants = KSU_VARIANTS, .thumb = thumb, .start = start,
     SVU_GAME_FIELDS,
     .levels = KSU_LEVELS, .chapters = KSU_CHAPTERS, .start_random = start_random, .chapter_icon = chapter_icon,
+    .level_thumb = level_thumb,
 };
 REGISTER_GAME(killersudoku_game)

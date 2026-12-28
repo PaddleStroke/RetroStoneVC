@@ -42,34 +42,6 @@ static SDL_Texture *t_board, *t_small;
 
 /* ---- the pictures ------------------------------------------------------------------------------------------------ */
 static const uint8_t SVU_HONEY = 1;             /* BENCH_TONE: the diagonals' wood */
-static const uint8_t SVU_TONES[4] = {0, 1, 3, 4};   /* BENCH_TONE: the regions' and cages' woods, neighbours apart */
-
-/* groups of cells (lab, n of them) given tones 0..3 so that no two side by side share one (greedily) */
-static inline void svu_colour(const uint8_t *lab, int n, uint8_t *tone)
-{
-    for (int k = 0; k < n; k++) {
-        unsigned used = 0;
-        for (int c = 0; c < SV_CELLS; c++) {
-            if (lab[c] != k) continue;
-            int nb[4] = {c % 9 ? c - 1 : -1, c % 9 < 8 ? c + 1 : -1, c >= 9 ? c - 9 : -1, c < 72 ? c + 9 : -1};
-            for (int i = 0; i < 4; i++)
-                if (nb[i] >= 0 && lab[nb[i]] < k) used |= 1u << tone[lab[nb[i]]];
-        }
-        int t = 0;
-        while (t < 3 && used >> t & 1) t++;
-        tone[k] = (uint8_t)t;
-    }
-}
-
-/* a cell of the picture (w wide) tinted by a wood's tone, softened by k (0: none, 1: the whole tone) */
-static inline void svu_tint(uint8_t *o, int w, float x0, float y0, float x1, float y1, const float tone[3], float k)
-{
-    for (int y = (int)y0; y < (int)y1; y++)
-        for (int x = (int)x0; x < (int)x1; x++) {
-            uint8_t *p = o + 4 * ((size_t)y * w + x);
-            for (int i = 0; i < 3; i++) p[i] = (uint8_t)clampf(p[i] * (1 + k * (tone[i] - 1)), 0, 255);
-        }
-}
 
 /* a dashed line of ink from (x0, y0) along x (way 0) or y (way 1) for len pixels, t thick */
 static inline void svu_dashes(uint8_t *o, int w, float x0, float y0, int way, float len, float t, float dash,
@@ -132,17 +104,17 @@ static inline void svu_paint(uint8_t *o, int q, int f, const sv_shape *s, const 
     art_board_n(9, 9, q, f, 0, o);
     if (SVU_STYLE == SVU_JIGSAW) {
         uint8_t tone[9];
-        svu_colour(s->region, 9, tone);
+        bench_colour(s->region, 9, 9, 9, tone);
         for (int c = 0; c < SV_CELLS; c++) {
             float x = f + c % 9 * q, y = f + c / 9 * q;
-            svu_tint(o, w, x, y, x + q, y + q, BENCH_TONE[SVU_TONES[tone[s->region[c]]]], 0.8f);
+            bench_tint(o, w, x, y, x + q, y + q, BENCH_TONE[BENCH_GROUP_TONES[tone[s->region[c]]]], 0.8f);
         }
     }
     if (s->diag)
         for (int i = 0; i < 9; i++)
             for (int k = 0; k < 2; k++) {
                 float x = f + (k ? 8 - i : i) * q, y = f + i * q;
-                svu_tint(o, w, x, y, x + q, y + q, BENCH_TONE[SVU_HONEY], 0.9f);
+                bench_tint(o, w, x, y, x + q, y + q, BENCH_TONE[SVU_HONEY], 0.9f);
             }
     float in = fmaxf(1, 0.04f * q);
     for (int c = 0; given && c < SV_CELLS; c++)
@@ -197,28 +169,38 @@ static inline void svu_picture(uint8_t *rgba, int size, int side, int ox, int oy
     free(b);
 }
 
-/* a chapter's tab: the board of a level, small: its regions' or cages' woods (so their sizes show), the diagonals,
- * its clues' cells inked */
-static inline void svu_icon(uint8_t *rgba, int size, const sv_shape *s, const uint8_t *clues)
+/* the board of a level, small: its regions' or cages' woods (so their sizes show), the diagonals, its clues' cells
+ * inked. tile 0: a chapter's tab; 1: a level's tile, larger (finer lines, the cells ruled, a square of ink a clue) */
+static inline void svu_small(uint8_t *rgba, int size, const sv_shape *s, const uint8_t *clues, int tile)
 {
-    int side = (int)(0.8f * size), f = (int)fmaxf(1, side * 0.05f), q = (side - 2 * f) / 9, w = 9 * q + 2 * f;
+    int side = tile ? size : (int)(0.8f * size), f = (int)fmaxf(1, side * (tile ? BENCH_FRAME : 0.05f));
+    int q = (side - 2 * f) / 9, w = 9 * q + 2 * f;
     if (q < 2) return;
     uint8_t *b = calloc((size_t)w * w, 4);
     if (!b) return;
     art_board_n(9, 9, q, f, 0, b);
     uint8_t tone[SV_CELLS];
-    if (s->ncages) svu_colour(s->cage_of, s->ncages, tone);
-    else svu_colour(s->region, 9, tone);
+    if (s->ncages) bench_colour(s->cage_of, 9, 9, s->ncages, tone);
+    else bench_colour(s->region, 9, 9, 9, tone);
     for (int c = 0; c < SV_CELLS; c++) {
         float x = f + c % 9 * q, y = f + c / 9 * q;
+        int group = s->ncages ? s->cage_of[c] : s->region[c];
         if (s->ncages || SVU_STYLE == SVU_JIGSAW)
-            svu_tint(b, w, x, y, x + q, y + q, BENCH_TONE[SVU_TONES[tone[s->ncages ? s->cage_of[c] : s->region[c]]]],
-                     1);
+            bench_tint(b, w, x, y, x + q, y + q, BENCH_TONE[BENCH_GROUP_TONES[tone[group]]], 1);
         if (s->diag && (c % 10 == 0 || (c % 8 == 0 && c && c < 80)))
-            svu_tint(b, w, x, y, x + q, y + q, BENCH_TONE[SVU_HONEY], 1);
-        if (clues && clues[c]) puz_ink_rect(b, w, w, x + 0.5f, y + 0.5f, x + q - 0.5f, y + q - 0.5f, BENCH_GIVEN, 0.7f);
+            bench_tint(b, w, x, y, x + q, y + q, BENCH_TONE[SVU_HONEY], tile ? 1.5f : 1);
+        if (clues && clues[c] && tile)
+            bench_mini(b, w, w, size, clues[c], x + q / 2.0f, y + q / 2.0f, (float)q, BENCH_GIVEN);
+        else if (clues && clues[c])
+            puz_ink_rect(b, w, w, x + 0.5f, y + 0.5f, x + q - 0.5f, y + q - 0.5f, BENCH_GIVEN, 0.7f);
     }
-    float t = fmaxf(1, 0.3f * q), lo = (float)f, hi = (float)(w - f), tc = fmaxf(1, 0.16f * q);
+    float t = tile ? fmaxf(2, 0.15f * q) : fmaxf(1, 0.3f * q), lo = (float)f, hi = (float)(w - f);
+    float tc = fmaxf(1, (tile ? 0.09f : 0.16f) * q);
+    for (int i = 1; tile && i < 9; i++) {
+        float p = (float)(f + i * q);
+        puz_ink_rect(b, w, w, p - 0.5f, lo, p + 0.5f, hi, PUZ_INK, s->ncages ? 0.12f : 0.3f);
+        puz_ink_rect(b, w, w, lo, p - 0.5f, hi, p + 0.5f, PUZ_INK, s->ncages ? 0.12f : 0.3f);
+    }
     for (int c = 0; s->ncages && c < SV_CELLS; c++) {   /* the cages' outlines, fine */
         int x = c % 9, y = c / 9;
         if (x < 8 && s->cage_of[c] != s->cage_of[c + 1])
@@ -245,6 +227,11 @@ static inline void svu_icon(uint8_t *rgba, int size, const sv_shape *s, const ui
     free(b);
 }
 
+static inline void svu_icon(uint8_t *rgba, int size, const sv_shape *s, const uint8_t *clues)
+{
+    svu_small(rgba, size, s, clues, 0);
+}
+
 /* the token: a corner of a grid of 3 x 3 cells in the variant's look, a clue in dark ink and a digit in blue */
 static void token(int player, int size, uint8_t *rgba)
 {
@@ -256,9 +243,9 @@ static void token(int player, int size, uint8_t *rgba)
     for (int c = 0; c < 9; c++) {
         float x = f + c % 3 * q, y = f + c / 3 * q;
         if (SVU_STYLE == SVU_DIAGONAL && (c % 4 == 0 || c == 2 || c == 6))
-            svu_tint(b, w, x, y, x + q, y + q, BENCH_TONE[SVU_HONEY], 1);
+            bench_tint(b, w, x, y, x + q, y + q, BENCH_TONE[SVU_HONEY], 1);
         if (SVU_STYLE == SVU_JIGSAW)
-            svu_tint(b, w, x, y, x + q, y + q, BENCH_TONE[c == 0 || c == 1 || c == 3 ? 1 : 3], 0.9f);
+            bench_tint(b, w, x, y, x + q, y + q, BENCH_TONE[c == 0 || c == 1 || c == 3 ? 1 : 3], 0.9f);
     }
     float th = fmaxf(1, q * 0.05f), tk = fmaxf(1.5f, q * 0.1f);
     for (int i = 1; i < 3; i++) {

@@ -59,9 +59,19 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
         svu_icon(rgba, size, &s, p);
 }
 
+/* a level's tile: its clues' cells and the two diagonals */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    sv_shape s;
+    uint8_t p[SV_CELLS];
+    dsu_shape(&s);
+    if (sv_clues_decode(p, dsu_levels[level])) svu_small(rgba, size, &s, p, 1);
+}
+
 static const game diagonalsudoku_game = {
     .id = "diagonalsudoku", .order = 353, .variants = DSU_VARIANTS, .thumb = thumb, .start = start,
     SVU_GAME_FIELDS,
     .levels = DSU_LEVELS, .chapters = DSU_CHAPTERS, .start_random = start_random, .chapter_icon = chapter_icon,
+    .level_thumb = level_thumb,
 };
 REGISTER_GAME(diagonalsudoku_game)
