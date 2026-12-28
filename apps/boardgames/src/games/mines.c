@@ -663,11 +663,19 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
 
 static int score(void) { return G.moves; }   /* the end card's number */
 
+/* a level's tile: its field at the start, the first area open (the mines stay hidden) */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    static mns_game T;
+    if (mns_load(&T, &mns_levels[level])) paint_field(&T, size, size, rgba, 0);
+}
+
 static const game mines_game = {
     .id = "mines", .order = 440, .variants = MNS_VARIANTS,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw_all,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1, .score = score, .fill = 1, .tools = BTNS,
+    .level_thumb = level_thumb,
     .levels = MNS_LEVELS, .chapters = MNS_CHAPTERS, .start_random = start_random, .chapter_icon = chapter_icon,
     .level_stars = level_stars,
 };

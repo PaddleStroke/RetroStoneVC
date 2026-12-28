@@ -25,12 +25,11 @@ static solui U = {.R = &kl_rules, .rec = &G, .deck = DECK_FRENCH, .waste_fan = 1
 static int dealing;
 
 /* ---- the table --------------------------------------------------------------------------------------------------- */
-static void layout(box b)
+static void place(solui *u, box b)
 {
-    U.b = b;
-    soltable t = solui_table(&U, b, 7, 2.4f, 16);
+    soltable t = solui_table(u, b, 7, 2.4f, 16);
     for (int i = 0; i < KL_PILES; i++) {
-        solspot *s = &U.at[i];
+        solspot *s = &u->at[i];
         int col = i < KL_FOUND ? i : i < KL_STOCK ? i - KL_FOUND + 3 : i == KL_STOCK ? 0 : 1;
         s->x = t.x0 + col * t.pitch;
         s->y = i < KL_FOUND ? t.cy : t.ty;
@@ -38,6 +37,12 @@ static void layout(box b)
         s->room = t.room;
         s->first = 0;
     }
+}
+
+static void layout(box b)
+{
+    U.b = b;
+    place(&U, b);
 }
 
 static void begin(void)
@@ -129,12 +134,23 @@ static void thumb(int v, int size, uint8_t *rgba)
     solui_paint_column(rgba, size, DECK_FRENCH, 0.83f, 0.6f, w, 1, c2, 2, 0.03f, 0.17f);
 }
 
+/* a level's tile: its deal on the table */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    static solrec r;
+    uint8_t deck[52];
+    int v = solui_level(kl_levels, KL_LEVELS, level, deck, 52);
+    kl_deal_cards(&r, v, deck);
+    solui_level_thumb(&U, place, &r, size, rgba);
+}
+
 static const game klondike_game = {
     .id = "klondike", .order = 320, .variants = KL_VARIANTS,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1, .view = VIEW_OPEN,
     .tools = 1, .level_stars = level_stars, .score = score,
+    .level_thumb = level_thumb,
     .levels = KL_LEVELS, .chapters = KL_CHAPTERS, .start_random = start_random,
 };
 REGISTER_GAME(klondike_game)

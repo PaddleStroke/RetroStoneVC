@@ -6662,6 +6662,34 @@ static int perf(int argc, char **argv)
         printf("dumped in %.0f ms\n", perf_now() - t0);
         return 0;
     }
+    if (!strcmp(what, "levels")) {              /* --perf levels: every game's level pictures, at a phone's tile size */
+        int sz = (int)(ui.w * 0.14f);
+        uint8_t *b = calloc((size_t)sz * sz, 4);
+        double all = 0, most = 0;
+        int n = 0;
+        for (int i = 0; b && i < ngames; i++) {
+            const game *G = games[i];
+            if (!G->level_thumb) continue;
+            double sum = 0, top = 0;
+            int k = 0;
+            frame_for(i);
+            for (int l = 0; l < G->levels; l += 5, k++) {
+                memset(b, 0, (size_t)sz * sz * 4);
+                double t0 = perf_now();
+                G->level_thumb(l, sz, b);
+                double t = perf_now() - t0;
+                sum += t;
+                top = t > top ? t : top;
+            }
+            printf("levels %-16s %7.2f ms a tile, the most %7.2f\n", G->id, sum / k, top);
+            all += sum / k;
+            most = top > most ? top : most;
+            n++;
+        }
+        printf("levels: %d games at %d px: %.2f ms a tile on average, %.2f the most\n", n, sz, n ? all / n : 0, most);
+        free(b);
+        return 0;
+    }
     if (!strcmp(what, "menu") || !strcmp(what, "menu-warm")) {
         /* menu: no time between (every picture waited for); menu-warm: the idle loop's pictures painted ahead first.
          * --worker: the app's helper thread paints the menu's pictures, the frames 16.7 ms apart */

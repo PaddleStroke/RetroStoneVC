@@ -222,6 +222,22 @@ static void thumb(int variant, int size, uint8_t *rgba)
     if (variant >= 0) bench_stones(rgba, size, w, level);
 }
 
+/* a level's tile: its clues' cells, a square of ink each (nine digits a row are too small to read there) */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    const char *s = su_levels[level];
+    uint8_t p[SU_CELLS];
+    for (int c = 0; c < SU_CELLS; c++) p[c] = s[c] == '.' ? 0 : (uint8_t)(s[c] - '0');
+    int f = (int)fmaxf(1, size * BENCH_FRAME), q = (size - 2 * f) / 9, w = 9 * q + 2 * f, o = (size - w) / 2;
+    uint8_t *b = q < 2 ? NULL : calloc((size_t)w * w, 4);
+    if (!b) return;
+    paint_board(b, q, f, p);
+    for (int c = 0; c < SU_CELLS; c++)
+        if (p[c]) bench_mini(b, w, w, size, p[c], f + (c % 9 + 0.5f) * q, f + (c / 9 + 0.5f) * q, (float)q, BENCH_GIVEN);
+    art_blend(rgba, size, size, b, w, w, o, o);
+    free(b);
+}
+
 /* a chapter's tab: the board of its middle level, its boxes ruled and its clues' cells inked: fewer as the chapters
  * go */
 static void chapter_icon(int chapter, int size, uint8_t *rgba)
@@ -255,6 +271,7 @@ static const game sudoku_game = {
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1,
     .score = score, .level_stars = stars, .fill = 1, .tools = BENCH_TOOLS,
+    .level_thumb = level_thumb,
     .levels = SU_LEVELS, .chapters = SU_CHAPTERS, .start_random = start_random, .chapter_icon = chapter_icon,
 };
 REGISTER_GAME(sudoku_game)

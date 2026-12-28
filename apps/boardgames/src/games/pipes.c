@@ -607,6 +607,31 @@ static void use_tool(int t)
     if (t == 0) use_hint();
 }
 
+/* a position as a picture: the board, its pipes as they lie, the water where it has come */
+static void paint_game(const pp_game *T, int size, uint8_t *rgba)
+{
+    int dist[PP_TILES], n = T->n;
+    pp_flow(T, dist, NULL);
+    int f = (int)(size * FRAME), q = (size - 2 * f) / n, o = (size - n * q) / 2;
+    uint8_t *b = malloc((size_t)size * size * 4);
+    if (!b) return;
+    paint_board(b, size, f, n, q, o, o, T->wrap);
+    for (int t = 0; t < n * n; t++) {
+        int shape = pp_shape(T->now[t], NULL);
+        paint_tile(b, size, size, o + t % n * q, o + t / n * q, q, T->now[t],
+                   (shape == PP_END ? K_BASIN : 0) | (dist[t] >= 0 ? K_WET : 0) | (t == T->source ? K_TANK : 0));
+    }
+    art_blend(rgba, size, size, b, size, size, 0, 0);
+    free(b);
+}
+
+/* a level's tile: its pipes as they lie at the start */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    static pp_game T;
+    if (pp_decode(&T, pp_levels[level])) paint_game(&T, size, rgba);
+}
+
 /* ---- the menu's and the picker's cards: a board of the size, part of it turned right and full of water ---------- */
 static void thumb(int variant, int size, uint8_t *rgba)
 {
@@ -621,19 +646,7 @@ static void thumb(int variant, int size, uint8_t *rgba)
     }
     pp_game T;
     pp_load(&T, n, wrap, source, sol, now);
-    int dist[PP_TILES];
-    pp_flow(&T, dist, NULL);
-    int f = (int)(size * FRAME), q = (size - 2 * f) / n, o = (size - n * q) / 2;
-    uint8_t *b = malloc((size_t)size * size * 4);
-    if (!b) return;
-    paint_board(b, size, f, n, q, o, o, wrap);
-    for (int t = 0; t < n * n; t++) {
-        int shape = pp_shape(now[t], NULL);
-        paint_tile(b, size, size, o + t % n * q, o + t / n * q, q, now[t],
-                   (shape == PP_END ? K_BASIN : 0) | (dist[t] >= 0 ? K_WET : 0) | (t == source ? K_TANK : 0));
-    }
-    art_blend(rgba, size, size, b, size, size, 0, 0);
-    free(b);
+    paint_game(&T, size, rgba);
 }
 
 /* a chapter's tab: a small board of its biggest size */
@@ -656,6 +669,7 @@ static const game pipes_game = {
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1, .fill = 1, .tools = 1,
     .levels = PP_LEVELS, .chapters = PP_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
+    .level_thumb = level_thumb,
     .level_stars = level_stars, .score = score, .par = par,
 };
 REGISTER_GAME(pipes_game)

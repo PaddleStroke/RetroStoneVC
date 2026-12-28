@@ -350,6 +350,37 @@ static void use_tool(int t)
     if (t == 0) use_hint();
 }
 
+/* a position as a picture: the pins and their cords, those that cross in red; gold: every cord in gold */
+static void paint_game(const ut_game *T, int size, uint8_t *rgba, int gold)
+{
+    int f = (int)(size * FRAME);
+    uint8_t *b = malloc((size_t)size * size * 4);
+    if (!b) return;
+    art_board_n(1, 1, size - 2 * f, f, 0, b);
+    float d = fminf(0.07f * size, 0.36f * (size - 2 * f) / sqrtf((float)T->nv)), p = size - 2 * f - d, o = f + d / 2;
+    const uint8_t gilt[3] = {226, 178, 70}, ink[3] = {62, 42, 30};
+    for (int pass = 0; pass < 2; pass++)
+        for (int i = 0; i < T->ne; i++) {
+            int a = T->e[i][0], c = T->e[i][1], x = ut_crossed(T, i);
+            if (x != pass) continue;
+            pzk_stroke(b, size, size, o + T->x[a] * p, o + T->y[a] * p, o + T->x[c] * p, o + T->y[c] * p,
+                       fmaxf(0.6f, 0.08f * d), gold ? gilt : x ? PZK_RED : ink, 1);
+        }
+    for (int v = 0; v < T->nv; v++) {
+        pzk_ball(b, size, size, o + T->x[v] * p, o + T->y[v] * p, 0.48f * d, PZK_DARK, 1, 0);
+        pzk_ball(b, size, size, o + T->x[v] * p, o + T->y[v] * p, 0.4f * d, BRASS, 1, 0.9f);
+    }
+    art_blend(rgba, size, size, b, size, size, 0, 0);
+    free(b);
+}
+
+/* a level's tile: its pins where they lie at the start */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    static ut_game T;
+    if (ut_decode(&T, ut_levels[level])) paint_game(&T, size, rgba, 0);
+}
+
 /* ---- the menu's and the picker's cards: the picker's a puzzle of the size as it starts (its pins round a circle, its
  * cords crossing in red); the menu's one untangled, its cords gold -------------------------------------------------- */
 static void thumb(int variant, int size, uint8_t *rgba)
@@ -360,25 +391,7 @@ static void thumb(int variant, int size, uint8_t *rgba)
         memcpy(T.x, T.hx, sizeof T.x);
         memcpy(T.y, T.hy, sizeof T.y);
     }
-    int f = (int)(size * FRAME);
-    uint8_t *b = malloc((size_t)size * size * 4);
-    if (!b) return;
-    art_board_n(1, 1, size - 2 * f, f, 0, b);
-    float d = fminf(0.07f * size, 0.36f * (size - 2 * f) / sqrtf((float)T.nv)), p = size - 2 * f - d, o = f + d / 2;
-    const uint8_t gold[3] = {226, 178, 70}, ink[3] = {62, 42, 30};
-    for (int pass = 0; pass < 2; pass++)
-        for (int i = 0; i < T.ne; i++) {
-            int a = T.e[i][0], c = T.e[i][1], x = ut_crossed(&T, i);
-            if (x != pass) continue;
-            pzk_stroke(b, size, size, o + T.x[a] * p, o + T.y[a] * p, o + T.x[c] * p, o + T.y[c] * p,
-                       fmaxf(0.6f, 0.08f * d), variant < 0 ? gold : x ? PZK_RED : ink, 1);
-        }
-    for (int v = 0; v < T.nv; v++) {
-        pzk_ball(b, size, size, o + T.x[v] * p, o + T.y[v] * p, 0.48f * d, PZK_DARK, 1, 0);
-        pzk_ball(b, size, size, o + T.x[v] * p, o + T.y[v] * p, 0.4f * d, BRASS, 1, 0.9f);
-    }
-    art_blend(rgba, size, size, b, size, size, 0, 0);
-    free(b);
+    paint_game(&T, size, rgba, variant < 0);
 }
 
 /* a chapter's tab: pins and their cords, more of them chapter by chapter, two of them crossing in red */
@@ -415,6 +428,6 @@ static const game untangle_game = {
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1, .fill = 1, .tools = 1,
     .levels = UT_LEVELS, .chapters = UT_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
-    .level_stars = level_stars, .score = score, .par = par,
+    .level_thumb = level_thumb, .level_stars = level_stars, .score = score, .par = par,
 };
 REGISTER_GAME(untangle_game)
