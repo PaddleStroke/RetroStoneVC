@@ -439,6 +439,24 @@ static void test_touch(void)
     rs_host_set_width(320);
 }
 
+static void test_touch_ask(void)
+{
+    rs_host_reset();
+    CHECK(rs_touch_ask() == 0, "ask: a frontend that says nothing: a pad's menus");
+    rs_host_set_touch_ask(0, 1, 0);
+    CHECK(rs_touch_ask() == 0, "ask: no touch screen (a mouse)");
+    rs_host_set_touch_ask(1, 0, 0);
+    CHECK(rs_touch_ask() == (RS_ASK_FINGER | RS_ASK_NO_PAD), "ask: a touch screen, nothing used yet");
+    rs_host_set_touch_ask(1, 0, RS_BTN_A);
+    CHECK(rs_touch_ask() == 0, "ask: a pad pressed: PRESS A at once");
+    rs_host_set_touch_ask(1, 0, 0);
+    CHECK(rs_touch_ask() == 0, "ask: ... and it stays");
+    rs_host_set_touch_ask(1, 1, 0);
+    CHECK(rs_touch_ask() == RS_ASK_FINGER, "ask: a finger again: the finger, the pads may join");
+    rs_host_set_touch_ask(0, 0, 0);
+    CHECK(rs_touch_ask() == 0, "ask: the screen is gone");
+}
+
 static void test_sram(void)
 {
     printf("save RAM\n");
@@ -943,6 +961,7 @@ int main(int argc, char **argv)
     test_widescreen();
     test_input();
     test_touch();
+    test_touch_ask();
     test_sram();
     test_rng();
     test_audio();

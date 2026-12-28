@@ -63,6 +63,10 @@ int         rs_strf(char *buf, size_t size, const char *fmt, ...)
 /* The next code point of a UTF-8 string (advances *s); 0 at the end; U+FFFD for a bad sequence. */
 uint32_t    rs_utf8_next(const char **s);
 int         rs_glyph_wide(uint32_t cp);        /* 1: a 16x16 wide glyph (CJK, kana, hangul, full-width forms) */
+/* two private characters, 16x16: the tapping finger, up and down (the house kit draws it, in no font) */
+#define RS_FINGER_UP   "\xee\x80\x80"          /* U+E000 */
+#define RS_FINGER_DOWN "\xee\x80\x81"          /* U+E001 */
+#define RS_IS_FINGER(cp) ((cp) == 0xe000 || (cp) == 0xe001)
 /* The text's width in 8-px columns: 1 per narrow character, 2 per wide one. */
 int         rs_text_cols(const char *s);
 /* The house font beyond ASCII (rs_font_ext.c): the 8x8 body of cp (the 5x7 font's layout) and its marks: above = drawn

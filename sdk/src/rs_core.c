@@ -359,6 +359,20 @@ int rs_touch_halves(void)
     return m;
 }
 
+/* how the menus ask for input: the frontend's word, not part of save states (it is only drawn) */
+static uint8_t g_ask;                           /* RS_ASK_*, 0 without a touch screen */
+static uint8_t g_ask_screen, g_ask_pad;         /* there is one; a pad was used on it */
+void rs_host_set_touch_ask(int screen, int finger, int pad)
+{
+    if (!screen) { g_ask = g_ask_screen = g_ask_pad = 0; return; }
+    if (!g_ask_screen) g_ask = RS_ASK_FINGER;
+    g_ask_screen = 1;
+    if (pad) { g_ask_pad = 1; g_ask = 0; }
+    else if (finger) g_ask = RS_ASK_FINGER;
+    g_ask = (uint8_t)((g_ask & RS_ASK_FINGER) | (g_ask_pad ? 0 : RS_ASK_NO_PAD));
+}
+int rs_touch_ask(void) { return g_ask; }
+
 /* ---- save RAM ------------------------------------------------------------ */
 uint8_t *rs_sram(void) { return g_sram; }
 void rs_sram_commit(void) { g_sram_dirty = 1; }

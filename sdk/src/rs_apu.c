@@ -46,6 +46,10 @@ static xmp_context g_xmp;
 static int      g_music_on, g_music_loop, g_music_vol = 100, g_music_chn;
 static int16_t  g_mbuf[(RS_AUDIO_RATE / RS_FPS + 8) * 2];
 static const void *g_music_data;    /* the module playing (a save state names its asset) */
+static int      g_tick_left;        /* the module's current tick: samples of it not mixed yet (rs_music_clock) */
+static int      g_music_hold;
+static uint32_t g_music_mute;
+static struct xmp_frame_info g_fi;
 
 static void sample_free(sample_t *s)
 {
@@ -62,6 +66,9 @@ static void music_unload(void)
     g_music_on = 0;
     g_music_chn = 0;
     g_music_data = NULL;
+    g_tick_left = 0;
+    g_music_hold = 0;
+    g_music_mute = 0;
 }
 
 void apu_reset(void)
@@ -262,6 +269,75 @@ void rs_music_stop(void) { music_unload(); }
 void rs_music_volume(int v) { g_music_vol = v < 0 ? 0 : v > 127 ? 127 : v; }
 int rs_music_playing(void) { return g_music_on; }
 
+/* `frames` samples of the module into g_mbuf (a frame's worth at most). It counts how far the last tick is used: the
+ * ticks passed over whole in one call (shorter than a frame: 150 BPM or more) are taken to be of its size. */
+static int music_mix(int frames)
+{
+    int r = xmp_play_buffer(g_xmp, g_mbuf, frames * 4, g_music_loop ? 0 : 1);
+    if (r != 0) return r;
+    int over = frames - g_tick_left;
+    if (over <= 0) { g_tick_left -= frames; return 0; }
+    xmp_get_frame_info(g_xmp, &g_fi);
+    int size = g_fi.buffer_size / 4;
+    g_tick_left = size > 0 ? (size - over % size) % size : 0;
+    return 0;
+}
+
+int rs_music_clock(rs_music_time *t)
+{
+    memset(t, 0, sizeof *t);
+    if (!g_music_on) return 0;
+    xmp_get_frame_info(g_xmp, &g_fi);
+    if (g_fi.frame < 0) return 1;                   /* nothing mixed yet */
+    int size = g_fi.buffer_size / 4;
+    t->order = g_fi.pos;
+    t->row = g_fi.row;
+    t->sample = (g_fi.frame + 1) * size - g_tick_left;
+    t->row_samples = g_fi.speed * size;
+    return 1;
+}
+
+static void music_mute_set(void)
+{
+    for (int c = 0; c < g_music_chn && c < 32; c++) xmp_channel_mute(g_xmp, c, g_music_mute >> c & 1);
+}
+
+int rs_music_seek(const rs_music_time *to)
+{
+    if (!g_music_on || xmp_start_player(g_xmp, RS_AUDIO_RATE, 0) != 0) return -1;
+    g_tick_left = 0;
+    music_mute_set();
+    if (!to->order && !to->row && !to->sample) return 0;
+    if (to->order > 0 && xmp_set_position(g_xmp, to->order) < 0) return -1;
+    /* the pattern from its first row, unheard: its tempo, its notes (a minute at most: a point that never comes) */
+    int max = RS_AUDIO_RATE / RS_FPS;
+    for (int done = 0; done < 60 * RS_AUDIO_RATE;) {
+        rs_music_time t;
+        int n = g_tick_left > 0 ? g_tick_left : 1;
+        rs_music_clock(&t);
+        if (done && t.order == to->order && t.row == to->row) {
+            for (int left = to->sample - t.sample; left > 0; left -= n) {
+                n = left < max ? left : max;
+                if (music_mix(n) != 0) return -1;
+            }
+            return 0;
+        }
+        if (n > max) n = max;
+        if (music_mix(n) != 0) break;
+        done += n;
+    }
+    return -1;
+}
+
+void rs_music_hold(int on) { g_music_hold = on; }
+
+void rs_music_mute(uint32_t channels)
+{
+    if (channels == g_music_mute) return;
+    g_music_mute = channels;
+    if (g_music_on) music_mute_set();
+}
+
 /* ---- mixer --------------------------------------------------------------- */
 static void env_step(voice_t *v)
 {
@@ -286,9 +362,8 @@ static void env_step(voice_t *v)
 void apu_render(int16_t *out, int frames)
 {
     int music = 0;
-    if (g_music_on) {
-        int r = xmp_play_buffer(g_xmp, g_mbuf, frames * 4, g_music_loop ? 0 : 1);
-        if (r == 0) music = 1;
+    if (g_music_on && !g_music_hold) {
+        if (music_mix(frames) == 0) music = 1;
         else music_unload();
     }
     for (int f = 0; f < frames; f++) {
@@ -410,8 +485,6 @@ int apu_state_load(rs_rd *r, int apply)
     }
     return r->err ? -1 : 0;
 }
-
-static struct xmp_frame_info g_fi;
 
 void music_state_save(rs_wr *w)
 {

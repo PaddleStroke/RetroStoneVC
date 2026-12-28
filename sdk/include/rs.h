@@ -236,8 +236,13 @@ void      rs_bg_line_scroll(int layer, const int16_t *dx, const int16_t *dy);
  * top 16 lines of the UI layer) are drawn at screen lines screen_y .. instead (rs_screen_top()'s line is screen line
  * 0: the top of the display), with the layer's scroll as usual; where they were, the layer shows nothing. lines 0:
  * off (the default). One full screen only (no viewports). No effect on a 240-line screen (landscape, 4:3): the same
- * pixels there. A setting like rs_screen_origin_v, not saved in states. */
+ * pixels there. A setting like rs_screen_origin_v, not saved in states.
+ * rs_bg_pin_whole: all 240 lines pinned (a title, a panel) and free to slide in, the layer's scroll -d at the start of
+ * the picture: they then show d lines lower, all of them and once, whatever the map's height. rs_bg_pin_slide: that d
+ * in the picture being drawn, for a raster callback (0: at rest, not pinned so, a 240-line screen). */
 void      rs_bg_pin(int layer, int y, int lines, int screen_y);
+void      rs_bg_pin_whole(int layer, int screen_y);
+int       rs_bg_pin_slide(int layer);
 
 /* Affine (Mode-7-like) mode for one layer at a time. Matrix in 8.8 fixed
  * point; (cx, cy) is the centre in map pixels. SNES formula:
@@ -410,6 +415,12 @@ int  rs_touch_swipe(int *x, int *y);        /* RS_SWIPE_* recognised this frame 
 int  rs_touch_hold(int *x, int *y);         /* 1: a finger is held (RS_TOUCH_HOLD_FRAMES, never moved): where */
 int  rs_touch_half(int x);                  /* the half of screen column x: RS_TOUCH_LEFT or RS_TOUCH_RIGHT */
 int  rs_touch_halves(void);                 /* the halves with a finger down now: RS_TOUCH_LEFT | RS_TOUCH_RIGHT */
+/* How the menus should ask for input (the house kit does it for its games): RS_ASK_FINGER, a finger instead of PRESS A
+ * (a touch screen, and a finger was the last input or nothing was yet); RS_ASK_NO_PAD, no pad was used yet on that
+ * touch screen (PRESS A TO JOIN would only puzzle). 0: a pad, as ever, and always where the frontend does not say (the
+ * libretro core, the headless runner without --touch-screen). Only for what is drawn: it is not in save states. */
+enum { RS_ASK_FINGER = 1, RS_ASK_NO_PAD = 2 };
+int  rs_touch_ask(void);
 
 /* ---- Save RAM (battery) ------------------------------------------------ */
 #define RS_SRAM_SIZE 32768
@@ -488,6 +499,18 @@ int  rs_music_play(const void *module, size_t size, int loop);
 void rs_music_stop(void);
 void rs_music_volume(int vol);  /* 0..127 */
 int  rs_music_playing(void);
+/* The music as a clock, for a rhythm game (docs/spec.md "Audio"): where the module is, counted in the samples really
+ * mixed, so it cannot drift from what is heard. At update() it is the point where this frame's audio begins: a sound
+ * effect started now sounds exactly there. sample counts from the start of the row, up to row_samples included (= the
+ * start of the next row). Returns 0 (and zeros) without music. */
+typedef struct rs_music_time { int order, row, sample, row_samples; } rs_music_time;
+int  rs_music_clock(rs_music_time *t);
+/* Go to a point that rs_music_clock gave, to the sample, with the tempo and the voices of that pattern: for a state
+ * (it restores the row only) from rs_game.state_loaded, or to start further on; sample may go past the row's end. 0 = done. */
+int  rs_music_seek(const rs_music_time *t);
+void rs_music_hold(int on);             /* 1: the music stands still, silent (a pause), the clock too */
+void rs_music_mute(uint32_t channels);  /* bit c: the module's channel c is silent (it plays on unheard) */
+/* rs_music_play() ends a hold and a mute; neither is part of a state: set them every frame from the game's state. */
 void rs_sound_volume(int vol);  /* sfx master 0..127 */
 
 #ifdef __cplusplus

@@ -240,6 +240,7 @@ uint32_t rs_utf8_next(const char **sp)
 
 int rs_glyph_wide(uint32_t c)
 {
+    if (RS_IS_FINGER(c)) return 1;
     return (c >= 0x1100 && c <= 0x115f) || (c >= 0x2e80 && c <= 0xa4cf && c != 0x303f) ||
            (c >= 0xac00 && c <= 0xd7a3) || (c >= 0xf900 && c <= 0xfaff) || (c >= 0xfe30 && c <= 0xfe4f) ||
            (c >= 0xff00 && c <= 0xff60) || (c >= 0xffe0 && c <= 0xffe6);

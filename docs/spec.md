@@ -142,7 +142,9 @@ display's height, its sides cropped, so the game is big. **The plain tall screen
    stage**: while the title or a panel shows, the game pins its whole UI layer (`ht_pin(HT_PIN_TITLE)` /
    `ht_pin(HT_PIN_PANEL)`: `rs_bg_pin` of its 240 lines) so that the logo's top lands at `HT_LOGO_AT` % (20) of the
    screen's height and the banner's at `HT_PANEL_AT` % (24), and its raster shows the UI layer on those lines
-   (`ht_pin_line`) instead of the stage's. The helpers' sprites (the glyph, the slots, the digits, the medals, the
+   (`ht_pin_line`) instead of the stage's. With `HT_PIN_SLIDES` defined before `house_tall.h` a panel that slides in (the
+   layer scrolled by -slide) shows whole and once on its way, whatever the map's height: `rs_bg_pin_whole` moves its 240
+   lines down by the slide, `ht_pin_line` follows (`rs_bg_pin_slide`), the game does nothing more. The helpers' sprites (the glyph, the slots, the digits, the medals, the
    icon positions) follow by themselves (`ht_pin_dy`); a sprite a game draws at a UI position adds `ht_pin_dy`. The
    scene stays where the game draws it; a title mascot goes between the slots and the text under them
    (`ht_title_out` `gap_y0` .. `gap_y1`) or, above the logo, moves with it. A game with a UI layer of 64 rows (nothing
@@ -271,6 +273,10 @@ asset tool would reorder.
   source, integer mixer). A module's channels count toward the 8-voice guideline: a 4-channel MOD leaves 4
   voices for sound effects.
 - Sound effects: `rs_sfx()` takes a free voice or steals the oldest.
+- **The music as a clock** (rhythm games: Toucan Tempo). `rs_music_clock()` tells the module's order, row and sample, counted in
+  the samples really mixed: nothing can drift from what is heard. `rs_music_seek()` goes back to such a point (a state only keeps
+  the row: call it from `state_loaded`), `rs_music_hold()` stops the module and its clock for a pause, `rs_music_mute()`
+  silences some of its channels.
 
 **SNES mapping.** The S-DSP has exactly 8 voices at 32 kHz with ADSR, per-voice echo send, one echo unit with
 an 8-tap FIR, pitch in the same 4.12 format (`0x1000` = 1.0) and 64 KiB of audio RAM. SNES samples are BRR
@@ -322,6 +328,11 @@ pads. A game that does not read it is unchanged, and a game that reads it keeps 
   `touch`, `move`, `up`, `tap-at`, `swipe` lines in the input script (fingers T1-T4; coordinates in pixels, `N%`, or
   `@N` = stage coordinate). libretro: `RETRO_DEVICE_POINTER` on port 1 when the frontend has one (a touch screen,
   RetroArch's mouse); without one the game is played with the pad.
+- **How the menus ask for input.** `rs_touch_ask()`: `RS_ASK_FINGER` (a finger instead of PRESS A: the last input was
+  a finger, or nothing was used yet on a touch screen), `RS_ASK_NO_PAD` (no pad was used yet: no PRESS A TO JOIN). The
+  frontend says so before each frame, `rs_host_set_touch_ask(screen, finger, pad)`: the apps on a phone; headless with
+  `--touch-screen`. Never called (libretro, the tests): 0, a pad's menus. The house kit follows it
+  (docs/art-direction.md); only what is drawn may depend on it, it is not in save states.
 - **Save states** do not hold touches (the format is unchanged): a load forgets the fingers down, and one still down
   is seen as a new touch. A game keeps what it derives from touches (a target) in its own registered state.
 

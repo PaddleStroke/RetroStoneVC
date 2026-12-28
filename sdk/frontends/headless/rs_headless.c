@@ -16,6 +16,8 @@
  *                         default: the environment variable RS_HEIGHT, else 240
  *     --display WxH       a display of W x H pixels, as the Arcade apps size the screen for it (apps/launcher/src/
  *                         rsb_sdl.c): portrait 1080x2340 = --height 692, landscape 2340x1080 = --width 520
+ *     --touch-screen      the device has a touch screen (rs_touch_ask: the menus show a finger, PRESS A once the script
+ *                         uses a pad), as the Arcade app on a phone; default: none, the menus as with a pad
  *     --visible           the PNGs hold only the columns the display shows (a zoomed screen: rs_screen_visible_x0..x1)
  *     --resize F:N        change the width live after frame F (rs_host_change_width: a save state, a restart at
  *                         the new width, the state loaded; what the desktop runner does when its window is resized)
@@ -211,7 +213,7 @@ static int write_png(const char *path, int scale)
 
 int main(int argc, char **argv)
 {
-    int frames = 60, scale = 1, bench = 0, bench_from = 0;
+    int frames = 60, scale = 1, bench = 0, bench_from = 0, touch_screen = 0;
     const char *png = NULL, *sram = NULL, *wav = NULL;
     int device[RS_PAD_MAX] = {RS_DEVICE_KEYBOARD, RS_DEVICE_KEYBOARD2, RS_DEVICE_PAD, RS_DEVICE_PAD};
     rsd_width_env();
@@ -243,6 +245,7 @@ int main(int argc, char **argv)
             rs_host_set_height(display_height(dw, dh));
         }
         else if (!strcmp(a, "--visible")) visible_only = 1;
+        else if (!strcmp(a, "--touch-screen")) touch_screen = 1;
         else if (!strcmp(a, "--resize") && v && nresizes < 8) {
             const char *colon = strchr(argv[++i], ':');
             if (!colon) { fprintf(stderr, "--resize needs FRAME:WIDTH\n"); return 1; }
@@ -292,6 +295,7 @@ int main(int argc, char **argv)
             else touch_event(&ev[e]);
             e++;
         }
+        if (touch_screen) rs_host_set_touch_ask(1, nfingers > 0, rs_pad(0) | rs_pad(1) | rs_pad(2) | rs_pad(3));
         rs_host_frame();
         const rs_host_stats *st = rs_host_stats_last();
         if (bench && f >= bench_from) {

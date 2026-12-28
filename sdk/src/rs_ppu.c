@@ -25,6 +25,10 @@ static int g_w = RS_SCREEN_W, g_origin;
 static int g_h = RS_SCREEN_H, g_oy;
 /* rs_bg_pin: per layer, its stage lines pin_y .. + pin_n drawn from screen line pin_sy (a tall screen's HUD) */
 static int g_pin_y[RS_BG_COUNT], g_pin_n[RS_BG_COUNT], g_pin_sy[RS_BG_COUNT];
+static uint8_t g_pin_whole[RS_BG_COUNT];        /* pinned by rs_bg_pin_whole: it may slide */
+/* how far a layer pinned whole still has to slide up (rs_bg_pin_slide): read from its scroll as each picture starts,
+ * before the raster callback changes it, and that scroll (never saved) */
+static int g_pin_slide[RS_BG_COUNT], g_pin_from[RS_BG_COUNT];
 #define W g_w
 #define H RS_SCREEN_H
 #define WMAX RS_SCREEN_W_MAX
@@ -99,6 +103,8 @@ void ppu_reset(void)
     g_origin = 0;
     g_oy = (g_h - RS_SCREEN_H) / 2;
     memset(g_pin_n, 0, sizeof g_pin_n);
+    memset(g_pin_whole, 0, sizeof g_pin_whole);
+    memset(g_pin_slide, 0, sizeof g_pin_slide);
 }
 
 /* ---- widescreen -------------------------------------------------------------------------------------- */
@@ -229,6 +235,23 @@ void rs_bg_pin(int l, int y, int lines, int screen_y)
     g_pin_y[l] = y;
     g_pin_n[l] = lines < 0 ? 0 : lines > RS_SCREEN_H_MAX ? RS_SCREEN_H_MAX : lines;
     g_pin_sy[l] = screen_y;
+    g_pin_whole[l] = 0;
+}
+void rs_bg_pin_whole(int l, int screen_y)
+{
+    if ((unsigned)l >= RS_BG_COUNT) return;
+    rs_bg_pin(l, 0, H, screen_y);
+    g_pin_whole[l] = 1;
+}
+int rs_bg_pin_slide(int l) { return (unsigned)l < RS_BG_COUNT ? g_pin_slide[l] : 0; }
+/* a layer of rs_bg_pin_whole scrolled up by -d lines (or the same, d less than a stage, wrapped in
+ * its map's height): d; else 0 */
+static int pin_slide(int l)
+{
+    const bg_state *b = &g_bg[l];
+    if (g_h <= H || !g_pin_whole[l]) return 0;
+    int d = b->sy > 0 ? b->mh * 8 - b->sy : -b->sy;
+    return d < 0 || (b->sy > 0 && d >= H) ? 0 : d;
 }
 void rs_bg_affine(int l, const rs_affine *m)
 {
@@ -582,8 +605,11 @@ static int render_span(uint16_t *o, int y, int x0, int x1, const rs_viewport *v)
         } else {
             int yl = ys, inl = in;
             if (g_pin_n[l] && !v && g_h > H) {         /* rs_bg_pin: the HUD band elsewhere, nothing in its place */
-                if (y >= g_pin_sy[l] && y < g_pin_sy[l] + g_pin_n[l]) yl = g_pin_y[l] + y - g_pin_sy[l];
-                else if (ys >= g_pin_y[l] && ys < g_pin_y[l] + g_pin_n[l]) continue;
+                /* (sliding: its 240 lines where the slide has them, once, the map's wrapped rows nowhere; but on the
+                 * lines the raster callback gave another scroll, what it shows there) */
+                int sl = b->sy == g_pin_from[l] ? g_pin_slide[l] : 0, y0 = g_pin_sy[l] + sl;
+                if (y >= y0 && y < y0 + (sl ? H : g_pin_n[l])) yl = g_pin_y[l] + y - g_pin_sy[l];
+                else if (sl || (ys >= g_pin_y[l] && ys < g_pin_y[l] + g_pin_n[l])) continue;
                 inl = (unsigned)yl < (unsigned)H;
             }
             int dx = b->ldx && inl ? b->ldx[yl] : 0, dy = b->ldy && inl ? b->ldy[yl] : 0;
@@ -666,6 +692,10 @@ void ppu_render(uint16_t *fb)
             rs_warn(RS_WARN_VRAM, "VRAM use %ld bytes (tiles + maps; guideline 65536)", vram);
     }
 
+    for (int l = 0; l < RS_BG_COUNT; l++) {
+        g_pin_slide[l] = pin_slide(l);
+        g_pin_from[l] = g_bg[l].sy;
+    }
     for (int y = 0; y < g_h; y++) {
         uint16_t *o = fb + y * W;
         int n = 0, ys = y - g_oy;                       /* the stage line (the raster's; y on a 240-line screen) */

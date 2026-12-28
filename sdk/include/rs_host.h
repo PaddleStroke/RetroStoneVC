@@ -67,6 +67,10 @@ void rs_host_set_dev_key(int key);
  * the start of the frame. At most RS_TOUCH_MAX fingers (the others are ignored until a slot is free). */
 typedef struct rs_host_touch { long id; int x, y; } rs_host_touch;
 void rs_host_set_touches(int n, const rs_host_touch *touches);
+/* For rs_touch_ask(), before each rs_host_frame(), by a frontend that may run on a touch screen: screen, the device has
+ * one; finger, a finger is down on it (also one the frontend turns into buttons); pad, a button of a real pad or a key
+ * is down (not the buttons made from touches). Never called: rs_touch_ask() is 0. */
+void rs_host_set_touch_ask(int screen, int finger, int pad);
 
 /* Runs one 1/60 s frame: update(), draw(), render, audio. */
 void rs_host_frame(void);
