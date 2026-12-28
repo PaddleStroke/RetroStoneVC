@@ -1,0 +1,10 @@
+# Save states (tools/state_audit.py): the mutable statics that are NOT saved, and why.
+# Everything else is registered in the game's state functions (main.c game_state(), draw.c draw_state(),
+# the house kit's hu_state() and ha_state()).
+main.snd_buf        sound_init(): the synthesis buffer (the samples are made at start-up, not saved)
+main.SV             the battery save's copy (best scores, medals): stays in the .srm, a state never takes it back
+bot.lit2               dark_cells(): the light at a moment to come, cleared and drawn anew on every call
+bot.from            look(): the search's ways, cleared at the start of every search
+bot.dark            look(): the dark cells of each step, written before they are read in every search
+draw.g              draw_mascots(): the title's small room (vase and wall), filled in on every frame
+draw.lit            draw_mascots(): the title's torch light, cleared and drawn anew on every frame
