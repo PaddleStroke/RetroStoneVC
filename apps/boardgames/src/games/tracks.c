@@ -19,6 +19,7 @@
 #include <string.h>
 
 #include "games/puzzles.h"
+#include "games/bench_ui.h"
 #include "games/pzkit.h"
 #include "games/tracks.h"
 #include "games/tracks_levels.h"
@@ -632,12 +633,69 @@ static void draw_all(void)
     ui_tool_paint(1, paint_mode, crossing ? 1 : 2, 1, tk_solved(&G) ? UI_DIM : crossing ? UI_ON : 0);
 }
 
+/* a given piece on a level's tile, laid at (x, y) in its picture (S x S): a dark bed and two rails, thicker than
+ * paint_piece's and without its sleepers, which are but a blur there; end: the side it runs off the board (0: none), by
+ * past of a cell */
+static void paint_mini_piece(uint8_t *b, int S, float x, float y, int q, int piece, int end, float past)
+{
+    static const float DX[4] = {0, 1, 0, -1}, DY[4] = {-1, 0, 1, 0};
+    float Q = (float)q, bed = 0.27f * Q, off = 0.13f * Q, r = fmaxf(0.5f, 0.045f * Q), mx = x + Q / 2, my = y + Q / 2;
+    int e[2], ne = 0;
+    for (int i = 0; i < 4; i++)
+        if (piece & SIDES[i] && ne < 2) e[ne++] = i;
+    if (ne != 2) return;
+    int straight = e[1] - e[0] == 2, vert = e[0] == 0;
+    float kx = mx + Q / 2 * (DX[e[0]] + DX[e[1]]), ky = my + Q / 2 * (DY[e[0]] + DY[e[1]]);   /* a curve's corner */
+    float a0 = kx < mx ? (ky < my ? 270 : 0) : ky < my ? 180 : 90;
+    for (int k = 0; k < 3; k++) {               /* the bed, then the rails */
+        float at = k == 0 ? 0 : k == 1 ? -off : off, h = k ? r : bed;
+        const uint8_t *rgb = k ? RAIL : SLEEPER_GIVEN;
+        if (straight && vert) puz_ink_rect(b, S, S, mx + at - h, y, mx + at + h, y + Q, rgb, 1);
+        else if (straight) puz_ink_rect(b, S, S, x, my + at - h, x + Q, my + at + h, rgb, 1);
+        else pzk_arc(b, S, S, kx, ky, Q / 2 + at - h, Q / 2 + at + h, a0, a0 + 90, rgb, 1);
+        for (int i = 0; i < 4; i++) {           /* its end past the board's edge */
+            if (end != SIDES[i]) continue;
+            float ex = mx + DX[i] * Q / 2, ey = my + DY[i] * Q / 2;
+            float fx = ex + DX[i] * past * Q, fy = ey + DY[i] * past * Q;
+            float wx = DX[i] != 0 ? 0 : h, wy = DX[i] != 0 ? h : 0, ax = DX[i] != 0 ? 0 : at, ay = DX[i] != 0 ? at : 0;
+            puz_ink_rect(b, S, S, fminf(ex, fx) + ax - wx, fminf(ey, fy) + ay - wy, fmaxf(ex, fx) + ax + wx,
+                         fmaxf(ey, fy) + ay + wy, rgb, 1);
+        }
+    }
+}
+
+/* a level's tile: the pieces given, the line's two ends and the counts */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    static tk_game T;
+    const float past = 0.15f;                   /* room past the grid for an end's rails */
+    if (!tk_decode(&T, tk_levels[level])) return;
+    int n = T.n, f = (int)fmaxf(1, size * FRAME), q = (int)((size - 2 * f) / (n + BAND + past));
+    int S = 2 * f + (int)((n + BAND + past) * q);
+    float ox = f + floorf(BAND * q);
+    uint8_t *b = q < 4 ? NULL : malloc((size_t)S * S * 4);
+    if (!b) return;
+    paint_board(b, S, f, &T, ox, ox, q);
+    for (int c = 0; c < n * n; c++)
+        if (T.given[c])
+            paint_mini_piece(b, S, ox + c % n * q, ox + c / n * q, q, T.sol[c],
+                             c == T.a ? T.a_side : c == T.b ? T.b_side : 0, past);
+    for (int way = 0; way < 2; way++)
+        for (int i = 0; i < n; i++) {
+            float at = ox + (i + 0.5f) * q, in = ox - 0.55f * BAND * q;
+            bench_mini_count(b, S, S, size, way ? T.cols[i] : T.rows[i], way ? at : in, way ? in : at, (float)q, CLUE);
+        }
+    art_blend(rgba, size, size, b, S, S, (size - S) / 2, (size - S) / 2);
+    free(b);
+}
+
 static const game tracks_game = {
     .id = "tracks", .order = 403, .variants = TK_VARIANTS,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw_all,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1, .fill = 1, .tools = 2,
-    .levels = TK_LEVELS, .chapters = TK_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
+    .levels = TK_LEVELS, .chapters = TK_CHAPTERS, .chapter_icon = chapter_icon, .level_thumb = level_thumb,
+    .start_random = start_random,
     .level_stars = level_stars, .score = score,
 };
 REGISTER_GAME(tracks_game)

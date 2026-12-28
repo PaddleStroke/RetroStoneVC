@@ -109,14 +109,15 @@ static void mark_fig(art_fig *f, int c)
     }
 }
 
-/* a dot of colour c: a lacquered disc, its rim dark, its mark on it (size x size, cleared first) */
-static void paint_dot(int c, int size, uint8_t *o)
+/* a dot of colour c: a lacquered disc, its rim dark, its mark on it if marked (size x size, cleared first) */
+static void paint_dot(int c, int size, int marked, uint8_t *o)
 {
     static const uint8_t INK[3] = {36, 26, 20}, CREAM[3] = {248, 240, 224};
     memset(o, 0, (size_t)size * size * 4);
     art_fig *f = art_fig_new();
     art_ellipse(f, ART_PART, 0.5f, 0.5f, 0.46f, 0.46f);
     art_fig_paint(o, size, f, NK_RGB[c], INK, fmaxf(0.03f, 1.3f / size), 0.4f);
+    if (!marked) return;
     f = art_fig_new();
     mark_fig(f, c);
     const uint8_t *m = light_colour(c) ? INK : CREAM;
@@ -141,7 +142,7 @@ static void token(int player, int size, uint8_t *rgba)
     int d = (int)(DOT * q);
     uint8_t *dot = malloc((size_t)d * d * 4);
     if (dot) {
-        paint_dot(2, d, dot);
+        paint_dot(2, d, 1, dot);
         art_blend(b, w, w, dot, d, d, (int)(0.5f * q - d / 2.0f), (int)(0.5f * q - d / 2.0f));
         art_blend(b, w, w, dot, d, d, (int)(2.5f * q - d / 2.0f), (int)(2.5f * q - d / 2.0f));
         free(dot);
@@ -169,7 +170,7 @@ static void layout(box b)
         t_board = ui_tex(w, w, ui_buf(w, w));
         for (int c = 0; c < NK_COLOURS; c++) {
             ui_free(&t_dot[c]);
-            paint_dot(c, d, ui_buf(d, d));
+            paint_dot(c, d, 1, ui_buf(d, d));
             t_dot[c] = ui_tex(d, d, ui_buf(d, d));
         }
     }
@@ -487,6 +488,22 @@ static void use_tool(int t)
     if (t == 0) use_hint();
 }
 
+/* the pairs' dots (d across) on a board's picture (S x S, the squares of q from o) */
+static void paint_dots(uint8_t *b, int S, const nk_game *g, int q, int o, int d, int marked)
+{
+    int n = g->n;
+    uint8_t *dot = d > 2 ? malloc((size_t)d * d * 4) : NULL;
+    for (int c = 0; dot && c < g->pairs; c++) {
+        paint_dot(c, d, marked, dot);
+        for (int e = 0; e < 2; e++) {
+            int s = g->end[c][e];
+            art_blend(b, S, S, dot, d, d, (int)(o + (s % n + 0.5f) * q - d / 2.0f),
+                      (int)(o + (s / n + 0.5f) * q - d / 2.0f));
+        }
+    }
+    free(dot);
+}
+
 /* ---- the menu's and the picker's cards: a puzzle of the size, part of its paths drawn ---------------------------- */
 static void thumb(int variant, int size, uint8_t *rgba)
 {
@@ -511,17 +528,7 @@ static void thumb(int variant, int size, uint8_t *rgba)
                              pass ? NK_RGB[c] : RIM, 1);
             }
     }
-    int d = (int)(DOT * q);
-    uint8_t *dot = d > 2 ? malloc((size_t)d * d * 4) : NULL;
-    for (int c = 0; dot && c < T->pairs; c++) {
-        paint_dot(c, d, dot);
-        for (int e = 0; e < 2; e++) {
-            int s = T->end[c][e];
-            art_blend(b, size, size, dot, d, d, (int)(o + (s % n + 0.5f) * q - d / 2.0f),
-                      (int)(o + (s / n + 0.5f) * q - d / 2.0f));
-        }
-    }
-    free(dot);
+    paint_dots(b, size, T, q, o, (int)(DOT * q), 1);
     art_blend(rgba, size, size, b, size, size, 0, 0);
     free(b);
     free(T);
@@ -541,12 +548,30 @@ static void draw_all(void)
     ui_tool(0, ICON_HINT, nk_solved(&G) ? UI_DIM : 0);
 }
 
+/* a level's tile: the pairs' dots, no path yet (larger than on the board, their marks where they can be told) */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    nk_game *T = malloc(sizeof *T);
+    if (T && nk_decode(T, nk_levels[level])) {
+        int n = T->n, f = (int)fmaxf(1, size * FRAME), q = (size - 2 * f) / n, S = n * q + 2 * f, d = (int)(0.86f * q);
+        uint8_t *b = q < 3 ? NULL : malloc((size_t)S * S * 4);
+        if (b) {
+            pzk_tiles(b, S, f, n, n, q, f, f);
+            paint_dots(b, S, T, q, f, d, d >= 0.1f * size);
+            art_blend(rgba, size, size, b, S, S, (size - S) / 2, (size - S) / 2);
+        }
+        free(b);
+    }
+    free(T);
+}
+
 static const game paths_game = {
     .id = "paths", .order = 401, .variants = NK_VARIANTS,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw_all,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1, .fill = 1, .tools = 1,
-    .levels = NK_LEVELS, .chapters = NK_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
+    .levels = NK_LEVELS, .chapters = NK_CHAPTERS, .chapter_icon = chapter_icon, .level_thumb = level_thumb,
+    .start_random = start_random,
     .level_stars = level_stars, .score = score,
 };
 REGISTER_GAME(paths_game)

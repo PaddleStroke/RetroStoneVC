@@ -159,7 +159,7 @@ static void paint_sea(const bench_geo *g, const hfl_puzzle *p, uint8_t *o)
     bench_paint_grid(g, o);
     int n = p->n, q = g->cs;
     float W = (float)n * q;
-    bench_shade(o, g->w, g->h, g->ox, g->oy + W + 0.12f * q, g->ox + W, g->oy + W + TRAY * q, 0.86f);
+    if (g->bm > 0) bench_shade(o, g->w, g->h, g->ox, g->oy + W + 0.12f * q, g->ox + W, g->oy + W + TRAY * q, 0.86f);
     for (int c = 0; c < n * n; c++) {
         int s = p->given[c];
         if (!s) continue;
@@ -549,13 +549,31 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
     paint_puzzle(&p, T.sol, 0, size, (int)(0.92f * size), 1, rgba);
 }
 
+/* a level's tile: the cells shown at the start and the counts (without the fleet's band: the same for a size) */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    hfl_puzzle p;
+    bench_geo g = {.lm = BAND, .tm = BAND};
+    uint8_t *b = hfl_decode(hfl_levels[level], &p) ? bench_mini_open(&g, p.n, size) : NULL;
+    if (!b) return;
+    paint_sea(&g, &p, b);
+    for (int way = 0; way < 2; way++)
+        for (int i = 0; i < p.n; i++) {
+            float at = (i + 0.5f) * g.cs, in = BAND * g.cs / 2;
+            bench_mini_count(b, g.w, g.h, size, way ? p.col[i] : p.row[i], way ? g.ox + at : g.ox - in,
+                             way ? g.oy - in : g.oy + at, (float)g.cs, COUNT);
+        }
+    bench_mini_close(&g, b, size, rgba);
+}
+
 static const game fleet_game = {
     .id = "fleet", .order = 433, .variants = HFL_VARIANTS,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .key = key, .players = 1u << 1,
     .axes = {HFL_SIZES, 3}, .axis_pic = {size_pic, NULL},
-    .levels = HFL_LEVELS, .chapters = HFL_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
+    .levels = HFL_LEVELS, .chapters = HFL_CHAPTERS, .chapter_icon = chapter_icon, .level_thumb = level_thumb,
+    .start_random = start_random,
     .score = score, .level_stars = stars, .fill = 1, .tools = TOOLS,
 };
 REGISTER_GAME(fleet_game)

@@ -388,7 +388,7 @@ int mr_encode(const mr_game *g, char *out, int size)
     return 1;
 }
 
-int mr_decode(mr_game *g, const char *s)
+int mr_read(mr_game *g, const char *s)
 {
     if (s[0] < '2' || s[0] > '0' + MR_MAX || s[1] < '0' || s[1] > '9' || s[2] != ':') return 0;
     int n = s[0] - '0', lamps = 0;
@@ -407,7 +407,12 @@ int mr_decode(mr_game *g, const char *s)
         g->way[c] = (uint8_t)(i >= 8 ? i - 8 : i >= 4 ? (i & 1 ? MR_BACK : MR_SLASH) : 0);
         if (i >= 8) g->lamp = c, lamps++;
     }
-    if (lamps != 1 || mr_solve(g, 2, NULL) != 1) return 0;
+    return lamps == 1;
+}
+
+int mr_decode(mr_game *g, const char *s)
+{
+    if (!mr_read(g, s) || mr_solve(g, 2, NULL) != 1) return 0;
     g->par = mr_par(g);
     return 1;
 }

@@ -637,6 +637,61 @@ static void use_tool(int t)
     if (t == 0) use_hint();
 }
 
+/* a position in a board's picture (W x H, its cells of q from (ox, oy)): the beam's light, then the pieces; the beam
+ * and the mirrors k times as thick (a level's tile: to be seen) */
+static void paint_pieces(uint8_t *b, int W, int H, const mr_game *g, const mr_beam *lit, float ox, float oy, int q,
+                         float k)
+{
+    int n = g->n;
+    static const int DX[4] = {1, 0, -1, 0}, DY[4] = {0, -1, 0, 1};
+    const uint8_t glow[3] = {230, 80, 30}, core[3] = {255, 236, 170};
+    float *m = calloc((size_t)W * H, sizeof *m);
+    for (int pass = 0; pass < 2 && m; pass++) {
+        memset(m, 0, (size_t)W * H * sizeof *m);
+        for (int c = 0; c < n * n; c++)
+            for (int d = 0; d < 4; d++) {
+                if (!(lit->side[c] >> d & 1)) continue;
+                float x = ox + (c % n + 0.5f) * q, y = oy + (c / n + 0.5f) * q;
+                pzk_stroke_mask(m, W, H, x, y, x + DX[d] * 0.5f * q, y + DY[d] * 0.5f * q,
+                                (pass ? 0.05f : 0.16f) * k * q);
+            }
+        pzk_mask_paint(b, W, H, m, pass ? core : glow, pass ? 1 : 0.5f);
+    }
+    free(m);
+    for (int c = 0; c < n * n; c++) {
+        float x = ox + (c % n + 0.5f) * q, y = oy + (c / n + 0.5f) * q;
+        int kind = g->kind[c];
+        uint8_t *p = calloc((size_t)q * q, 4);
+        if (!p) break;
+        if (kind == MR_GEM) paint_gem(p, q, lit->side[c] != 0);
+        else if (kind == MR_BOMB) paint_bomb(p, q);
+        else if (kind == MR_LAMP) {
+            uint8_t *l = calloc((size_t)q * q, 4);
+            if (l) {
+                paint_lamp(l, q);
+                for (int yy = 0; yy < q; yy++)  /* turned to its direction */
+                    for (int xx = 0; xx < q; xx++) {
+                        int sx = xx, sy = yy, d = g->way[c];
+                        if (d == 1) sx = q - 1 - yy, sy = xx;
+                        else if (d == 2) sx = q - 1 - xx, sy = q - 1 - yy;
+                        else if (d == 3) sx = yy, sy = q - 1 - xx;
+                        memcpy(p + 4 * (yy * q + xx), l + 4 * (sy * q + sx), 4);
+                    }
+                free(l);
+            }
+        } else if (kind == MR_PIVOT || kind == MR_LOOSE || kind == MR_GLASS) {
+            float d = 0.36f * q, sgn = g->way[c] == MR_SLASH ? 1 : -1;
+            const uint8_t pale[3] = {200, 228, 236};
+            pzk_stroke(p, q, q, q / 2.0f - d, q / 2.0f + sgn * d, q / 2.0f + d, q / 2.0f - sgn * d,
+                       0.09f * k * q, PZK_DARK, 1);
+            pzk_stroke(p, q, q, q / 2.0f - d, q / 2.0f + sgn * d, q / 2.0f + d, q / 2.0f - sgn * d,
+                       0.065f * k * q, kind == MR_GLASS ? pale : BRASS, 1);
+        }
+        art_blend(b, W, H, p, q, q, (int)(x - q / 2.0f), (int)(y - q / 2.0f));
+        free(p);
+    }
+}
+
 /* ---- the menu's and the picker's cards: a puzzle of the level solved, its beam lit; as many ebony stones as its level
  * under the picker's (one: easy .. four: expert) --------------------------------------------------------------------- */
 static void thumb(int variant, int size, uint8_t *rgba)
@@ -653,52 +708,7 @@ static void thumb(int variant, int size, uint8_t *rgba)
     uint8_t *b = calloc((size_t)S * S, 4);
     if (!b) return;
     paint_board(b, S, S, f, &T, ox, oy, q, 0, 0, 0, 0);
-    static const int DX[4] = {1, 0, -1, 0}, DY[4] = {0, -1, 0, 1};
-    const uint8_t glow[3] = {230, 80, 30}, core[3] = {255, 236, 170};
-    float *m = calloc((size_t)S * S, sizeof *m);
-    for (int pass = 0; pass < 2 && m; pass++) {
-        memset(m, 0, (size_t)S * S * sizeof *m);
-        for (int c = 0; c < n * n; c++)
-            for (int d = 0; d < 4; d++) {
-                if (!(tb.side[c] >> d & 1)) continue;
-                float x = ox + (c % n + 0.5f) * q, y = oy + (c / n + 0.5f) * q;
-                pzk_stroke_mask(m, S, S, x, y, x + DX[d] * 0.5f * q, y + DY[d] * 0.5f * q, pass ? 0.05f * q : 0.16f * q);
-            }
-        pzk_mask_paint(b, S, S, m, pass ? core : glow, pass ? 1 : 0.5f);
-    }
-    free(m);
-    for (int c = 0; c < n * n; c++) {
-        float x = ox + (c % n + 0.5f) * q, y = oy + (c / n + 0.5f) * q;
-        int k = T.kind[c];
-        uint8_t *p = calloc((size_t)q * q, 4);
-        if (!p) break;
-        if (k == MR_GEM) paint_gem(p, q, tb.side[c] != 0);
-        else if (k == MR_BOMB) paint_bomb(p, q);
-        else if (k == MR_LAMP) {
-            uint8_t *l = calloc((size_t)q * q, 4);
-            if (l) {
-                paint_lamp(l, q);
-                for (int yy = 0; yy < q; yy++)  /* turned to its direction */
-                    for (int xx = 0; xx < q; xx++) {
-                        int sx = xx, sy = yy, d = T.way[c];
-                        if (d == 1) sx = q - 1 - yy, sy = xx;
-                        else if (d == 2) sx = q - 1 - xx, sy = q - 1 - yy;
-                        else if (d == 3) sx = yy, sy = q - 1 - xx;
-                        memcpy(p + 4 * (yy * q + xx), l + 4 * (sy * q + sx), 4);
-                    }
-                free(l);
-            }
-        } else if (k == MR_PIVOT || k == MR_LOOSE || k == MR_GLASS) {
-            float d = 0.36f * q, sgn = T.way[c] == MR_SLASH ? 1 : -1;
-            const uint8_t pale[3] = {200, 228, 236};
-            pzk_stroke(p, q, q, q / 2.0f - d, q / 2.0f + sgn * d, q / 2.0f + d, q / 2.0f - sgn * d, 0.09f * q,
-                       PZK_DARK, 1);
-            pzk_stroke(p, q, q, q / 2.0f - d, q / 2.0f + sgn * d, q / 2.0f + d, q / 2.0f - sgn * d, 0.065f * q,
-                       k == MR_GLASS ? pale : BRASS, 1);
-        }
-        art_blend(b, S, S, p, q, q, (int)(x - q / 2.0f), (int)(y - q / 2.0f));
-        free(p);
-    }
+    paint_pieces(b, S, S, &T, &tb, ox, oy, q, 1);
     art_blend(rgba, size, size, b, S, S, o, variant < 0 ? o : 0);
     free(b);
     if (variant < 0) return;
@@ -725,12 +735,38 @@ static void draw_all(void)
     ui_tool(0, ICON_HINT, mr_solved(&G) ? UI_DIM : 0);
 }
 
+/* a level's tile: the board at the start, its beam lit, the loose mirrors in their tray under it */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    static mr_game T;
+    if (!mr_read(&T, mr_levels[level])) return;
+    mr_beam lit;
+    mr_trace(&T, &lit);
+    const float edge = 0.06f, tray = T.loose ? 1.15f : 0;   /* the margin round the grid, the tray's room (cells) */
+    int n = T.n, f = (int)fmaxf(1, size * FRAME), q = (int)((size - 2 * f) / (n + 2 * edge + tray));
+    int W = 2 * f + (int)((n + 2 * edge) * q), H = 2 * f + (int)((n + 2 * edge + tray) * q);
+    uint8_t *b = q < 4 ? NULL : calloc((size_t)W * H, 4);
+    if (!b) return;
+    float ox = f + floorf(edge * q), tw = fminf((float)n * q, (T.loose + 0.6f) * 1.35f * q);
+    float tx = ox + (n * q - tw) / 2, ty = ox + (n + 0.2f) * q, th = 0.85f * q;
+    paint_board(b, W, H, f, &T, ox, ox, q, tx, ty, T.loose ? tw : 0, th);
+    paint_pieces(b, W, H, &T, &lit, ox, ox, q, 1.6f);
+    for (int i = 0; i < T.loose; i++) {
+        float x = tx + tw / 2 + (i - (T.loose - 1) / 2.0f) * 1.35f * q, y = ty + th / 2, d = 0.48f * q;
+        pzk_stroke(b, W, H, x - d, y, x + d, y, 0.12f * q, PZK_DARK, 1);
+        pzk_stroke(b, W, H, x - d, y, x + d, y, 0.085f * q, BRASS, 1);
+    }
+    art_blend(rgba, size, size, b, W, H, (size - W) / 2, (size - H) / 2);
+    free(b);
+}
+
 static const game mirrors_game = {
     .id = "mirrors", .order = 402, .variants = MR_VARIANTS,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw_all,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn_of, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1, .fill = 1, .tools = 1,
-    .levels = MR_LEVELS, .chapters = MR_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
+    .levels = MR_LEVELS, .chapters = MR_CHAPTERS, .chapter_icon = chapter_icon, .level_thumb = level_thumb,
+    .start_random = start_random,
     .level_stars = level_stars, .score = score, .par = par,
 };
 REGISTER_GAME(mirrors_game)

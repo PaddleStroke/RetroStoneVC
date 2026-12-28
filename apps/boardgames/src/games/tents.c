@@ -389,13 +389,31 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
     paint_field_pic(&p, T.sol, 0, size, (int)(0.92f * size), 1, rgba);
 }
 
+/* a level's tile: its trees and its counts */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    tn_puzzle p;
+    bench_geo g = {.lm = BAND, .tm = BAND};
+    uint8_t *b = tn_decode(tn_levels[level], &p) ? bench_mini_open(&g, p.n, size) : NULL;
+    if (!b) return;
+    paint_field(&g, &p, b);
+    for (int way = 0; way < 2; way++)
+        for (int i = 0; i < p.n; i++) {
+            float at = (i + 0.5f) * g.cs, in = BAND * g.cs / 2;
+            bench_mini_count(b, g.w, g.h, size, p.count[way][i], way ? g.ox + at : g.ox - in,
+                             way ? g.oy - in : g.oy + at, (float)g.cs, COUNT);
+        }
+    bench_mini_close(&g, b, size, rgba);
+}
+
 static const game tents_game = {
     .id = "tents", .order = 412, .variants = TN_VARIANTS,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1,
     .axes = {TN_SIZES, 3}, .axis_pic = {size_pic, NULL},
-    .levels = TN_LEVELS, .chapters = TN_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
+    .levels = TN_LEVELS, .chapters = TN_CHAPTERS, .chapter_icon = chapter_icon, .level_thumb = level_thumb,
+    .start_random = start_random,
     .score = score, .level_stars = stars, .fill = 1, .tools = TOOLS,
 };
 REGISTER_GAME(tents_game)

@@ -89,6 +89,7 @@ int  mr_par(const mr_game *g);                  /* the fewest actions from now t
  * mr_decode: 0 when it is not one, or has not one solution (its solution and par worked out) */
 int  mr_encode(const mr_game *g, char *out, int size);
 int  mr_decode(mr_game *g, const char *code);
+int  mr_read(mr_game *g, const char *code);     /* its pieces alone, nothing solved (no par): a level's picture */
 
 int  mr_tap(mr_game *g, int cell);              /* 0: nothing to do there */
 int  mr_set(mr_game *g, int cell, int to);      /* to: 0 '/', 1 '\', 2 a loose mirror taken off; 0: not allowed */
