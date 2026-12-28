@@ -558,12 +558,20 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
     free(b);
 }
 
+/* a level's tile: its drill's first sum, the number to find a hollow */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    static mmh_game g;
+    if (mmh_decode(mmh_levels[level], &g)) card(&g.q[0], 0, size, rgba);
+}
+
 static const game mentalmath_game = {
     .id = "mentalmath", .order = 492, .variants = MMH_VARIANTS,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1, .key = key,
     .levels = MMH_LEVELS, .chapters = MMH_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
+    .level_thumb = level_thumb,
     .score = score, .par = par, .level_stars = stars, .fill = 1, .tools = TOOLS,
 };
 REGISTER_GAME(mentalmath_game)

@@ -84,8 +84,27 @@ static void figure_of(const msq_puzzle *p, figure *f)
     f->plate_x = 0.5f, f->plate_y = 0.6f, f->plate_w = 0.24f;
 }
 
+/* the same for a level's tile: its places as large as they go (no pointers there), the numbers larger in them */
+static void figure_tile(const msq_puzzle *p, figure *f)
+{
+    figure_of(p, f);
+    if (p->kind == MSQ_SQ3 || p->kind == MSQ_SQ4) {
+        float k = 0.79f / 0.66f, y0 = f->y[0] - f->q / 2;
+        for (int i = 0; i < p->np; i++) {
+            f->x[i] = 0.5f + (f->x[i] - 0.5f) * k;
+            f->y[i] = 0.175f + (f->y[i] - y0) * k;
+        }
+        f->q *= k;
+        f->plate_w = 0.28f;
+    } else {
+        f->plate_w = p->kind == MSQ_TRI3 ? 0.34f : 0.28f;
+        f->plate_y = 0.61f;
+        f->q = p->kind == MSQ_TRI3 ? 0.21f : p->kind == MSQ_TRI4 ? 0.19f : 0.17f;
+    }
+}
+
 /* ---- painting ---------------------------------------------------------------------------------------------------- */
-static void paint_plate(uint8_t *o, int w, int h, float cx, float cy, float pw, int target)
+static void paint_plate(uint8_t *o, int w, int h, float cx, float cy, float pw, int target, int tile)
 {
     float ph = 0.55f * pw;
     art_fig *f = art_fig_new();
@@ -93,16 +112,18 @@ static void paint_plate(uint8_t *o, int w, int h, float cx, float cy, float pw, 
     art_style st = art_flat(BRASS, BRASS_DARK, 0.03f, 0.45f);
     art_fig_blend(o, w, h, f, &st, (int)(cx - pw / 2), (int)(cy - ph / 2), (int)pw, 1);
     art_fig_free(f);
-    puz_digits(o, w, h, target, cx, cy + 0.02f * ph, (target >= 100 ? 0.5f : 0.62f) * ph, BRASS_DARK, 1, 1);
+    float dh = (tile ? 0.64f : target >= 100 ? 0.5f : 0.62f) * ph;
+    puz_digits(o, w, h, target, cx, cy + 0.02f * ph, dh, BRASS_DARK, 1, 1);
 }
 
-/* the board (S x S), a share of the gaps shown filled (the menu's picture) */
-static void paint_board(uint8_t *o, int S, const msq_puzzle *p, float filled)
+/* the board (S x S), a share of the gaps shown filled (the menu's picture); tile: a level's tile */
+static void paint_board(uint8_t *o, int S, const msq_puzzle *p, float filled, int tile)
 {
     int fr = (int)fmaxf(2, 0.03f * S);
     art_plank(S - 2 * fr, S - 2 * fr, fr, o);
     figure f;
-    figure_of(p, &f);
+    if (tile) figure_tile(p, &f);
+    else figure_of(p, &f);
     float q = f.q * S, in = fmaxf(1, 0.05f * q), seam = fmaxf(1, 0.05f * q);
     if (!(p->kind == MSQ_SQ3 || p->kind == MSQ_SQ4))   /* the triangle's grooves */
         for (int s = 0; s < 3; s++) {
@@ -126,10 +147,10 @@ static void paint_board(uint8_t *o, int S, const msq_puzzle *p, float filled)
             continue;
         }
         art_inlay(o, S, S, x, y, w, w, rad, p->given[i] ? TONE_GIVEN : BENCH_TONE[1], seam);
-        if (p->given[i]) puz_burn(o, S, S, p->val[i], cx, cy + 0.02f * q, digits_h(p->val[i], q));
+        if (p->given[i]) puz_burn(o, S, S, p->val[i], cx, cy + 0.02f * q, digits_h(p->val[i], q) * (tile ? 1.24f : 1));
         else puz_digits(o, S, S, p->val[i], cx, cy + 0.02f * q, digits_h(p->val[i], q), PUZ_INK, 1, 1);
     }
-    paint_plate(o, S, S, f.plate_x * S, f.plate_y * S, f.plate_w * S, p->target);
+    paint_plate(o, S, S, f.plate_x * S, f.plate_y * S, f.plate_w * S, p->target, tile);
 }
 
 static void token(int player, int size, uint8_t *rgba)
@@ -194,7 +215,7 @@ static void layout(box b)
         L.made = key;
         int S = (int)B;
         uint8_t *o = ui_buf(S, S);
-        paint_board(o, S, &G.p, 0);
+        paint_board(o, S, &G.p, 0, 0);
         ui_free(&t_board);
         t_board = ui_tex(S, S, o);
         int tw = (int)L.tw, th = (int)L.th, fr = (int)fmaxf(2, 0.1f * ts);
@@ -556,11 +577,11 @@ static void bar(int player, box b)
 }
 
 /* ---- the pictures for the shell ---------------------------------------------------------------------------------- */
-static void paint_card(const msq_puzzle *p, int size, int side, float filled, int top, uint8_t *rgba)
+static void paint_card(const msq_puzzle *p, int size, int side, float filled, int top, int tile, uint8_t *rgba)
 {
     uint8_t *o = malloc((size_t)side * side * 4);
     if (!o) return;
-    paint_board(o, side, p, filled);
+    paint_board(o, side, p, filled, tile);
     art_blend(rgba, size, size, o, side, side, (size - side) / 2, top ? 0 : (size - side) / 2);
     free(o);
 }
@@ -569,12 +590,12 @@ static void thumb(int variant, int size, uint8_t *rgba)
 {
     msq_puzzle p;
     if (variant < 0) {                          /* the menu's: a 3 x 3 half done */
-        if (msq_decode(msq_levels[30], &p)) paint_card(&p, size, size, 0.5f, 0, rgba);
+        if (msq_decode(msq_levels[30], &p)) paint_card(&p, size, size, 0.5f, 0, 0, rgba);
         return;
     }
     msq_make m = msq_variant_make(variant);
     msq_make_puzzle(&m, 2026u + (uint32_t)variant, &p);
-    paint_card(&p, size, (int)(0.84f * size), 0, 1, rgba);
+    paint_card(&p, size, (int)(0.84f * size), 0, 1, 0, rgba);
 }
 
 /* a chapter's tab: its first level's figure */
@@ -582,7 +603,15 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
 {
     msq_puzzle p;
     int ch = chapter < 0 ? 0 : chapter >= MSQ_CHAPTERS ? MSQ_CHAPTERS - 1 : chapter;
-    if (msq_decode(msq_levels[ch * MSQ_LEVELS / MSQ_CHAPTERS], &p)) paint_card(&p, size, (int)(0.94f * size), 1, 0, rgba);
+    if (msq_decode(msq_levels[ch * MSQ_LEVELS / MSQ_CHAPTERS], &p))
+        paint_card(&p, size, (int)(0.94f * size), 1, 0, 0, rgba);
+}
+
+/* a level's tile: its figure, the numbers given, its target */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    msq_puzzle p;
+    if (msq_decode(msq_levels[level], &p)) paint_card(&p, size, size, 0, 0, 1, rgba);
 }
 
 static const game magicsquare_game = {
@@ -591,6 +620,7 @@ static const game magicsquare_game = {
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1, .key = key,
     .levels = MSQ_LEVELS, .chapters = MSQ_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
+    .level_thumb = level_thumb,
     .score = score, .level_stars = stars, .fill = 1, .tools = TOOLS,
 };
 REGISTER_GAME(magicsquare_game)

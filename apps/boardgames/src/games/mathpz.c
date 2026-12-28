@@ -108,29 +108,34 @@ static void paint_op(int k, int size, uint8_t *o)
     }
 }
 
-/* a tile with its number burned in, into a picture (w x h) at (x, y), s across */
-static void tile_into(uint8_t *o, int w, int h, int x, int y, int s, int value, int made)
+/* a given tile (blank: paint_tile's picture) with its number burned in, into a picture (w x h) at (x, y), s across;
+ * big: the number larger in it */
+static void tile_into(uint8_t *o, int w, int h, int x, int y, int s, int value, int big, const uint8_t *blank)
 {
     uint8_t *t = calloc((size_t)s * s, 4);
     if (!t) return;
-    paint_tile(s, made, t);
+    memcpy(t, blank, (size_t)s * s * 4);
     if (value > 0) {
         int n = value >= 100 ? 3 : value >= 10 ? 2 : 1;
-        puz_burn(t, s, s, value, s / 2.0f, s * 0.53f, s * (n == 3 ? 0.36f : n == 2 ? 0.46f : 0.54f));
+        float dh = (n == 3 ? 0.36f : n == 2 ? 0.46f : 0.54f) + (big ? 0.07f : 0);
+        puz_burn(t, s, s, value, s / 2.0f, s * 0.53f, s * dh);
     }
     art_blend(o, w, h, t, s, s, x, y);
     free(t);
 }
 
 /* the kind's tiles laid out in a picture (size x size): its plaque with the target and its tiles; digits 0: none
- * (a small tab) */
-static void paint_scene(int kind, const int *nums, int target, int size, uint8_t *rgba, int digits)
+ * (a small tab); dark 1: the plank darkened round them as on the screen (a level's tile), the numbers larger */
+static void paint_scene(int kind, const int *nums, int target, int size, uint8_t *rgba, int digits, int dark)
 {
     int n = npz_tiles(kind), cols = n == 4 ? 2 : 3, rows = (n + cols - 1) / cols;
     int f = (int)fmaxf(1, size * 0.04f), inner = size - 2 * f;
     uint8_t *b = calloc((size_t)size * size, 4);
     if (!b) return;
     art_plank(inner, inner, f, b);
+    for (int i = 0; dark && i < size * size; i++)
+        if (i % size >= f && i % size < size - f && i / size >= f && i / size < size - f)
+            for (int k = 0; k < 3; k++) b[4 * i + k] = (uint8_t)(b[4 * i + k] * 0.66f);
     float u = inner / (cols + (cols - 1) * GAP + 2 * 0.3f);
     float hu = inner / (PLQ + GAP + rows + (rows - 1) * GAP + 2 * 0.3f);
     if (hu < u) u = hu;
@@ -147,12 +152,15 @@ static void paint_scene(int kind, const int *nums, int target, int size, uint8_t
         art_blend(b, size, size, pl, plw, plh, (size - plw) / 2, (int)top);
         free(pl);
     }
-    for (int i = 0; i < n; i++) {
+    uint8_t *blank = calloc((size_t)s * s, 4);
+    if (blank) paint_tile(s, 0, blank);
+    for (int i = 0; blank && i < n; i++) {
         int r = i / cols, inrow = r == rows - 1 ? n - r * cols : cols, c = i % cols;
         float rw = inrow * u + (inrow - 1) * GAP * u;
         int x = (int)((size - rw) / 2 + c * (1 + GAP) * u), y = (int)(top + (PLQ + GAP + r * (1 + GAP)) * u);
-        tile_into(b, size, size, x, y, s, digits ? nums[i] : 0, 0);
+        tile_into(b, size, size, x, y, s, digits ? nums[i] : 0, dark, blank);
     }
+    free(blank);
     art_blend(rgba, size, size, b, size, size, 0, 0);
     free(b);
 }
@@ -163,7 +171,7 @@ static const int SHOW_TARGET[NPZ_GAMES] = {24, 732, 12};
 static void kind_pic(int kind, int size, uint8_t *rgba)
 {
     int k = kind < 0 || kind >= NPZ_GAMES ? 0 : kind;
-    paint_scene(k, SHOW_NUMS[k], SHOW_TARGET[k], size, rgba, 1);
+    paint_scene(k, SHOW_NUMS[k], SHOW_TARGET[k], size, rgba, 1, 0);
 }
 
 static void thumb(int variant, int size, uint8_t *rgba) { kind_pic(variant < 0 ? 0 : variant / NPZ_TIERS, size, rgba); }
@@ -172,14 +180,18 @@ static void token(int player, int size, uint8_t *rgba)   /* a tile of 24 */
 {
     (void)player;
     int s = (int)(0.86f * size);
-    tile_into(rgba, size, size, (size - s) / 2, (size - s) / 2, s, 24, 0);
+    uint8_t *blank = calloc((size_t)s * s, 4);
+    if (!blank) return;
+    paint_tile(s, 0, blank);
+    tile_into(rgba, size, size, (size - s) / 2, (size - s) / 2, s, 24, 0, blank);
+    free(blank);
 }
 
 /* a chapter's tab: its game's tiles (no digits), its tier as one to three gold studs under them */
 static void chapter_icon(int chapter, int size, uint8_t *rgba)
 {
     int kind = chapter / NPZ_TIERS, tier = chapter % NPZ_TIERS;
-    paint_scene(kind, SHOW_NUMS[kind < NPZ_GAMES ? kind : 0], 0, size, rgba, 0);
+    paint_scene(kind, SHOW_NUMS[kind < NPZ_GAMES ? kind : 0], 0, size, rgba, 0, 0);
     float d = size * 0.12f, y = size * 0.9f;
     for (int i = 0; i <= tier; i++) {
         float x = size / 2.0f + (i - tier / 2.0f) * 1.4f * d;
@@ -663,12 +675,20 @@ static void bar(int player, box b)
     pzt_bar_two(b, t_small, G.nh, t_lamp, G.hints, 0);
 }
 
+/* a level's tile: its numbers under its target */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    int nums[NPZ_MAX], target;
+    if (npz_level_nums(level, nums, &target)) paint_scene(npz_level_kind(level), nums, target, size, rgba, 1, 1);
+}
+
 static const game mathpz_game = {
     .id = "mathpz", .order = 447, .variants = NPZ_VARIANTS,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1, .score = score,
     .levels = NPZ_LEVELS, .chapters = NPZ_CHAPTERS, .start_random = start_random, .chapter_icon = chapter_icon,
+    .level_thumb = level_thumb,
     .level_stars = level_stars, .levels_open = NPZ_LEVELS, .axes = {NPZ_GAMES, NPZ_TIERS},
     .axis_pic = {kind_pic, NULL}, .fill = 1, .tools = BTNS,
 };

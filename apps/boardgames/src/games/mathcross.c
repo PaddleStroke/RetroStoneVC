@@ -71,8 +71,10 @@ static void paint_hollow(uint8_t *o, int w, int h, float x0, float y0, float s) 
 static float digits_h(int v, float q) { return v >= 100 ? 0.4f * q : v >= 10 ? 0.5f * q : 0.56f * q; }
 
 /* the board: the plank (w x h, frame fr), the grid's corner at (ox, oy), cells q; filled: tiles shown in the gaps (the
- * pictures of the menu: a share of them, 0..1) */
-static void paint_board(uint8_t *o, int w, int h, int fr, float ox, float oy, int q, const mcr_puzzle *p, float filled)
+ * pictures of the menu: a share of them, 0..1); tile: a level's tile so large (0: another picture), its numbers larger
+ * in their cells, or where still too small squares of ink */
+static void paint_board(uint8_t *o, int w, int h, int fr, float ox, float oy, int q, const mcr_puzzle *p, float filled,
+                        int tile)
 {
     art_plank(w - 2 * fr, h - 2 * fr, fr, o);
     float in = fmaxf(1, 0.04f * q), seam = fmaxf(1, 0.05f * q);
@@ -93,7 +95,10 @@ static void paint_board(uint8_t *o, int w, int h, int fr, float ox, float oy, in
         }
         art_inlay(o, w, h, x + in, y + in, q - 2 * in, q - 2 * in, 0.12f * q, kind == MCR_NUM ? TONE_GIVEN : TONE_SIGN,
                   seam);
-        if (kind == MCR_NUM) puz_burn(o, w, h, p->val[c], cx, cy + 0.02f * q, digits_h(p->val[c], q));
+        float dh = tile ? (p->val[c] >= 100 ? 0.46f : p->val[c] >= 10 ? 0.62f : 0.68f) * q : digits_h(p->val[c], q);
+        if (tile && kind == MCR_NUM && q < BENCH_MINI_DIGIT * tile)
+            puz_ink_rect(o, w, h, cx - 0.22f * q, cy - 0.22f * q, cx + 0.22f * q, cy + 0.22f * q, BENCH_MINI_INK, 0.9f);
+        else if (kind == MCR_NUM) puz_burn(o, w, h, p->val[c], cx, cy + 0.02f * q, dh);
         else paint_sign(o, w, h, cx, cy, (float)q, kind, SIGN_INK);
     }
 }
@@ -228,7 +233,7 @@ static void layout(box b)
         L.made = key;
         int w = (int)L.bw, h = (int)L.bh, fr = (int)fmaxf(2, 0.12f * L.q);
         uint8_t *o = ui_buf(w, h);
-        paint_board(o, w, h, fr, L.gx - L.bx, L.gy - L.by, L.q, &G.p, 0);
+        paint_board(o, w, h, fr, L.gx - L.bx, L.gy - L.by, L.q, &G.p, 0, 0);
         ui_free(&t_board);
         t_board = ui_tex(w, h, o);
         int tw = (int)L.tw, th = (int)L.th;     /* the tray: a darker plank, a hollow for each tile */
@@ -628,14 +633,15 @@ static void bar(int player, box b)
 }
 
 /* ---- the pictures for the shell ---------------------------------------------------------------------------------- */
-static void paint_puzzle(const mcr_puzzle *p, int size, int side, float filled, int top, uint8_t *rgba)
+static void paint_puzzle(const mcr_puzzle *p, int size, int side, float filled, int top, int tile, uint8_t *rgba)
 {
-    int big = p->w > p->h ? p->w : p->h, q = (int)(side / (big + 0.7f)), mg = (int)(0.35f * q);
+    int big = p->w > p->h ? p->w : p->h, q = (int)(side / (big + (tile ? 0.4f : 0.7f)));
+    int mg = (int)((tile ? 0.2f : 0.35f) * q);
     if (q < 3) return;
     int w = p->w * q + 2 * mg, h = p->h * q + 2 * mg, fr = (int)fmaxf(1, 0.12f * q);
     uint8_t *o = malloc((size_t)w * h * 4);
     if (!o) return;
-    paint_board(o, w, h, fr, (float)mg, (float)mg, q, p, filled);
+    paint_board(o, w, h, fr, (float)mg, (float)mg, q, p, filled, tile ? size : 0);
     art_blend(rgba, size, size, o, w, h, (size - w) / 2, top ? 0 : (size - h) / 2);
     free(o);
 }
@@ -644,12 +650,12 @@ static void thumb(int variant, int size, uint8_t *rgba)
 {
     mcr_puzzle p;
     if (variant < 0) {                          /* the menu's: a level of the fourth chapter, half done */
-        if (mcr_decode(mcr_levels[80], &p)) paint_puzzle(&p, size, size, 0.5f, 0, rgba);
+        if (mcr_decode(mcr_levels[80], &p)) paint_puzzle(&p, size, size, 0.5f, 0, 0, rgba);
         return;
     }
     mcr_make m = mcr_variant_make(variant);
     mcr_make_puzzle(&m, 2026u + (uint32_t)variant, &p);
-    paint_puzzle(&p, size, (int)(0.84f * size), 0, 1, rgba);
+    paint_puzzle(&p, size, (int)(0.84f * size), 0, 1, 0, rgba);
     bench_stones(rgba, size, (int)(0.84f * size), variant);
 }
 
@@ -658,7 +664,7 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
 {
     if (chapter == 4) {
         mcr_puzzle p;
-        if (mcr_decode(mcr_levels[124], &p)) paint_puzzle(&p, size, (int)(0.96f * size), 0, 0, rgba);
+        if (mcr_decode(mcr_levels[124], &p)) paint_puzzle(&p, size, (int)(0.96f * size), 0, 0, 0, rgba);
         return;
     }
     int s = (int)(0.8f * size), o = (size - s) / 2;
@@ -675,12 +681,20 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
     free(b);
 }
 
+/* a level's tile: its board, the numbers missing as hollows */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    mcr_puzzle p;
+    if (mcr_decode(mcr_levels[level], &p)) paint_puzzle(&p, size, size, 0, 0, 1, rgba);
+}
+
 static const game mathcross_game = {
     .id = "mathcross", .order = 490, .variants = MCR_VARIANTS,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1, .key = key,
     .levels = MCR_LEVELS, .chapters = MCR_CHAPTERS, .chapter_icon = chapter_icon,
+    .level_thumb = level_thumb,
     .start_random = start_random, .score = score, .level_stars = stars, .fill = 1, .tools = TOOLS,
 };
 REGISTER_GAME(mathcross_game)
