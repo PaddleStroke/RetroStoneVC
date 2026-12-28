@@ -1,0 +1,15 @@
+# Save states (tools/state_audit.py): the mutable statics that are NOT saved, and why.
+# Everything else is registered in the game's state functions (main.c game_state(), draw.c mh_draw_state(),
+# the house kit's hu_state() and ha_state()).
+main.snd_buf        sound_init(): the synthesis buffer (the samples are made at start-up, not saved)
+main.SV             the battery save's copy (best score, nights, medals): stays in the .srm, a state never takes it back
+brain.me            mh_think(): the steps to each cell, written before they are read in every search
+brain.q             mh_think(): the search's queue, the same
+brain.from          mh_think(): the search's ways, the same
+brain.gap           mh_think(): is there a gap to shut on the way to each cell, the same
+draw.vx0            set_view(): what the sprites are clipped to, set before the first sprite of every view
+draw.vx1            the same
+draw.vy0            the same
+draw.vy1            the same
+draw.room           set_view(), split_views(): the sprites a view may have, set before its first one
+draw.under          one_view(): 1 while the garden behind the results is drawn, 0 again after it
