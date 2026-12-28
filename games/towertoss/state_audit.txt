@@ -1,0 +1,10 @@
+# Save states (tools/state_audit.py): the mutable statics that are NOT saved, and why.
+# Everything else is registered in the game's state functions (main.c game_state(), draw.c draw_state(),
+# the house kit's hu_state() and ha_state()).
+main.snd_buf        sound_init(): the synthesis buffer (the samples are made at start-up, not saved)
+main.SV             the battery save's copy (the stars): stays in the .srm, a state never takes it back (what is shown is main.prog, saved)
+phys.old            collide(): the contacts of the frame before, copied at its start and read in the same call
+bot.c               tt_bot_try(): the world on which a throw is tried out, copied from the real one at its start
+canvas.pix          the canvas' tiles, drawn anew whenever something moved, then copied to the console (which saves them)
+canvas.cell         ... and which cell has which tile: written and read in the same call
+canvas.used         ... and how many
