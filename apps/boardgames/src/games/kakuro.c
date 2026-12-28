@@ -37,8 +37,10 @@ static int q, fr, made_key = -1, made_small;
 static SDL_Texture *t_board, *t_small;
 
 /* ---- the pictures ------------------------------------------------------------------------------------------------ */
-/* a dark square: the plank stained walnut, a lighter diagonal, its clues in cream (across up right, down low left) */
-static void dark_square(uint8_t *o, int w, int x0, int y0, int c, int across, int down)
+/* a dark square: the plank stained walnut, a lighter diagonal, its clues in cream (across up right, down low left).
+ * tile: a level's tile so large (0: another picture): a clue alone in its square larger, without the diagonal; two of
+ * them only where the square is large enough */
+static void dark_square(uint8_t *o, int w, int x0, int y0, int c, int across, int down, int tile)
 {
     for (int y = y0; y < y0 + c; y++)
         for (int x = x0; x < x0 + c; x++) {
@@ -48,19 +50,28 @@ static void dark_square(uint8_t *o, int w, int x0, int y0, int c, int across, in
             p[2] = (uint8_t)(p[2] * 0.22f);
         }
     float th = fmaxf(1.0f, c * 0.035f);
-    if (across || down)
+    int one = !across || !down;
+    if (tile ? !one : across || down)
         for (int y = y0; y < y0 + c; y++)       /* the diagonal, from the top left down to the bottom right */
             for (int x = x0; x < x0 + c; x++) {
                 float d = fabsf((x + 0.5f - x0) - (y + 0.5f - y0)) / 1.4142f, a = clampf(th / 2 + 0.5f - d, 0, 1);
                 uint8_t *p = o + 4 * ((size_t)y * w + x);
                 for (int i = 0; i < 3; i++) p[i] = (uint8_t)(p[i] + (CLUE_INK[i] - p[i]) * a * 0.55f);
             }
+    if (tile) {
+        float dh = (one ? 0.56f : 0.46f) * c, dx = (one ? 0.1f : 0.18f) * c, dy = (one ? 0.14f : 0.235f) * c;
+        float cx = x0 + 0.5f * c, cy = y0 + 0.51f * c;
+        if (!one && c < 0.18f * tile) return;
+        if (across) puz_digits(o, w, w, across, cx + dx, cy - dy, dh, CLUE_INK, 1, 1);
+        if (down) puz_digits(o, w, w, down, cx - dx, cy + dy, dh, CLUE_INK, 1, 1);
+        return;
+    }
     float dh = 0.3f * c;
     if (across) puz_digits(o, w, w, across, x0 + 0.68f * c, y0 + 0.3f * c, dh, CLUE_INK, 1, 1);
     if (down) puz_digits(o, w, w, down, x0 + 0.32f * c, y0 + 0.72f * c, dh, CLUE_INK, 1, 1);
 }
 
-static void paint_board(uint8_t *o, const kkr_puzzle *p, int c, int f)
+static void paint_board(uint8_t *o, const kkr_puzzle *p, int c, int f, int tile)
 {
     int n = p->n, w = n * c + 2 * f;
     art_board_n(n, n, c, f, 0, o);
@@ -71,7 +82,7 @@ static void paint_board(uint8_t *o, const kkr_puzzle *p, int c, int f)
         puz_ink_rect(o, w, w, lo, at - thin / 2, hi, at + thin / 2, PUZ_INK, 0.45f);
     }
     for (int k = 0; k < n * n; k++)
-        if (!p->white[k]) dark_square(o, w, f + (k % n) * c, f + (k / n) * c, c, p->across[k], p->down[k]);
+        if (!p->white[k]) dark_square(o, w, f + (k % n) * c, f + (k / n) * c, c, p->across[k], p->down[k], tile);
     for (int i = 1; i < n; i++) {               /* the lines again between dark squares: a seam */
         float at = f + i * c;
         for (int k = 0; k < n; k++) {
@@ -91,8 +102,8 @@ static void token(int player, int size, uint8_t *rgba)
     uint8_t *b = calloc((size_t)w * w, 4);
     if (!b) return;
     art_board_n(2, 2, c, f, 0, b);
-    dark_square(b, w, f, f, c, 4, 9);
-    dark_square(b, w, f + c, f + c, c, 0, 0);
+    dark_square(b, w, f, f, c, 4, 9, 0);
+    dark_square(b, w, f + c, f + c, c, 0, 0, 0);
     puz_digits(b, w, w, 3, f + 1.5f * c, f + 0.55f * c, 0.7f * c, BENCH_BLUE, 1, 0);
     puz_digits(b, w, w, 8, f + 0.5f * c, f + 1.55f * c, 0.7f * c, BENCH_BLUE, 1, 0);
     art_blend(rgba, size, size, b, w, w, (size - w) / 2, (size - w) / 2);
@@ -116,7 +127,7 @@ static void layout(box b)
         made_key = key;
         ui_free(&t_board);
         uint8_t *o = ui_buf(w, w);
-        paint_board(o, &G.p, q, fr);
+        paint_board(o, &G.p, q, fr, 0);
         t_board = ui_tex(w, w, o);
     }
     bench_pad_used(&dg.pad);
@@ -246,7 +257,7 @@ static void card(int variant, int size, int bare, uint8_t *rgba)
     int f = (int)(side * BENCH_FRAME), c = (side - 2 * f) / n, w = n * c + 2 * f, o = (size - w) / 2;
     uint8_t *b = calloc((size_t)w * w, 4);
     if (!b) return;
-    paint_board(b, &p, c, f);
+    paint_board(b, &p, c, f, 0);
     if (variant < 0)
         for (int k = 0; k < n * n / 2; k++)
             if (p.white[k] && k % 3)
@@ -262,25 +273,38 @@ static void thumb(int variant, int size, uint8_t *rgba) { card(variant, size, 0,
 /* the picker's sizes (game.axes, above the levels): a puzzle of the size at the medium level, on the whole card */
 static void size_pic(int i, int size, uint8_t *rgba) { card(i * 3 + 1, size, 1, rgba); }
 
+/* a level's pattern side wide, its frame a part of it: its dark squares, with their clues when clues is 1 and they are
+ * large enough to read */
+static void paint_pattern(int level, int side, float frame, int clues, int size, uint8_t *rgba)
+{
+    kkr_puzzle p;
+    if (!kkr_decode(kkr_levels[level], &p)) return;
+    int n = p.n, f = (int)fmaxf(1, side * frame), c = (side - 2 * f) / n, w = n * c + 2 * f;
+    if (!clues || c < 0.15f * size) {
+        memset(p.across, 0, sizeof p.across);
+        memset(p.down, 0, sizeof p.down);
+    }
+    uint8_t *b = c > 0 ? calloc((size_t)w * w, 4) : NULL;
+    if (!b) return;
+    paint_board(b, &p, c, f, size);
+    art_blend(rgba, size, size, b, w, w, (size - w) / 2, (size - w) / 2);
+    free(b);
+}
+
+/* a level's tile: its pattern, the clues of the smallest ones (which share a few patterns) */
+static void level_thumb(int level, int size, uint8_t *rgba) { paint_pattern(level, size, BENCH_FRAME, 1, size, rgba); }
+
 /* a chapter's tab: its last level's pattern (its biggest size), the dark squares without their clues */
 static void chapter_icon(int chapter, int size, uint8_t *rgba)
 {
     int ch = chapter < 0 ? 0 : chapter >= KKR_CHAPTERS ? KKR_CHAPTERS - 1 : chapter;
-    kkr_puzzle p;
-    if (!kkr_decode(kkr_levels[(ch + 1) * KKR_STAGES / KKR_CHAPTERS - 1], &p)) return;
-    memset(p.across, 0, sizeof p.across);
-    memset(p.down, 0, sizeof p.down);
-    int n = p.n, side = (int)(0.92f * size), f = (int)fmaxf(1, side * 0.06f), c = (side - 2 * f) / n, w = n * c + 2 * f;
-    uint8_t *b = c > 0 ? calloc((size_t)w * w, 4) : NULL;
-    if (!b) return;
-    paint_board(b, &p, c, f);
-    art_blend(rgba, size, size, b, w, w, (size - w) / 2, (size - w) / 2);
-    free(b);
+    paint_pattern((ch + 1) * KKR_STAGES / KKR_CHAPTERS - 1, (int)(0.92f * size), 0.06f, 0, size, rgba);
 }
 
 static const game kakuro_game = {
     .id = "kakuro", .order = 446, .variants = KKR_VARIANTS,
     .levels = KKR_STAGES, .chapters = KKR_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
+    .level_thumb = level_thumb,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1,

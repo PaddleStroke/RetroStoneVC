@@ -58,25 +58,30 @@ static void sign_fig(art_fig *f, int dir)
 /* the cells' places: cell (x, y)'s top left corner in a board whose grid starts at (o, o), cells c wide */
 static float place_of(int i, float o, float c) { return o + i * c * (1 + GAP); }
 
-/* the board: the plank, each cell a lighter inlay (a given digit's darker) */
-static void paint_board(uint8_t *o, int w, int f, const fsk_puz *p, float c, float org)
+/* the board: the plank, each cell a lighter inlay (a given digit's darker); tile: a level's tile, the plank darker so
+ * that the small cells stand out */
+static void paint_board(uint8_t *o, int w, int f, const fsk_puz *p, float c, float org, int tile)
 {
+    static const float TILE_CELL[3] = {1.44f, 1.43f, 1.4f}, TILE_GIVEN[3] = {1.12f, 1.08f, 1.04f};
+    const float *cell = tile ? TILE_CELL : CELL_TONE, *clue = tile ? TILE_GIVEN : GIVEN_TONE;
     int n = p->n;
     bench_plank(o, w, w, f);
+    if (tile) bench_shade(o, w, w, (float)f, (float)f, (float)(w - f), (float)(w - f), 0.74f);
     for (int y = 0; y < n; y++)
         for (int x = 0; x < n; x++)
             art_inlay(o, w, w, place_of(x, org, c), place_of(y, org, c), c, c, 0.08f * c,
-                       p->g[y * n + x] ? GIVEN_TONE : CELL_TONE, fmaxf(1.5f, 0.07f * c));
+                       p->g[y * n + x] ? clue : cell, fmaxf(1.5f, 0.07f * c));
 }
 
-/* the signs and the given digits drawn into a picture (the thumbnails) */
-static void paint_clues(uint8_t *o, int w, const fsk_puz *p, float c, float org, const uint8_t *shown)
+/* the signs and the given digits drawn into a picture (the thumbnails; tile: a level's tile w wide, the signs larger
+ * and small digits as squares of ink) */
+static void paint_clues(uint8_t *o, int w, const fsk_puz *p, float c, float org, const uint8_t *shown, int tile)
 {
     int n = p->n;
     art_style st = art_flat(PUZ_INK, PUZ_INK, 0, 0);
     for (int cell = 0; cell < n * n; cell++) {
         int x = cell % n, y = cell / n;
-        float cx = place_of(x, org, c) + c / 2, cy = place_of(y, org, c) + c / 2, s = GAP * c * 1.3f;
+        float cx = place_of(x, org, c) + c / 2, cy = place_of(y, org, c) + c / 2, s = GAP * c * (tile ? 2.2f : 1.3f);
         for (int way = 0; way < 2; way++) {
             int r = p->rel[way][cell];
             if (!r) continue;
@@ -87,7 +92,8 @@ static void paint_clues(uint8_t *o, int w, const fsk_puz *p, float c, float org,
             art_fig_free(f);
         }
         int d = shown ? shown[cell] : p->g[cell];
-        if (d)
+        if (d && tile) bench_mini(o, w, w, w, d, cx, cy, c, BENCH_GIVEN);
+        else if (d)
             puz_digits(o, w, w, d, cx, cy + 0.03f * c, 0.66f * c, p->g[cell] ? BENCH_GIVEN : BENCH_BLUE, 1,
                        p->g[cell] != 0);
     }
@@ -133,7 +139,7 @@ static void layout(box b)
         made_key = key;
         int w = (int)bw;
         ui_free(&t_board);
-        paint_board(ui_buf(w, w), w, fr, &G.p, q, org);
+        paint_board(ui_buf(w, w), w, fr, &G.p, q, org, 0);
         t_board = ui_tex(w, w, ui_buf(w, w));
         int s = (int)(GAP * q * 1.25f);
         ui_free(&t_sign);
@@ -275,16 +281,16 @@ static void bar(int player, box b)
 /* ---- the pictures of puzzles: the menu's and the picker's cards (a puzzle of the size and level, its signs and
  * digits, and as many ebony stones as its level; the menu's a 5 x 5 puzzle half done), the chapters' tabs ------- */
 /* a puzzle (its digits given and those shown) on a side x side plank, at the top of a size x size picture (in its
- * middle when mid) */
-static void paint_puzzle(const fsk_puz *p, const uint8_t *shown, int size, int side, int mid, uint8_t *rgba)
+ * middle when mid; tile: a level's tile) */
+static void paint_puzzle(const fsk_puz *p, const uint8_t *shown, int size, int side, int mid, int tile, uint8_t *rgba)
 {
     int n = p->n, f = (int)(side * BENCH_FRAME);
     float c = floorf((side - 2 * f) / (n + GAP * (n - 1) + 2 * MARGIN));
     float org = floorf((side - (n * c + (n - 1) * GAP * c)) / 2);
     uint8_t *b = calloc((size_t)side * side, 4);
     if (!b) return;
-    paint_board(b, side, f, p, c, org);
-    paint_clues(b, side, p, c, org, shown);
+    paint_board(b, side, f, p, c, org, tile);
+    paint_clues(b, side, p, c, org, shown, tile);
     int o = (size - side) / 2;
     art_blend(rgba, size, size, b, side, side, o, mid ? o : 0);
     free(b);
@@ -298,7 +304,7 @@ static void card(int variant, int size, int bare, uint8_t *rgba)
     fsk_make(n, fsk_level_of(v), 2026u + (uint32_t)v, &p, sol);
     for (int c = 0; c < n * n; c++) shown[c] = p.g[c] ? p.g[c] : variant < 0 && c % 3 == 0 ? sol[c] : 0;
     int side = variant < 0 || bare ? size : (int)(0.84f * size);
-    paint_puzzle(&p, shown, size, side, variant < 0, rgba);
+    paint_puzzle(&p, shown, size, side, variant < 0, 0, rgba);
     if (variant >= 0 && !bare) bench_stones(rgba, size, side, fsk_level_of(v));
 }
 
@@ -314,7 +320,14 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
     static fsk_game T;
     fsk_puz p;
     if (!fsk_decode(fsk_levels[(ch + 1) * FSK_NLEVELS / FSK_CHAPTERS - 1], &p) || !fsk_load_level(&T, &p)) return;
-    paint_puzzle(&p, T.sol, size, (int)(0.92f * size), 1, rgba);
+    paint_puzzle(&p, T.sol, size, (int)(0.92f * size), 1, 0, rgba);
+}
+
+/* a level's tile: its signs, its given digits */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    fsk_puz p;
+    if (fsk_decode(fsk_levels[level], &p)) paint_puzzle(&p, p.g, size, size, 1, 1, rgba);
 }
 
 static const game futoshiki_game = {
@@ -324,6 +337,7 @@ static const game futoshiki_game = {
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1,
     .axes = {FSK_MAX - FSK_MIN + 1, 3}, .axis_pic = {size_pic, NULL},
     .levels = FSK_NLEVELS, .chapters = FSK_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
+    .level_thumb = level_thumb,
     .score = score, .level_stars = stars, .fill = 1, .tools = BENCH_TOOLS,
 };
 REGISTER_GAME(futoshiki_game)

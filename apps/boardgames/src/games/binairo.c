@@ -227,8 +227,9 @@ static void bar(int player, box b)
 /* ---- the pictures of puzzles: the menu's and the picker's cards (a puzzle of the size, its given discs; the menu's
  * half solved; under the picker's, its level in ebony stones), the chapters' tabs ------------------------------- */
 /* a puzzle (its given discs, and those of sol: all of them, or the first half; sol NULL: none) on a side x side
- * plank, at the top of a size x size picture (in its middle when mid) */
-static void paint_puzzle(const bn_puzzle *pp, const uint8_t *sol, int half, int size, int side, int mid,
+ * plank, at the top of a size x size picture (in its middle when mid); tile: a level's tile (where the cells are
+ * small, larger discs and no stain under them) */
+static void paint_puzzle(const bn_puzzle *pp, const uint8_t *sol, int half, int size, int side, int mid, int tile,
                          uint8_t *rgba)
 {
     bn_puzzle p = *pp;
@@ -238,12 +239,20 @@ static void paint_puzzle(const bn_puzzle *pp, const uint8_t *sol, int half, int 
     bench_fit(&g, (box){0, 0, (float)side, (float)side});
     uint8_t *b = calloc((size_t)g.w * g.h, 4);
     if (!b) return;
-    paint_givens(&g, &p, b);
-    int n = p.n, q = g.cs;
+    int n = p.n, q = g.cs, small = tile && q < BENCH_MINI_DIGIT * size, d = (int)((small ? 0.96f : 0.8f) * q);
+    if (small) bench_paint_grid(&g, b);
+    else paint_givens(&g, &p, b);
+    uint8_t *disc[2] = {calloc((size_t)d * d, 4), calloc((size_t)d * d, 4)};   /* each colour painted once */
+    for (int k = 0; k < 2; k++)
+        if (disc[k]) art_counter(COUNTER_DISC, k, d, disc[k]);
     for (int c = 0; c < n * n; c++) {
         int v2 = p.given[c] ? p.given[c] : sol && (!half || c < n * n / 2) ? sol[c] : 0;
-        if (v2) disc_into(b, g.w, g.h, v2 - 1, g.ox + (c % n + 0.5f) * q, g.oy + (c / n + 0.5f) * q, (int)(0.8f * q));
+        if (v2 && disc[v2 - 1])
+            art_blend(b, g.w, g.h, disc[v2 - 1], d, d, (int)lroundf(g.ox + (c % n + 0.5f) * q - d / 2.0f),
+                      (int)lroundf(g.oy + (c / n + 0.5f) * q - d / 2.0f));
     }
+    free(disc[0]);
+    free(disc[1]);
     int ox = (size - side) / 2 + (int)g.bx, oy = (mid ? (size - side) / 2 : 0) + (int)g.by;
     art_blend(rgba, size, size, b, g.w, g.h, ox, oy);
     free(b);
@@ -255,7 +264,7 @@ static void card(int variant, int size, int bare, uint8_t *rgba)
     bn_puzzle p;
     uint8_t sol[BN_CELLS];
     bn_make(bn_size(v), bn_level(v), 2026u + (uint32_t)v, &p, sol);
-    paint_puzzle(&p, variant < 0 ? sol : NULL, 1, size, side, variant < 0, rgba);
+    paint_puzzle(&p, variant < 0 ? sol : NULL, 1, size, side, variant < 0, 0, rgba);
     if (variant >= 0 && !bare) bench_stones(rgba, size, side, bn_level(v));
 }
 
@@ -271,7 +280,14 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
     static bn_game T;
     bn_puzzle p;
     if (!bn_decode(bn_levels[(ch + 1) * BN_LEVELS / BN_CHAPTERS - 1], &p) || !bn_load(&T, &p)) return;
-    paint_puzzle(&p, T.sol, 0, size, (int)(0.92f * size), 1, rgba);
+    paint_puzzle(&p, T.sol, 0, size, (int)(0.92f * size), 1, 0, rgba);
+}
+
+/* a level's tile: its given discs */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    bn_puzzle p;
+    if (bn_decode(bn_levels[level], &p)) paint_puzzle(&p, NULL, 0, size, size, 1, 1, rgba);
 }
 
 static const game binairo_game = {
@@ -281,6 +297,7 @@ static const game binairo_game = {
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1,
     .axes = {BN_SIZES, 3}, .axis_pic = {size_pic, NULL},
     .levels = BN_LEVELS, .chapters = BN_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
+    .level_thumb = level_thumb,
     .score = score, .level_stars = stars, .fill = 1, .tools = TOOLS,
 };
 REGISTER_GAME(binairo_game)

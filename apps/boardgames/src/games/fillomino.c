@@ -213,8 +213,10 @@ static void bar(int player, box b)
 }
 
 /* ---- the pictures of puzzles: the menu's and the picker's cards, the chapters' tabs ----------------------------- *
- * A puzzle with the numbers of shown (0: none), side x side, at the top of the card (centred: mid) */
-static void paint_puzzle(const flm_puzzle *p, const uint8_t *shown, int size, int side, int mid, uint8_t *rgba)
+ * A puzzle with the numbers of shown (0: none), side x side, at the top of the card (centred: mid); tile: a level's
+ * tile (small numbers as tints of ink) */
+static void paint_puzzle(const flm_puzzle *p, const uint8_t *shown, int size, int side, int mid, int tile,
+                         uint8_t *rgba)
 {
     bench_geo g;
     memset(&g, 0, sizeof g);
@@ -226,7 +228,10 @@ static void paint_puzzle(const flm_puzzle *p, const uint8_t *shown, int size, in
     paint_walls(&g, shown, b);
     int n = p->n, q = g.cs;
     for (int c = 0; c < n * n && q >= 9; c++)
-        if (shown[c])
+        if (shown[c] && tile)
+            bench_mini_full(b, g.w, g.h, size, shown[c], 9, g.ox + (c % n + 0.5f) * q, g.oy + (c / n + 0.5f) * q,
+                            (float)q, BENCH_GIVEN);
+        else if (shown[c])
             puz_digits(b, g.w, g.h, shown[c], g.ox + (c % n + 0.5f) * q, g.oy + (c / n + 0.52f) * q, 0.6f * q,
                        p->given[c] ? BENCH_GIVEN : BENCH_BLUE, 1, p->given[c] != 0);
     int ox = (size - side) / 2 + (int)g.bx, oy = (mid ? (size - side) / 2 : 0) + (int)g.by;
@@ -241,7 +246,7 @@ static void card(int variant, int size, int bare, uint8_t *rgba)
     uint8_t sol[FLM_CELLS], shown[FLM_CELLS] = {0};
     flm_make(flm_size(v), flm_level(v), 2026u + (uint32_t)v, &p, sol);
     for (int c = 0; c < p.n * p.n; c++) shown[c] = p.given[c] || variant < 0 ? sol[c] : 0;
-    paint_puzzle(&p, shown, size, side, variant < 0, rgba);
+    paint_puzzle(&p, shown, size, side, variant < 0, 0, rgba);
     if (variant >= 0 && !bare) bench_stones(rgba, size, side, flm_level(v));
 }
 
@@ -257,7 +262,14 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
     static flm_game T;
     flm_puzzle p;
     if (!flm_decode(flm_levels[(ch + 1) * FLM_LEVELS / FLM_CHAPTERS - 1], &p) || !flm_load(&T, &p)) return;
-    paint_puzzle(&p, T.sol, size, (int)(0.92f * size), 1, rgba);
+    paint_puzzle(&p, T.sol, size, (int)(0.92f * size), 1, 0, rgba);
+}
+
+/* a level's tile: its given numbers */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    flm_puzzle p;
+    if (flm_decode(flm_levels[level], &p)) paint_puzzle(&p, p.given, size, size, 1, 1, rgba);
 }
 
 static const game fillomino_game = {
@@ -267,6 +279,7 @@ static const game fillomino_game = {
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1,
     .axes = {FLM_SIZES, 3}, .axis_pic = {size_pic, NULL},
     .levels = FLM_LEVELS, .chapters = FLM_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
+    .level_thumb = level_thumb,
     .score = score, .level_stars = stars, .fill = 1, .tools = BENCH_TOOLS,
 };
 REGISTER_GAME(fillomino_game)

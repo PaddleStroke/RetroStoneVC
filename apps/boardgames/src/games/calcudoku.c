@@ -73,11 +73,10 @@ static void label(uint8_t *o, int w, int h, const cdk_cage *k, float x, float y,
     art_fig_free(f);
 }
 
-/* the plank ruled: thin lines between the cells, thick ones round the cages, the labels */
-static void paint_board(uint8_t *o, const cdk_puzzle *p, int c, int f)
+/* the lines on the plank: thin between the cells, thick round the cages */
+static void paint_lines(uint8_t *o, const cdk_puzzle *p, int c, int f)
 {
     int n = p->n, w = n * c + 2 * f;
-    art_board_n(n, n, c, f, 0, o);
     float thin = fmaxf(1.0f, c * 0.024f), thick = fmaxf(2.0f, c * 0.075f), lo = (float)f, hi = (float)(w - f);
     for (int i = 1; i < n; i++) {               /* thin */
         float at = f + i * c;
@@ -102,6 +101,15 @@ static void paint_board(uint8_t *o, const cdk_puzzle *p, int c, int f)
     puz_ink_rect(o, w, w, lo, hi - thick, hi, hi, PUZ_INK, 0.9f);
     puz_ink_rect(o, w, w, lo, lo, lo + thick, hi, PUZ_INK, 0.9f);
     puz_ink_rect(o, w, w, hi - thick, lo, hi, hi, PUZ_INK, 0.9f);
+}
+
+/* the plank ruled, the cages' labels */
+static void paint_board(uint8_t *o, const cdk_puzzle *p, int c, int f)
+{
+    int n = p->n, w = n * c + 2 * f;
+    float thick = fmaxf(2.0f, c * 0.075f);
+    art_board_n(n, n, c, f, 0, o);
+    paint_lines(o, p, c, f);
     for (int k = 0; k < p->ncages; k++) {
         int cell = p->cage[k].cell[0];
         float lx = f + (cell % n) * c + 0.07f * c + thick / 2, ly = f + (cell / n) * c + 0.06f * c + thick / 2;
@@ -296,9 +304,37 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
     free(b);
 }
 
+/* a level's tile: its cages, each in its own wood; their labels where the cells are large enough for them, else a
+ * square of ink in a cage of one cell (a number given) */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    cdk_puzzle p;
+    if (!cdk_decode(cdk_levels[level], &p)) return;
+    int n = p.n, f = (int)fmaxf(1, size * BENCH_FRAME), c = (size - 2 * f) / n, w = n * c + 2 * f;
+    uint8_t *b = c > 0 ? calloc((size_t)w * w, 4) : NULL, tone[CDK_CELLS];
+    if (!b) return;
+    art_board_n(n, n, c, f, 0, b);
+    bench_colour(p.cage_of, n, n, p.ncages, tone);
+    for (int i = 0; i < n * n; i++) {
+        float x = (float)(f + i % n * c), y = (float)(f + i / n * c);
+        bench_tint(b, w, x, y, x + c, y + c, BENCH_TONE[BENCH_GROUP_TONES[tone[p.cage_of[i]]]], 1);
+    }
+    paint_lines(b, &p, c, f);
+    float dh = 0.09f * size;
+    for (int k = 0; k < p.ncages; k++) {
+        int at = p.cage[k].cell[0];
+        float x = (float)(f + at % n * c), y = (float)(f + at / n * c), mid = c / 2.0f;
+        if (p.cage[k].op == CDK_ONE) bench_mini(b, w, w, size, p.cage[k].target, x + mid, y + mid, (float)c, PUZ_INK);
+        else if (c >= 0.2f * size) label(b, w, w, &p.cage[k], x + 0.1f * c, y + 0.12f * c, dh);
+    }
+    art_blend(rgba, size, size, b, w, w, (size - w) / 2, (size - w) / 2);
+    free(b);
+}
+
 static const game calcudoku_game = {
     .id = "calcudoku", .order = 445, .variants = CDK_VARIANTS,
     .levels = CDK_STAGES, .chapters = CDK_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
+    .level_thumb = level_thumb,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1,
