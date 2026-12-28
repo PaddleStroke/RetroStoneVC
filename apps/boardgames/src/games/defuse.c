@@ -20,6 +20,7 @@
 #include "games/defuse.h"
 #include "games/defuse_look.h"
 #include "games/puzzles.h"
+#include "games/pzkit.h"
 #include "pages.h"
 #include "shell.h"
 #include "text.h"
@@ -2058,13 +2059,103 @@ static void bar(int player, box b)
     ui_number(px + pw_ / 2, cy, dh, G.par, 1);
 }
 
+/* ---- a level's tile ---------------------------------------------------------------------------------------------- */
+/* the board at the start as the paper look draws it, simplified: the module a dark panel with its red display and its
+ * LEDs; the traces of each layer in its ink (the ones carrying 1 gold); the parts' shapes without their names; a switch
+ * a slot with its cap (gold when on) */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    static const uint8_t PAPER[3] = {246, 240, 226}, INKS[3] = {54, 48, 46},
+                         LAYER[2][3] = {{210, 74, 42}, {112, 132, 178}},
+                         ON[3] = {240, 172, 26}, PANEL[3] = {58, 60, 66}, SCREEN[3] = {60, 8, 8},
+                         DIGIT[3] = {255, 60, 44},
+                         GATE[3] = {255, 250, 238}, GATE_ON[3] = {255, 226, 120},
+                         CAPS[2][3] = {{70, 66, 64}, {255, 206, 60}};
+    static df_game T;
+    if (!df_open(&T, level)) return;
+    const df_level *L = &T.D;
+    float m = 0.6f, c = size / (fmaxf(L->w, L->h) + 2 * m), x0 = (size - L->w * c) / 2, y0 = (size - L->h * c) / 2;
+    float t = fmaxf(0.9f, 0.13f * c);           /* half a trace's width */
+    int l0 = (int)lroundf(x0 - m * c), l1 = size - l0, h0 = (int)lroundf(y0 - m * c), h1 = size - h0;
+    l0 = l0 < 0 ? 0 : l0, h0 = h0 < 0 ? 0 : h0, l1 = l1 > size ? size : l1, h1 = h1 > size ? size : h1;
+    int rim = (int)fmaxf(2, 0.02f * size);
+    for (int y = h0; y < h1; y++)               /* the paper, in a rim of red (the explosive under the board) */
+        for (int x = l0; x < l1; x++) {
+            int in = x >= l0 + rim && x < l1 - rim && y >= h0 + rim && y < h1 - rim;
+            uint8_t *q = rgba + 4 * ((size_t)y * size + x);
+            memcpy(q, in ? PAPER : RED, 3);
+            q[3] = 255;
+        }
+    for (int l = L->layers - 1; l >= 0; l--)    /* the traces: the bottom layer's first */
+        for (int y = 0; y < L->h; y++)
+            for (int x = 0; x < L->w; x++) {
+                int k = L->mask[y][x][l], net = L->net[y][x][l];
+                float cx = x0 + (x + 0.5f) * c, cy = y0 + (y + 0.5f) * c;
+                const uint8_t *ink = net != DF_NONE && T.v.net[net] ? ON : LAYER[l];
+                for (int d = 0; d < 8; d++)     /* (to the edge of its cell: the neighbour's goes on from there) */
+                    if (k >> d & 1)
+                        pzk_stroke(rgba, size, size, cx, cy, cx + 0.5f * df_dx[d] * c, cy + 0.5f * df_dy[d] * c, t, ink,
+                                   1);
+            }
+    for (int k = 0; k < L->ncut; k++) {         /* the cables, over the board from pad to pad */
+        const df_cablegeo *g = &L->cg[k];
+        float ax = x0 + (g->ax + 0.5f) * c, ay = y0 + (g->ay + 0.5f) * c, bx = x0 + (g->bx + 0.5f) * c,
+              by = y0 + (g->by + 0.5f) * c;
+        pzk_stroke(rgba, size, size, ax, ay, bx, by, 1.5f * t, CABLE[1 + k % 2], 1);
+        pzk_ball(rgba, size, size, ax, ay, 2.4f * t, INKS, 1, 0);
+        pzk_ball(rgba, size, size, bx, by, 2.4f * t, INKS, 1, 0);
+    }
+    uint8_t *b = calloc((size_t)size * size, 4);
+    for (int i = 0; i < L->nparts && b; i++) {
+        const df_part *p = &L->p[i];
+        float px = x0 + p->x * c, py = y0 + p->y * c, w = p->w * c, h = p->h * c, cx = px + w / 2, cy = py + h / 2;
+        int iw = (int)w, ih = (int)h;
+        if (p->role == DF_MODULE) {
+            puz_ink_rect(rgba, size, size, px - 0.3f * c, py - 0.3f * c, px + w + 0.3f * c, py + h - 0.2f * c, PANEL,
+                         1);
+            puz_ink_rect(rgba, size, size, px + 0.14f * w, py + 0.1f * h, px + 0.56f * w, py + 0.76f * h, SCREEN, 1);
+            for (int k = 0; k < 3; k++)         /* (the digits: three red bars) */
+                puz_ink_rect(rgba, size, size, px + (0.2f + 0.12f * k) * w, py + 0.22f * h,
+                             px + (0.27f + 0.12f * k) * w,
+                             py + 0.64f * h, DIGIT, 1);
+            continue;
+        }
+        if (p->role == DF_DET) {
+            pzk_ball(rgba, size, size, cx, cy, 0.7f * c, RED, 1, 0.4f);
+            continue;
+        }
+        if (iw < 3 || ih < 3) continue;
+        if (p->role == DF_GATE) {               /* (its output up, as most stand: the shape tells the gate) */
+            gate_fill = T.v.out[i] ? GATE_ON : GATE;
+            gate_ink = INKS;
+            paint_gate(p->kind, 0, iw, ih, t, 0, b);
+            gate_fill = gate_ink = NULL;
+            art_blend(rgba, size, size, b, iw, ih, (int)px, (int)py);
+        } else if (p->role == DF_SW) {
+            int on = T.s.sw >> p->idx & 1;
+            float q = fminf(w, 0.6f * h) / 2, r = h / 2;
+            puz_ink_rect(rgba, size, size, cx - q, cy - r, cx + q, cy + r, INKS, 1);
+            puz_ink_rect(rgba, size, size, cx - q + 1, cy - r + 1, cx + q - 1, cy + r - 1, PAPER, 1);
+            puz_ink_rect(rgba, size, size, cx - q + 1, on ? cy - r + 1 : cy, cx + q - 1, on ? cy : cy + r - 1, CAPS[on],
+                         1);
+        } else {                                /* the battery (a plus), a flip-flop, a capacitor, the timer */
+            if (p->role == DF_BATTERY) paint_battery(iw, ih, b);
+            else if (p->role == DF_FLIP) paint_flip(T.v.out[i], iw, ih, b);
+            else if (p->role == DF_CAP) paint_cap(iw, ih, b);
+            else paint_timer_plate(iw, ih, b);
+            art_blend(rgba, size, size, b, iw, ih, (int)px, (int)py);
+        }
+    }
+    free(b);
+}
+
 static const game defuse_game = {
     .id = "defuse", .order = 371, .variants = DF_RANDOM,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1,
     .levels = DF_LEVELS, .chapters = DF_CHAPTERS, .chapter_of = chapter_of, .chapter_icon = paint_emblem,
-    .level_stars = level_stars, .start_random = start_random, .score = score, .par = par,
+    .level_thumb = level_thumb, .level_stars = level_stars, .start_random = start_random, .score = score, .par = par,
     .fill = 1, .tools = TOOLS, .stamp = stamp,
 };
 REGISTER_GAME(defuse_game)

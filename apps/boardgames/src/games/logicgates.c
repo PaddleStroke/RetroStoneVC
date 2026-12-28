@@ -27,6 +27,7 @@
 
 #include "games/logicgates.h"
 #include "games/puzzles.h"
+#include "games/pzkit.h"
 #include "pages.h"
 #include "shell.h"
 #include "text.h"
@@ -2517,13 +2518,82 @@ static void thumb(int variant, int size, uint8_t *rgba)
     free(b);
 }
 
+/* ---- a level's tile: its board at the start ---------------------------------------------------------------------- */
+/* a picture bw x bh blended into the tile, its middle at cx, its top at y */
+static void tile_put(uint8_t *rgba, int size, const uint8_t *b, int bw, int bh, float cx, float y)
+{
+    art_blend(rgba, size, size, b, bw, bh, (int)lroundf(cx - bw / 2.0f), (int)lroundf(y));
+}
+
+/* the circuit simplified: the traces plain (lit ones gold; no hop where two cross), a cable a stroke of its colour, the
+ * gates' shapes without their names or plaques; the board in the theme's look, as the game's */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    static lg_game T;
+    if (!lg_open(&T, level)) return;
+    const lg_level *L = &T.L;
+    int f = (int)fmaxf(2, 0.035f * size), pale = light();
+    paint_board(size, size, f, pale, rgba);
+    float in = size - 2.0f * f - 0.05f * size, span = L->height + LG_PAD_B + LG_PAD_T;
+    float w = fminf(in / fmaxf(L->width, 1), in / 3), h = fminf(in / span, 1.7f * w), t = fmaxf(1.5f, 0.012f * size);
+    float x0 = size / 2.0f - L->width * w / 2, y0 = size / 2.0f + (span / 2 - LG_PAD_B) * h;
+    lt = pale;
+    plain = 1;
+    for (int on = 0; on < 2; on++)              /* the traces: the dark ones, then the lit ones over them */
+        for (int i = 0; i < L->nw; i++) {
+            const lg_wire *W = &L->w[i];
+            if (T.wsrc[i] != on) continue;
+            const uint8_t *c = on ? (pale ? GOLD_L : GOLD) : pale ? TRACE_L : BRASS;
+            for (int k = 0; k + 1 < W->npt; k++)
+                puz_ink_rect(rgba, size, size, x0 + fminf(W->px[k], W->px[k + 1]) * w - t / 2,
+                             y0 - fmaxf(W->py[k], W->py[k + 1]) * h - t / 2,
+                             x0 + fmaxf(W->px[k], W->px[k + 1]) * w + t / 2,
+                             y0 - fminf(W->py[k], W->py[k + 1]) * h + t / 2, c, 1);
+        }
+    for (int i = 0; i < L->ncut; i++) {         /* the cables */
+        const lg_wire *W = &L->w[L->cut[i]];
+        pzk_stroke(rgba, size, size, x0 + W->tax * w, y0 - W->tay * h, x0 + W->tbx * w, y0 - W->tby * h, 1.6f * t,
+                   CABLE[i % 4], 1);
+    }
+    uint8_t *b = calloc((size_t)size * size, 4);
+    for (int i = 0; i < L->nn && b; i++) {
+        const lg_node *N = &L->n[i];
+        float cx = x0 + N->x * w, top = y0 - (N->y + LG_NH) * h, ph2 = LG_NH * h;
+        int out = T.out[i][0], bw, bh;
+        if (N->kind == LG_SWITCH) {
+            bw = (int)fminf(0.5f * w, 0.75f * ph2), bh = (int)ph2;
+            if (bw < 3 || bh < 4) continue;
+            int d = (int)fmaxf(3, 0.8f * bw);
+            paint_switch(T.val[i], bw, bh, b);
+            tile_put(rgba, size, b, bw, bh, cx, top);
+            art_disc(d, PUZ_CREAM, 1, 0, b);
+            tile_put(rgba, size, b, d, d, cx, top + (T.val[i] ? 0.29f : 0.71f) * bh - d / 2.0f);
+            if (!N->locked) continue;
+            puz_ink_rect(rgba, size, size, cx - 0.6f * bw, top + 0.4f * bh, cx + 0.6f * bw, top + 0.6f * bh, BRASS, 1);
+        } else if (N->kind == LG_LAMP || N->kind == LG_ALARM) {
+            bh = (int)((LG_NH + LG_PAD_T - 0.04f) * h), bw = (int)fminf(0.85f * w, 0.85f * bh);
+            if (bw < 4 || bh < 4) continue;
+            paint_lamp(N->kind == LG_ALARM, out, bw, bh, b);
+            tile_put(rgba, size, b, bw, bh, cx, y0 - N->y * h - bh);
+        } else {
+            bh = (int)ph2, bw = (int)fminf(2 * LG_HALF * w, 1.5f * bh);
+            if (bw < 4 || bh < 4) continue;
+            if (N->kind == LG_ROUTE) paint_route(T.val[i], T.wend[N->in[0]], bw, bh, 0.3f * bw, 1.5f * t, b);
+            else paint_gate(N->kind, out, bw, bh, t, b);
+            tile_put(rgba, size, b, bw, bh, cx, top);
+        }
+    }
+    free(b);
+    lt = plain = 0;
+}
+
 static const game logicgates_game = {
     .id = "logicgates", .order = 370, .variants = 1,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1, .view = VIEW_OPEN,
     .levels = LG_LEVELS, .chapters = LG_CHAPTERS, .chapter_of = chapter_of, .chapter_icon = paint_emblem,
-    .level_stars = level_stars,
+    .level_thumb = level_thumb, .level_stars = level_stars,
     .start_random = start_random, .score = score, .par = par, .tools = TOOLS,
 };
 REGISTER_GAME(logicgates_game)
