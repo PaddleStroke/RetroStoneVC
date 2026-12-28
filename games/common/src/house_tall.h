@@ -85,16 +85,25 @@ static inline int ht_pin_dy(int which)
     return which && ht_narrow() ? ht_pin_screen_y(which) - rs_screen_origin_y() : 0;
 }
 /* the UI layer pinned as `which` (HT_PIN_OFF: no pin; a game with its own HUD pin sets that one instead); every
- * frame, after the game's own rs_bg_pin of the layer. Nothing on a 240-line screen. */
+ * frame, after the game's own rs_bg_pin of the layer. Nothing on a 240-line screen. With HT_PIN_SLIDES defined before
+ * this header a panel that slides in (the layer scrolled by -slide) shows whole and once on its way, the game does
+ * nothing more; without it the game's raster sees to that (or its map has empty rows under the panel). */
 static inline void ht_pin(int which)
 {
     if (!ht_narrow()) return;
+#ifdef HT_PIN_SLIDES
+    if (which) { rs_bg_pin_whole(hu_cfg()->layer, ht_pin_screen_y(which)); return; }
+#endif
     rs_bg_pin(hu_cfg()->layer, 0, which ? RS_SCREEN_H : 0, which ? ht_pin_screen_y(which) : 0);
 }
-/* in a raster: does the UI layer show on stage line `line`, pinned as `which` (HT_PIN_OFF: the stage's 240 lines) */
+/* in a raster: does the UI layer show on stage line `line`, pinned as `which` (HT_PIN_OFF: the stage's 240 lines);
+ * while a panel slides in (HT_PIN_SLIDES), also on the lines below that it still comes through (rs_bg_pin_slide) */
 static inline int ht_pin_line(int which, int line)
 {
     int t = ht_pin_dy(which);
+#ifdef HT_PIN_SLIDES
+    if (which) return line >= t && line < t + RS_SCREEN_H + rs_bg_pin_slide(hu_cfg()->layer);
+#endif
     return line >= t && line < t + RS_SCREEN_H;
 }
 
@@ -315,8 +324,10 @@ static inline void ht_gameover_sprites(int score, int best, int medal, int t, in
 static inline void ht_retry_line_at(int row, int t, int lock, const char *text)
 {
     if (t < lock) return;
+    char l[HT_MAXL][HT_LINE], blank[HT_LINE], tap[HT_LINE];
+    int touch = hu_touch();                             /* a touch screen: the finger, and the word that blinks */
+    if (touch) text = hu_tap_text(tap, sizeof tap, text, t, 1);
     if (hu_blink(t)) { ht_text(row, text, 1); return; }
-    char l[HT_MAXL][HT_LINE], blank[HT_LINE];
     int n = ht_wrap_bal(text, ht_ncols() - 2, l, HT_MAXL), r = row;
     for (int i = 0; i < n; i++) {
         if (i) r += ht_step(l[i], 0);
@@ -326,6 +337,7 @@ static inline void ht_retry_line_at(int row, int t, int lock, const char *text)
         blank[k] = 0;
         hu_box_text(ht_center(l[i], 0), r, blank);
     }
+    if (touch) hu_box_text(ht_center(l[0], 0), row, hu_tap_text(blank, sizeof blank, "", t, 0));
 }
 
 /* the ranking for 2-4 players (hu_results_*): the banner on row 3, the panel from row 8, one row per place 3 rows
@@ -493,6 +505,8 @@ typedef struct ht_title {
     int top;                    /* the slots' row (or the first row when max_players is 1) */
     int prompt_row;             /* 0: placed with the rest; else the prompt's own row */
     const char *hint;           /* NULL, or a game's short hint (its controls): wrapped above the prompt */
+    int airy;                   /* 1: a blank row between the credits' two lines, which touch without it (the rest one
+                                 * row higher). 0 (a game that does not name it): the rows as they always were */
 } ht_title;
 typedef struct ht_title_out {
     int glyph_x, glyph_y;       /* the prompt's A glyph (UI pixels) */
@@ -515,6 +529,8 @@ static inline void ht_title_draw(const ht_title *c, int t, int best, ht_title_ou
     memset(o, 0, sizeof *o);
     ht_slots(c, o);
     rs_strf(prompt, sizeof prompt, hu_str(HS_PRESS_TO), c->verb ? c->verb : hu_str(HS_PLAY));
+    int touch = hu_touch();                             /* a touch screen: the finger and the verb */
+    if (touch) snprintf(prompt, sizeof prompt, "%s", hu_tap_text(s, sizeof s, prompt, t, 1));
     hu_clear_rows(top, 30 - top);
     int x0, x1;
     ht_px(&x0, &x1);
@@ -527,9 +543,10 @@ static inline void ht_title_draw(const ht_title *c, int t, int best, ht_title_ou
     const char *cr1 = "(C) 2026 8BCRAFT", *cr2 = "RETROSTONE VC";
     int r = 29;
     hu_text(ht_center(cr2, 0), r, cr2);
-    hu_text(ht_center(cr1, 0), r - 1, cr1);
-    r -= 3;
-    if (m > 1) {
+    int air = c->airy != 0;
+    hu_text(ht_center(cr1, 0), r - 1 - air, cr1);
+    r -= 3 + air;
+    if (m > 1 && hu_join_shown()) {
         if (n < m) {
             who[0] = 0;
             for (int p = n; p < m; p++) {
@@ -552,14 +569,17 @@ static inline void ht_title_draw(const ht_title *c, int t, int best, ht_title_ou
     }
     /* the prompt: the glyph (16 px) and a space left of the text */
     char l[HT_MAXL][HT_LINE];
-    int cols = ht_ncols(), nl = ht_wrap_bal(prompt, cols - 3, l, HT_MAXL), k = 1;
+    int cols = ht_ncols(), nl = ht_wrap_bal(prompt, touch ? cols : cols - 3, l, HT_MAXL), k = 1;
     for (int i = 1; i < nl; i++) k += ht_step(l[i], 1);
     int pr = c->prompt_row ? c->prompt_row : r - k + 1;
     if (pr <= top) pr = top + 1;
     int pw = hu_width(l[0], 0) + 2, px = ht_center_w(pw);
     o->glyph_x = px * 8 - 4;                            /* as the kit: the glyph's right edge 4 px left of the text */
     o->glyph_y = pr * 8 - 4 + ht_pin_dy(HT_PIN_TITLE);
-    if (ht_wide(l[0])) {                                /* a line of 16-px glyphs (CJK): the glyph on its middle, 2 px */
+    if (touch) {                                        /* (the finger is in the text) */
+        px = ht_center(l[0], 0) - 2;
+        o->glyph_x = (px + 2) * 8;
+    } else if (ht_wide(l[0])) {                         /* a line of 16-px glyphs (CJK): the glyph on its middle, 2 px */
         o->glyph_x -= 2;                                /* more room before it */
         o->glyph_y -= 4;
     }
@@ -569,6 +589,8 @@ static inline void ht_title_draw(const ht_title *c, int t, int best, ht_title_ou
             if (i) rr += ht_step(l[i], 1);
             hu_text(i ? ht_center(l[i], 0) : px + 2, rr, l[i]);
         }
+    } else if (touch) {
+        hu_text(px + 2, pr, hu_tap_text(s, sizeof s, "", t, 0));
     }
     int first = pr - (hu_tall(l[0]) ? 1 : 0);           /* the first row of text under the slots */
     if (c->hint) {                                      /* the hint above the prompt, a blank row between */

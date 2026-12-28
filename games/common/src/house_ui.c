@@ -310,13 +310,14 @@ static void kit_sprites(void)
     for (int f = 0; f < 2; f++) { make_sparkle(f, &c); cv_upload(&c, S_SPARK + f); }
 }
 
-/* the D-pad glyph (no title uses it any more: A starts every game; kept for a game that loads it itself) */
-__attribute__((unused)) static void dpad_sprites(void)
+/* the D-pad glyph: each of its two frames is made the first time a game draws it (no title does: A starts every game) */
+static void dpad_sprites(int frame)
 {
     canvas c;
-    if (dpad_loaded || cfg.obj_tile < 0) return;
-    for (int f = 0; f < 2; f++) { make_dpad(f, &c); cv_upload(&c, S_DPAD + f * 4); }
-    dpad_loaded = 1;
+    if ((dpad_loaded >> frame & 1) || cfg.obj_tile < 0) return;
+    make_dpad(frame, &c);
+    cv_upload(&c, S_DPAD + frame * 4);
+    dpad_loaded |= (uint8_t)(1 << frame);
 }
 
 static void box_glyph(int g)
@@ -591,6 +592,7 @@ static void overhang_clear(int x, int y)
     if (s >= 0 && KEY_KIND(ext_key[s]) == K_OVER) rs_bg_put(cfg.layer, ui_col(x), y, ext_under[s]);
 }
 
+static void wide_tile(uint32_t cp, const uint8_t *g, int q, int bg, uint8_t t[64]);
 /* draws the overhang part (a mark, or a wide glyph's top-left / top-right) over the cell (x, y) */
 static void overhang(int x, int y, int part, uint32_t cp, int style, const char *s)
 {
@@ -620,14 +622,7 @@ static void overhang(int x, int y, int part, uint32_t cp, int style, const char 
                 rows_tile(m, bg, t);
             }
         } else {                                            /* the top half of a wide glyph: part 16 left, 17 right */
-            const uint8_t *g = rs_wide_glyph(cp);
-            uint8_t px[16][16];
-            wide_canvas(g, 0, px);
-            for (int yy = 0; yy < 8; yy++)
-                for (int xx = 0; xx < 8; xx++) {
-                    int v = px[yy][(part & 1) * 8 + xx];
-                    t[yy * 8 + xx] = (uint8_t)(v == 1 ? HU_CREAM : v == 2 ? HU_OUTLINE : bg);
-                }
+            wide_tile(cp, RS_IS_FINGER(cp) ? NULL : rs_wide_glyph(cp), part & 1, bg, t);
         }
         rs_tiles_load8(cfg.vram_base + ext_tile_of(slot), t, 1);
     }
@@ -648,6 +643,52 @@ static void check_cell(int x, int y, int box, const char *s)
     text_error("text over a panel's edge", x, y, s);
 }
 
+/* the tapping finger (RS_FINGER_UP, _DOWN), a white glove with a red cuff in the UI palette: up, then 2 px lower with
+ * the marks of its tap */
+static int finger_px(uint32_t cp, int x, int y)
+{
+    static const char hand[16][17] = {
+        "................",
+        ".....oo.........",
+        "....owwo........",
+        "....owwo........",
+        "....owwo........",
+        "....owwooo......",
+        "....owwowwooo...",
+        "..ooowwowwowwo..",
+        ".owwowwwwwwwwwo.",
+        ".osswwwwwwwwwwo.",
+        "..osswwwwwwwwso.",
+        "...osswwwwwwso..",
+        "....osswwwwsso..",
+        ".....orrrrrro...",
+        ".....orrrrrro...",
+        "......oooooo...."};
+    static const char marks[6][17] = {
+        "....g..g........",
+        ".go......og.....",
+        "..go....og......",
+        "................",
+        "................",
+        "................"};
+    int down = cp == 0xe001;
+    char c = down ? (y >= 3 ? hand[y - 2][x] : marks[y][x]) : hand[y][x];
+    return c == 'o' ? HU_OUTLINE : c == 'w' ? HU_CREAM : c == 's' ? HU_LIGHT : c == 'r' ? HU_RED : c == 'g' ? HU_GOLD : 0;
+}
+
+/* the quarter q (0, 1: the top; 2, 3: the bottom) of a small wide glyph (g: its bitmap; the finger has none) */
+static void wide_tile(uint32_t cp, const uint8_t *g, int q, int bg, uint8_t t[64])
+{
+    uint8_t px[16][16];
+    if (g) wide_canvas(g, 0, px);
+    for (int y = 0; y < 8; y++)
+        for (int x = 0; x < 8; x++) {
+            int X = (q & 1) * 8 + x, Y = (q >> 1) * 8 + y;
+            int v = !g ? finger_px(cp, X, Y) : px[Y][X] == 1 ? HU_CREAM : px[Y][X] == 2 ? HU_OUTLINE : 0;
+            t[y * 8 + x] = (uint8_t)(v ? v : bg);
+        }
+}
+
 /* small text, UTF-8: the cells x.. of row y (box: on the panel fill) */
 static void put_text(int x, int y, const char *s, int box)
 {
@@ -665,10 +706,10 @@ static void put_text(int x, int y, const char *s, int box)
             continue;
         }
         if (rs_glyph_wide(cp)) {
-            const uint8_t *g = rs_wide_glyph(cp);
+            const uint8_t *g = RS_IS_FINGER(cp) ? NULL : rs_wide_glyph(cp);
             check_cell(x + 1, y, box, s);
             overhang_clear(x + 1, y - 1);
-            if (!g) {
+            if (!g && !RS_IS_FINGER(cp)) {
                 text_error("no glyph for a character", x, y, s);
                 for (int k = 0; k < 2; k++) {
                     if (box) box_glyph('?' - 32); else font_glyph('?' - 32);
@@ -681,13 +722,8 @@ static void put_text(int x, int y, const char *s, int box)
                 int made, slot = ext_get(KEY(K_WIDE, style, half, 0, cp), &made);
                 if (slot < 0) { text_error("the glyph pool is full", x + half, y, s); continue; }
                 if (made) {
-                    uint8_t px[16][16], t[64];
-                    wide_canvas(g, 0, px);
-                    for (int yy = 0; yy < 8; yy++)
-                        for (int xx = 0; xx < 8; xx++) {
-                            int v = px[8 + yy][half * 8 + xx];
-                            t[yy * 8 + xx] = (uint8_t)(v == 1 ? HU_CREAM : v == 2 ? HU_OUTLINE : bg);
-                        }
+                    uint8_t t[64];
+                    wide_tile(cp, g, 2 + half, bg, t);
                     rs_tiles_load8(cfg.vram_base + ext_tile_of(slot), t, 1);
                 }
                 ext_used = 1;
@@ -916,8 +952,42 @@ void hu_get_ready(int y) { hu_big(hu_center(hu_str(HS_GET_READY), 1), y, hu_str(
 
 int hu_blink(int t) { return (t / 30) % 2 == 0; }
 
+/* ---- the tapping finger (a touch screen) */
+int hu_touch(void) { return (rs_touch_ask() & RS_ASK_FINGER) != 0; }
+int hu_join_shown(void) { return !(rs_touch_ask() & RS_ASK_NO_PAD); }
+
+const char *hu_tap_text(char *out, int size, const char *text, int t, int show)
+{
+    char verb[128];
+    const char *p = text, *f = hu_str(HS_PRESS_TO), *s = strstr(f, "%s");
+    size_t n = strlen(text), a = s ? (size_t)(s - f) : 0, b = s ? strlen(s + 2) : 0;
+    if (s && n > a + b && !memcmp(text, f, a) && !memcmp(text + n - b, s + 2, b)) {   /* PRESS A TO <VERB>: the verb */
+        n -= a + b;
+        if (n >= sizeof verb) n = sizeof verb - 1;
+        memcpy(verb, text + a, n);
+        verb[n] = 0;
+        p = verb;
+    } else if (*p == 'A') {                             /* "A: TITLE", in French "A : TITRE": the word */
+        const char *q = p + 1;
+        while (*q == ' ') q++;
+        if (*q == ':') {
+            for (q++; *q == ' '; q++) { }
+            p = q;
+        }
+    }
+    snprintf(out, (size_t)size, show && *p ? "%s %s" : "%s", t % 30 < 10 ? RS_FINGER_DOWN : RS_FINGER_UP, p);
+    return out;
+}
+
 int hu_prompt(int y, const char *text, int blink_t)
 {
+    if (hu_touch()) {
+        char s[160];
+        int c = hu_center(hu_tap_text(s, sizeof s, text, blink_t, 1), 0);
+        hu_clear_rows(y, 1);
+        hu_text(c, y, hu_tap_text(s, sizeof s, text, blink_t, hu_blink(blink_t)));
+        return c * 8;
+    }
     int x = hu_center(text, 0);
     if (hu_blink(blink_t)) hu_text(x + 1, y, text);
     else hu_clear_rows(y, 1);
@@ -1001,7 +1071,16 @@ void hu_gameover_sprites(int players, int score1, int score2, int best, int meda
 void hu_retry_line_at(int row, int t, int lock, const char *text)
 {
     if (t < lock) return;
-    char blank[41];
+    char blank[41], tap[160];
+    if (hu_touch()) {                                   /* the finger and the word, which blinks */
+        int c = hu_center(hu_tap_text(tap, sizeof tap, text, t, 1), 0), w = hu_width(tap, 0) - 2;
+        if (w > 38) w = 38;
+        memset(blank, ' ', (size_t)w);
+        blank[w] = 0;
+        if (!hu_blink(t)) hu_box_text(c + 2, row, blank);
+        hu_box_text(c, row, hu_tap_text(tap, sizeof tap, text, t, hu_blink(t)));
+        return;
+    }
     int n = hu_width(text, 0);
     if (n > 40) n = 40;
     memset(blank, ' ', (size_t)n);
@@ -1042,8 +1121,11 @@ void hu_number(int n, int cx, int y, int prio)
 
 void hu_glyph(int button, int x, int y, int pressed, int prio)
 {
-    if (button == HU_BTN_DPAD) kit_spr(S_DPAD + (pressed ? 4 : 0), x, y, 16, 16, prio);
-    else kit_spr(S_GLYPHS + ((button & 3) * 2 + (pressed ? 1 : 0)) * 4, x, y, 16, 16, prio);
+    if (button == HU_BTN_FINGER) return;                /* (drawn with the prompt's text: hu_tap_text) */
+    if (button == HU_BTN_DPAD) {
+        dpad_sprites(pressed ? 1 : 0);
+        kit_spr(S_DPAD + (pressed ? 4 : 0), x, y, 16, 16, prio);
+    } else kit_spr(S_GLYPHS + ((button & 3) * 2 + (pressed ? 1 : 0)) * 4, x, y, 16, 16, prio);
 }
 
 void hu_number_at(int n, int x, int y, int align, int prio)
@@ -1368,7 +1450,9 @@ void hu_title_draw(int t, int best)
             hu_text(4 + 9 * p, lobby.slot_row, s);
         }
         hu_clear_rows(HU_ROW_JOIN, 1);
-        if (lobby.n < lobby.max) {
+        s[0] = 0;
+        if (!hu_join_shown()) {                         /* a touch screen, no pad yet: nobody to join */
+        } else if (lobby.n < lobby.max) {
             char who[64];
             free_tags(who, sizeof who);
             rs_strf(s, sizeof s, hu_str(lobby.n > 1 ? HS_JOIN_LEAVE : HS_JOIN), who);
@@ -1384,12 +1468,12 @@ int hu_title_glyph(int *x, int *y)
 {
     if (x) *x = lobby.glyph_x;
     if (y) *y = HU_ROW_PROMPT * 8 - 4;
-    return lobby.glyph;
+    return lobby.glyph >= 0 && hu_touch() ? HU_BTN_FINGER : lobby.glyph;
 }
 
 void hu_title_sprites(int t, hu_icon_fn icon, void *user)
 {
-    if (lobby.glyph >= 0) hu_glyph(lobby.glyph, lobby.glyph_x, HU_ROW_PROMPT * 8 - 4, (t / 30) % 2, 3);
+    if (lobby.glyph >= 0 && !hu_touch()) hu_glyph(lobby.glyph, lobby.glyph_x, HU_ROW_PROMPT * 8 - 4, (t / 30) % 2, 3);
     if (lobby.max < 2) return;
     for (int p = 0; p < lobby.n; p++) {
         int cx, cy, a = lobby.age[p];

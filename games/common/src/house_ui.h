@@ -189,7 +189,8 @@ void hu_title_draw(int t, int best);
  * joins. icon may be NULL. Front to back: call it before the scene's sprites. */
 typedef void (*hu_icon_fn)(int player, int cx, int cy, int t, void *user);
 void hu_title_sprites(int t, hu_icon_fn icon, void *user);
-/* where the title glyph goes (a game with its own glyph sprites): returns HU_BTN_A, HU_BTN_DPAD or -1 (none) */
+/* where the title glyph goes (a game with its own glyph sprites): returns HU_BTN_A, HU_BTN_DPAD, HU_BTN_FINGER
+ * (a touch screen: the kit drew it with the prompt, hu_glyph has nothing to add) or -1 (none) */
 int  hu_title_glyph(int *x, int *y);
 void hu_slot_pos(int p, int *cx, int *cy);             /* the centre of player p's icon on the title */
 /* On the game-over panel: a joined player pressed A, Start, Select or one of the start inputs: go BACK TO THE TITLE
@@ -245,7 +246,8 @@ void hu_pause(int paused, int y);
 
 /* ---- sprites (the kit's OBJ tiles; cfg.obj_tile >= 0) -------------------------------------------------------------- */
 void hu_number(int n, int cx, int y, int prio);        /* big digits centred on cx (12-px advance) */
-enum { HU_BTN_A, HU_BTN_B, HU_BTN_X, HU_BTN_Y, HU_BTN_DPAD };
+enum { HU_BTN_A, HU_BTN_B, HU_BTN_X, HU_BTN_Y, HU_BTN_DPAD,
+       HU_BTN_FINGER };                                /* the title's on a touch screen: hu_glyph draws nothing */
 void hu_glyph(int button, int x, int y, int pressed, int prio);   /* 16x16 round pad button, or the D-pad cross */
 void hu_medal(int tier, int x, int y, int prio);       /* tier 1 bronze .. 4 pearl, 24x24 */
 void hu_sparkle(int x, int y, int frame, int prio);    /* 8x8 */
@@ -279,6 +281,45 @@ void hu_shake(int amp, int frames);
 void hu_shake_step(void);
 int  hu_shake_x(void);
 int  hu_shake_y(void);
+
+/* ---- the tapping finger (a touch screen) ----------------------------------------------------------------------------
+ * On a touch screen (rs_touch_ask(): the Arcade app on a phone) the kit shows a small tapping finger and the verb
+ * instead of the A glyph and PRESS A TO <VERB>, a finger and the word instead of "A: TITLE", and no join line until a
+ * pad was used. hu_title_draw, hu_prompt, hu_retry_line and the ht_ calls do it by themselves, on the UI layer: a game
+ * that draws its own prompt passes it through hu_tap_text and its glyph through hu_title_glyph. With a pad, in the
+ * libretro core and in the tests: the same pixels as ever. */
+int  hu_touch(void);                                   /* 1: the finger, 0: PRESS A */
+
+/* ---- one pad for all: a game played in turns, on a console with its own buttons -----------------------------------------------
+ * On the title X adds a friend without a pad (after the last place: one player again), B takes one away. X must not be among
+ * the start inputs. *shared (the game's, in its save state) tells that pad 1 plays for everybody. After hu_title_update(). */
+static inline int hu_title_share(int ev, int *shared, int max)
+{
+    int n = hu_players();
+    if ((rs_pad_pressed(0) & RS_BTN_X) && (n == 1 || *shared)) {
+        hu_players_set(n < max ? n + 1 : 1);
+        *shared = 1, ev = (ev & ~HU_TITLE_START) | (n < max ? HU_TITLE_JOINED : HU_TITLE_LEFT);
+    } else if ((rs_pad_pressed(0) & HU_LEAVE_BUTTONS) && n > 1 && *shared) {
+        hu_players_set(n - 1);
+        ev = (ev & ~HU_TITLE_START) | HU_TITLE_LEFT;
+    }
+    if (hu_players() < 2) *shared = 0;
+    return ev;
+}
+
+/* "+ X" at the next free place (hu_slot_pos: x, y), for a pad on the 320-pixel title */
+static inline void hu_title_share_draw(int shared, int max, int x, int y, int t)
+{
+    int n = hu_players();
+    if (n >= max || (n > 1 && !shared) || hu_touch() || rs_pad_device(0) != RS_DEVICE_PAD) return;
+    hu_text(5 + 9 * n, y / 8, "+");
+    hu_glyph(HU_BTN_X, x - 8, y - 8, t / 30 % 2, 3);
+}
+int  hu_join_shown(void);                              /* 0: a touch screen no pad was used on: no PRESS A TO JOIN */
+/* text as a finger player should read it: PRESS A TO <VERB> gives the finger and VERB, "A: TITLE" the finger and TITLE,
+ * any other text the finger before it. t moves the finger; show 0: the finger alone (the words blink, it does not). The
+ * finger takes 2 columns and the row above, as a CJK character does; hu_width, hu_center... count it. Returns out. */
+const char *hu_tap_text(char *out, int size, const char *text, int t, int show);
 
 /* ---- small helpers ---------------------------------------------------------------------------------------------------- */
 rs_color hu_lerp_color(rs_color a, rs_color b, int k256);   /* k256 = 0 -> a, 256 -> b */

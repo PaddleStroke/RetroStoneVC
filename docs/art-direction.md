@@ -8,6 +8,7 @@ them, so a new game gets them by using it:
 |---|---|
 | `games/common/src/house_ui.c/.h` (`hu_*`) | C: the font, panels, banners, logo, kit sprites (digits, button glyphs, medals), pause, game over, tweens, shake |
 | `games/common/src/house_audio.c/.h` (`ha_*`) | C: the synthesiser, the house sounds, the loudness targets |
+| `games/common/src/house_touch.h` (`hu_stick_*`, `hu_button_*`) | C, header only: the touch stick and the round button, for games that read the fingers themselves |
 | `games/common/tools/house_style.py` | Python: the palettes, Canvas, outline, shading, dither, shapes, squash and stretch, the UI sprites, the logo |
 | `games/common/tools/house_music.py` | Python: the MOD writer and the house instruments |
 | `tools/new_game.py ID "Name"` | a new game from `games/_template` with all of the above wired in |
@@ -137,6 +138,10 @@ than the playfield; UI is always cream on navy; gold means "reward".
 | Pancake Tower | B, X, Y, Up, Start | PRESS A TO PLAY |
 | Blueberry Tumble | Up | PRESS A TO ROLL |
 
+- **On a touch screen** (`rs_touch_ask()`: the app on a phone, until a pad is pressed) the kit shows a small tapping
+  finger and the verb instead, a finger and the word for `A: TITLE`, and no join line until a pad was used. No new
+  words: the finger replaces the pad's part of the translated line (`hu_tap_text`). A game that draws its own prompt
+  does the same (Otter Rapids). `sh tools/touch_title_test.sh build/host/<game>_headless build/<game>-touch` checks it.
 - **Join and leave on the title.** Pads 2-4 join with A (or Start), leave with B. Players are numbered in the order
   they joined (P1 is always pad 1; `hu_player_pad(p)` maps a player to its pad); the lobby stays between runs.
   Each joined player's icon (the hero in its palette, drawn by the game's callback) pops up on its slot (row 18)

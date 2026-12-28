@@ -49,7 +49,7 @@ void ha_tone(ha_synth *s, int at, int f0, int f1, int ms, int vol, int decay_ms)
         int f = f0 + (f1 - f0) * k / (n ? n : 1);
         ph += (uint32_t)(f * 65536 / HA_RATE);
         int att = k < 96 ? k * 256 / 96 : 256;
-        int dec = decay_ms ? 256 * decay_ms * HA_RATE / 1000 / (decay_ms * HA_RATE / 1000 + k) : 256;
+        int dec = decay_ms ? (int)((int64_t)256 * decay_ms * HA_RATE / 1000 / (decay_ms * HA_RATE / 1000 + k)) : 256;
         int rel = n - k < 400 ? (n - k) * 256 / 400 : 256;
         put(s, at + k, isin(ph) * vol / 100 * att / 256 * dec / 256 * rel / 256 * 2);
     }
