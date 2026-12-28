@@ -19,6 +19,8 @@
 #include <string.h>
 
 #include "games/mapquiz.h"
+#include "games/puzzles.h"
+#include "games/pzkit.h"
 #include "shell.h"
 #include "text.h"
 
@@ -323,25 +325,19 @@ static int map_use(int map)
     return 1;
 }
 
-/* the zoom's limits and the level's own view, for the window as it is now: the map always covers the window (its
- * edges never show: a wide map pans sideways in portrait); the places asked framed (their box and a margin, held in
- * the window, a little tighter), the land filling the window all round as the map covers it */
-static void frame_home(void)
+/* the places asked framed: their box with a margin (x0, y0, x1, y1, grid units) */
+static void places_box(const mq_map *m, const int16_t *ask, int n, float o[4])
 {
-    if (loaded < 0 || view.w <= 0 || view.h <= 0) return;
-    fit = fminf(view.w / M.w, view.h / M.h);
-    zmin = fmaxf(view.w / M.w, view.h / M.h) / fit;
-    zmax = fmaxf(zmin * 4, loaded < 6 ? 10 : 7);   /* the world and the continents: more */
     float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
     for (int pass = 0; pass < 2 && x1 < x0; pass++)   /* the main map's places first, the insets' if none */
-        for (int i = 0; i < Q.n; i++) {
-            const mq_reg *g = &M.reg[Q.ask[i]];
+        for (int i = 0; i < n; i++) {
+            const mq_reg *g = &m->reg[ask[i]];
             if (!pass && (g->flags & MQ_IN_INSET)) continue;
             /* its biggest piece (Spain without the Canaries, the United States without Hawaii) */
             float best = -1, bx0 = g->lx, by0 = g->ly, bx1 = g->lx, by1 = g->ly;
             for (int j = 0; j < g->nring; j++) {
-                const mq_ring *R = &M.ring[g->ring0 + j];
-                const float *p = M.rp + 2 * R->first;
+                const mq_ring *R = &m->ring[g->ring0 + j];
+                const float *p = m->rp + 2 * R->first;
                 float a = 0, rx0 = 1e9f, ry0 = 1e9f, rx1 = -1e9f, ry1 = -1e9f;
                 for (int k = 0, l = R->count - 1; k < R->count; l = k++) {
                     a += p[2 * l] * p[2 * k + 1] - p[2 * k] * p[2 * l + 1];
@@ -352,9 +348,23 @@ static void frame_home(void)
             }
             x0 = fminf(x0, bx0), y0 = fminf(y0, by0), x1 = fmaxf(x1, bx1), y1 = fmaxf(y1, by1);
         }
-    if (x1 < x0) x0 = y0 = 0, x1 = (float)M.w, y1 = (float)M.h;
-    float m = 0.06f * fmaxf(x1 - x0, y1 - y0) + 0.01f * fmaxf(M.w, M.h);
-    x0 -= m, y0 -= m, x1 += m, y1 += m;
+    if (x1 < x0) x0 = y0 = 0, x1 = (float)m->w, y1 = (float)m->h;
+    float e = 0.06f * fmaxf(x1 - x0, y1 - y0) + 0.01f * fmaxf(m->w, m->h);
+    o[0] = x0 - e, o[1] = y0 - e, o[2] = x1 + e, o[3] = y1 + e;
+}
+
+/* the zoom's limits and the level's own view, for the window as it is now: the map always covers the window (its
+ * edges never show: a wide map pans sideways in portrait); the places asked framed (their box and a margin, held in
+ * the window, a little tighter), the land filling the window all round as the map covers it */
+static void frame_home(void)
+{
+    if (loaded < 0 || view.w <= 0 || view.h <= 0) return;
+    fit = fminf(view.w / M.w, view.h / M.h);
+    zmin = fmaxf(view.w / M.w, view.h / M.h) / fit;
+    zmax = fmaxf(zmin * 4, loaded < 6 ? 10 : 7);   /* the world and the continents: more */
+    float o[4];
+    places_box(&M, Q.ask, Q.n, o);
+    float x0 = o[0], y0 = o[1], x1 = o[2], y1 = o[3];
     /* the places held in the window (a little tighter: the margin may crop), never less than the map covering it */
     float sc = fmaxf(view.w / (x1 - x0), view.h / (y1 - y0)), sf = fminf(view.w / (x1 - x0), view.h / (y1 - y0));
     float s = fminf(sc, 1.15f * sf);
@@ -1191,6 +1201,119 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
     free(m);
 }
 
+/* ---- a level's tile ---------------------------------------------------------------------------------------------- */
+typedef struct { const uint8_t *in; int inset; } tile_ctx;   /* the places asked; the insets' turn */
+
+static void tile_colour(const mq_map *m, int r, void *ctx, uint8_t c[4])
+{
+    const tile_ctx *t = ctx;
+    const mq_reg *g = &m->reg[r];
+    const uint8_t *base = TONES[g->tone & 7];
+    c[3] = !!(g->flags & MQ_IN_INSET) == t->inset ? 255 : 0;
+    if (g->kind == MQ_DISPUTED) memcpy(c, GREY, 3);
+    else if (t->in[r]) mix(c, (const uint8_t[3]){240, 176, 62}, base, 0.1f * (g->tone % 5));
+    else mix(c, base, OTHER, 0.62f);
+}
+
+/* the points closer than `least` to the one kept before them dropped, the last one kept; how many are left */
+static int thin_out(float *p, int n, float least)
+{
+    int k = 0;
+    for (int i = 0; i < n; i++) {
+        float dx = k ? p[2 * i] - p[2 * k - 2] : 0, dy = k ? p[2 * i + 1] - p[2 * k - 1] : 0;
+        if (k && i < n - 1 && dx * dx + dy * dy < least * least) continue;
+        p[2 * k] = p[2 * i], p[2 * k + 1] = p[2 * i + 1];
+        k++;
+    }
+    return k;
+}
+
+/* the level's map in its frame, the places asked in gold, no names. The outlines are thinned to the picture's pixels
+ * first: a map has far more points than a tile can show */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    const mq_level_def *L = mq_level(level);
+    mq_map *m = calloc(1, sizeof *m);
+    float *line = calloc((size_t)size * size, sizeof *line);
+    uint8_t *o = malloc((size_t)size * size * 4);
+    int fr = (int)fmaxf(3, 0.03f * size), n = 0;
+    float in = (float)(size - 2 * fr), b[4];
+    int16_t ask[MQ_MAX_REG];
+    uint8_t is[MQ_MAX_REG] = {0};
+    if (!L || !m || !line || !o || !mq_map_load_ex(m, L->map, 0)) goto end;
+    n = mq_set(m, L->codes, ask);
+    for (int i = 0; i < n; i++) is[ask[i]] = 1;
+    places_box(m, ask, n, b);
+    /* the places fill it; the map covers it (its edges never show), or where that would cut too many places the tile
+     * takes the map's shape (the world alone has only sea beyond its edges: a full tile) */
+    float s = in / fmaxf(b[2] - b[0], b[3] - b[1]), cover = fmaxf(in / m->w, in / m->h);
+    s = fmaxf(s, fminf(in / m->w, in / m->h));
+    if (s < cover && cover < 1.2f * s) s = cover;
+    int w = size, h = size;                     /* the picture with its frame */
+    if (L->map) w = (int)fminf(in, m->w * s) + 2 * fr, h = (int)fminf(in, m->h * s) + 2 * fr;
+    float hw = (w - 2 * fr) / 2.0f / s, hh = (h - 2 * fr) / 2.0f / s, x = (b[0] + b[2]) / 2, y = (b[1] + b[3]) / 2;
+    x = m->w <= 2 * hw ? m->w / 2.0f : clampf(x, hw, m->w - hw);
+    y = m->h <= 2 * hh ? m->h / 2.0f : clampf(y, hh, m->h - hh);
+    float ox = w / 2.0f - x * s, oy = h / 2.0f - y * s;
+    for (int i = 0; i < m->nring; i++) {
+        mq_ring *R = &m->ring[i];
+        R->count = thin_out(m->rp + 2 * R->first, R->count, 1.0f / s);
+    }
+    static uint8_t *frame;                      /* the empty frame and its sea, kept: the same for most levels */
+    static int frame_w, frame_h;
+    if (frame_w != w || frame_h != h) {
+        uint8_t *t = realloc(frame, (size_t)w * h * 4);
+        if (!t) goto end;
+        frame = t;
+        frame_w = w, frame_h = h;
+        paint_panel(frame, w, h, fr);
+    }
+    memcpy(o, frame, (size_t)w * h * 4);
+    const mq_map_def *d = mq_def(L->map);
+    for (int inset = 0; inset < 2; inset++) {   /* the main map, then the insets over their frames */
+        if (inset && !d->nframes) break;
+        for (int f = 0; inset && f < d->nframes; f++) {
+            float ax = ox + d->frames[4 * f] * s, ay = oy + d->frames[4 * f + 1] * s;
+            float bx = ox + d->frames[4 * f + 2] * s, by = oy + d->frames[4 * f + 3] * s;
+            puz_ink_rect(o, w, h, ax, ay, bx, by, INK, 0.6f);
+            puz_ink_rect(o, w, h, ax + 1, ay + 1, bx - 1, by - 1, SEA, 1);
+        }
+        tile_ctx c = {is, inset};
+        mq_paint(m, s, ox, oy, w, h, o, tile_colour, &c);
+        if (inset) memset(line, 0, (size_t)w * h * sizeof *line);
+        for (int a = 0; a < m->narc; a++) {
+            const float *e = m->ab + 4 * a;
+            if (!!(m->ak[a] & MQ_ARC_INSET) != inset || (m->ak[a] & 3) == MQ_EDGE) continue;
+            if (ox + e[2] * s < 0 || oy + e[3] * s < 0 || ox + e[0] * s > w || oy + e[1] * s > h) continue;
+            float *p = m->ap + 2 * m->as[a];
+            int k = thin_out(p, m->as[a + 1] - m->as[a], 2.0f / s);
+            for (int i = 1; i < k; i++)
+                pzk_stroke_mask(line, w, h, ox + p[2 * i - 2] * s, oy + p[2 * i - 1] * s, ox + p[2 * i] * s,
+                                oy + p[2 * i + 1] * s, 0.0032f * size);
+        }
+        pzk_mask_paint(o, w, h, line, INK, 0.6f);
+    }
+    /* a place too small to see: a round marker, as in the game (all the world's would hide the map: none then) */
+    float rm = 0.032f * size;
+    for (int i = 0; i < n && n < 100; i++) {
+        const mq_reg *g = &m->reg[ask[i]];
+        float mx = ox + g->lx * s, my = oy + g->ly * s;
+        if (g->nring && fmaxf(g->x1 - g->x0, g->y1 - g->y0) * s > (n <= 15 ? 1.5f : 0.9f) * rm) continue;
+        pzk_stroke(o, w, h, mx, my, mx, my, rm, INK, 1);
+        pzk_stroke(o, w, h, mx, my, mx, my, 0.68f * rm, GOLD, 1);
+    }
+    for (int yy = 0; yy < h; yy++)              /* the frame again, over what ran under it */
+        for (int xx = 0; xx < w; xx++)
+            if (yy < fr || yy >= h - fr || xx < fr || xx >= w - fr)
+                memcpy(o + 4 * ((size_t)yy * w + xx), frame + 4 * ((size_t)yy * w + xx), 4);
+    art_blend(rgba, size, size, o, w, h, (size - w) / 2, (size - h) / 2);
+end:
+    if (m) mq_map_free(m);
+    free(m);
+    free(line);
+    free(o);
+}
+
 static void token(int player, int size, uint8_t *rgba)
 {
     (void)player;
@@ -1209,7 +1332,8 @@ static const game mapquiz_game = {
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1, .key = key, .finger = finger,
-    .levels = MQ_LEVELS, .chapters = MQ_CHAPTERS, .chapter_of = mq_chapter_of, .start_random = start_random,
+    .levels = MQ_LEVELS, .level_thumb = level_thumb,
+    .chapters = MQ_CHAPTERS, .chapter_of = mq_chapter_of, .start_random = start_random,
     .chapter_icon = chapter_icon, .level_stars = level_stars, .levels_open = 5,
     .fill = 1, .tools = 3,
 };

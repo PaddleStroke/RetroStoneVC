@@ -298,7 +298,8 @@ int mq_hit(const mq_map *m, float x, float y, float slack)
 }
 
 /* ---- a map painted into a picture -------------------------------------------------------------------------------
- * Each region's rings filled even-odd, four rows of samples a pixel with exact spans across, blended in its colour. */
+ * Each region's rings filled even-odd, four rows of samples a pixel with exact spans across, blended in its colour.
+ * Each edge goes once down the rows of samples it crosses, its crossings put in those rows' lists. */
 #define SUB 4
 static int cmpf(const void *a, const void *b)
 {
@@ -308,9 +309,13 @@ static int cmpf(const void *a, const void *b)
 
 void mq_paint(const mq_map *m, float s, float ox, float oy, int w, int h, uint8_t *rgba, mq_colour colour, void *ctx)
 {
-    float *cov = malloc(sizeof(float) * (size_t)w), *xs = NULL;
-    int cap = 0;
-    if (!cov) return;
+    float *cov = malloc(sizeof(float) * (size_t)(w > 0 ? w : 1)), *xs = NULL;
+    int *at = malloc(sizeof(int) * ((size_t)(h > 0 ? h : 0) * SUB + 2)), cap = 0;   /* where each row's list starts */
+    if (!cov || !at) {
+        free(cov);
+        free(at);
+        return;
+    }
     for (int o = 0; o < m->nreg; o++) {
         int r = m->order[o];
         const mq_reg *g = &m->reg[r];
@@ -321,33 +326,53 @@ void mq_paint(const mq_map *m, float s, float ox, float oy, int w, int h, uint8_
         int X0 = (int)floorf(ox + g->x0 * s), X1 = (int)ceilf(ox + g->x1 * s);
         if (Y1 < 0 || Y0 >= h || X1 < 0 || X0 >= w) continue;
         Y0 = Y0 < 0 ? 0 : Y0, Y1 = Y1 > h ? h : Y1, X0 = X0 < 0 ? 0 : X0, X1 = X1 > w ? w : X1;
-        int ne = 0;
-        for (int j = 0; j < g->nring; j++) ne += m->ring[g->ring0 + j].count;
-        if (ne > cap) {
-            float *t = realloc(xs, sizeof(float) * (size_t)ne);
-            if (!t) break;
-            xs = t;
-            cap = ne;
+        if (Y1 <= Y0) continue;
+        int rows = (Y1 - Y0) * SUB, ok = 1;
+        memset(at, 0, sizeof(int) * ((size_t)rows + 2));
+        for (int pass = 0; pass < 2 && ok; pass++) {   /* the crossings counted, then listed */
+            for (int j = 0; j < g->nring; j++) {
+                const mq_ring *R = &m->ring[g->ring0 + j];
+                const float *p = m->rp + 2 * R->first;
+                for (int i = 0, k = R->count - 1; i < R->count; k = i++) {
+                    float ya = oy + p[2 * k + 1] * s, yb = oy + p[2 * i + 1] * s;
+                    float lo = ya < yb ? ya : yb, hi = ya < yb ? yb : ya;
+                    if (hi < Y0 || lo >= Y1 || lo == hi) continue;
+                    int a = lo <= Y0 ? 0 : (int)((lo - Y0) * SUB) - 1;
+                    int b = hi >= Y1 ? rows - 1 : (int)((hi - Y0) * SUB) + 1;
+                    for (int t = a < 0 ? 0 : a; t <= b && t < rows; t++) {
+                        float yy = Y0 + t / SUB + (t % SUB + 0.5f) / SUB;
+                        if ((ya > yy) == (yb > yy)) continue;
+                        if (!pass) {
+                            at[t + 2]++;
+                            continue;
+                        }
+                        float xa = ox + p[2 * k] * s, xb = ox + p[2 * i] * s;
+                        xs[at[t + 1]++] = xa + (xb - xa) * (yy - ya) / (yb - ya);
+                    }
+                }
+            }
+            if (pass) break;
+            for (int t = 2; t < rows + 2; t++) at[t] += at[t - 1];   /* (once listed, at[t] is row t's start) */
+            if (at[rows + 1] > cap) {
+                float *t = realloc(xs, sizeof(float) * (size_t)at[rows + 1]);
+                if (t) xs = t, cap = at[rows + 1];
+                else ok = 0;
+            }
         }
+        if (!ok) break;
         for (int py = Y0; py < Y1; py++) {
             for (int px = X0; px < X1; px++) cov[px] = 0;
             for (int sub = 0; sub < SUB; sub++) {
-                float yy = py + (sub + 0.5f) / SUB;
-                int nx = 0;
-                for (int j = 0; j < g->nring; j++) {
-                    const mq_ring *R = &m->ring[g->ring0 + j];
-                    const float *p = m->rp + 2 * R->first;
-                    for (int i = 0, k = R->count - 1; i < R->count; k = i++) {
-                        float ya = oy + p[2 * k + 1] * s, yb = oy + p[2 * i + 1] * s;
-                        if ((ya > yy) != (yb > yy)) {
-                            float xa = ox + p[2 * k] * s, xb = ox + p[2 * i] * s;
-                            xs[nx++] = xa + (xb - xa) * (yy - ya) / (yb - ya);
-                        }
-                    }
+                int t = (py - Y0) * SUB + sub, nx = at[t + 1] - at[t];
+                float *x = xs + at[t];
+                if (nx < 2) continue;
+                if (nx > 2) qsort(x, (size_t)nx, sizeof(float), cmpf);
+                else if (x[0] > x[1]) {
+                    float z = x[0];
+                    x[0] = x[1], x[1] = z;
                 }
-                qsort(xs, (size_t)nx, sizeof(float), cmpf);
                 for (int q = 0; q + 1 < nx; q += 2) {
-                    float a = fmaxf(xs[q], (float)X0), b = fminf(xs[q + 1], (float)X1);
+                    float a = fmaxf(x[q], (float)X0), b = fminf(x[q + 1], (float)X1);
                     if (b <= a) continue;
                     int ia = (int)a, ib = (int)b;
                     if (ia == ib) {
@@ -372,6 +397,7 @@ void mq_paint(const mq_map *m, float s, float ox, float oy, int w, int h, uint8_
         }
     }
     free(cov);
+    free(at);
     free(xs);
 }
 
