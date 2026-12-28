@@ -477,6 +477,29 @@ static void thumb(int variant, int size, uint8_t *rgba)
     free(g);
 }
 
+/* a level's tile: the position to solve (the opponent's first move made), the player's side at the bottom; the empty
+ * edges of a board with few pieces left out, so that the pieces are larger */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    static cpz_game T;
+    if (!cpz_level(&T, level)) return;
+    const cpos *p = cpz_pos(&T);
+    uint8_t used[64];
+    int x0, y0, turn_it = T.solver == BLACK, ox = 0;
+    for (int i = 0; i < 64; i++) used[i] = p->sq[turn_it ? SQ(7 - i % 8, i / 8) : SQ(i % 8, 7 - i / 8)] != 0;
+    int n = puz_window(used, 8, 5, &x0, &y0);
+    if ((x0 + y0) & 1) {                        /* its top left square a light one: a row or a column more */
+        if (y0 && x0 + n < 8) y0--;
+        else x0--;
+        n++;
+    }
+    int sq = bpz_thumb_board(n, size, rgba, &ox);
+    for (int i = 0; i < n * n; i++) {
+        int x = x0 + i % n, y = y0 + i / n, pc = p->sq[turn_it ? SQ(7 - x, y) : SQ(x, 7 - y)];
+        if (pc) bpz_thumb_piece(rgba, size, TYPE(pc), COLOR(pc), ox + i % n * sq, ox + i / n * sq, sq);
+    }
+}
+
 /* a chapter's tab: the mates (1 and 3) the black king in a red glow over one or two gold pips; then the knight
  * (material won), the bishop (combinations), the pawn (endgames), the queen (the hardest) */
 static void chapter_icon(int chapter, int size, uint8_t *rgba)
@@ -509,6 +532,6 @@ static const game chesspuzzles_game = {
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1, .fill = 1, .tools = 1,
     .levels = CPZ_LEVELS, .chapters = CPZ_CHAPTERS, .start_random = start_random, .chapter_icon = chapter_icon,
-    .level_stars = level_stars,
+    .level_thumb = level_thumb, .level_stars = level_stars,
 };
 REGISTER_GAME(chesspuzzles_game)

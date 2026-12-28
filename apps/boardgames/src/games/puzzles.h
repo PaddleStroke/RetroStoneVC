@@ -24,6 +24,30 @@
 
 static const uint8_t PUZ_INK[3] = {52, 34, 22}, PUZ_CREAM[3] = {246, 238, 220}, PUZ_WHITE[3] = {255, 255, 255};
 
+/* the smallest square window of an n x n board (its cells row by row from the top left) that holds every cell used, at
+ * least `least` cells a side: its side, its top left cell in *x0, *y0 (a level's tile: the board's empty part left out,
+ * the pieces drawn larger) */
+static inline int puz_window(const uint8_t *used, int n, int least, int *x0, int *y0)
+{
+    int lo[2] = {n, n}, hi[2] = {-1, -1}, at[2];
+    for (int i = 0; i < n * n; i++)
+        for (int k = 0; k < 2 && used[i]; k++) {
+            int v = k ? i / n : i % n;
+            if (v < lo[k]) lo[k] = v;
+            if (v > hi[k]) hi[k] = v;
+        }
+    int side = least > n || hi[0] < 0 ? n : least;
+    for (int k = 0; k < 2; k++)
+        if (hi[k] - lo[k] + 1 > side) side = hi[k] - lo[k] + 1;
+    for (int k = 0; k < 2; k++) {               /* the room left over: the same on both sides, inside the board */
+        at[k] = hi[k] < 0 ? 0 : lo[k] - (side - (hi[k] - lo[k] + 1)) / 2;
+        at[k] = at[k] < 0 ? 0 : at[k] > n - side ? n - side : at[k];
+    }
+    *x0 = at[0];
+    *y0 = at[1];
+    return side;
+}
+
 static inline float puz_ease(float t) { t = clampf(t, 0, 1); return t * t * (3 - 2 * t); }
 
 /* a bump 0 -> 1 -> 0 between start and start + len (ms): a light swelling and fading */

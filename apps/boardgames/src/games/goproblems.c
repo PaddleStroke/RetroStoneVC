@@ -456,6 +456,66 @@ static void thumb(int variant, int size, uint8_t *rgba)
     free(dot);
 }
 
+/* the key's group in a problem's start (key[cell] 1) */
+static void key_stones(const gpz_problem *pz, uint8_t key[GPZ_CELLS])
+{
+    static const int STEP[4] = {1, -1, GPZ_S, -GPZ_S};
+    int todo[GPZ_CELLS], n = 0;
+    memset(key, 0, GPZ_CELLS);
+    todo[n++] = pz->key;
+    key[pz->key] = 1;
+    while (n) {
+        int c = todo[--n];
+        for (int k = 0; k < 4; k++) {           /* (an edge or an outside cell is of another kind: never crossed) */
+            int d = c + STEP[k];
+            if (d < 0 || d >= GPZ_CELLS || key[d] || pz->start.c[d] != pz->start.c[pz->key]) continue;
+            key[d] = 1;
+            todo[n++] = d;
+        }
+    }
+}
+
+/* a level's tile: the problem's corner at the start, the key stones marked; the rows and columns wholly outside the
+ * problem left out but one */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    static gpz_problem T;
+    if (!gpz_level_load(&T, level)) return;
+    int cols = 1, rows = 1;
+    for (int y = 0; y < T.h; y++)
+        for (int x = 0; x < T.w; x++)
+            if (T.start.c[GPZ_CELL(x, y)] != GPZ_FREE) {
+                if (x + 2 > cols) cols = x + 2;
+                if (y + 2 > rows) rows = y + 2;
+            }
+    if (cols > T.w) cols = T.w;
+    if (rows > T.h) rows = T.h;
+    uint8_t out[GPZ_MAXW * GPZ_MAXW] = {0};
+    for (int i = 0; i < cols * rows; i++) out[i] = T.start.c[GPZ_CELL(i % cols, i / cols)] == GPZ_FREE;
+    int f = (int)fmaxf(2, 0.035f * size), s = (size - 2 * f) / (cols > rows ? cols : rows);
+    int w = cols * s + 2 * f, h = rows * s + 2 * f, x0 = (size - w) / 2, y0 = (size - h) / 2;
+    int md = (int)fmaxf(5, 0.3f * s);
+    uint8_t *b = malloc((size_t)w * h * 4), *st = calloc((size_t)s * s * 2, 4), *dot = calloc((size_t)md * md, 4);
+    if (b && st && dot) {
+        paint_window(b, cols, rows, s, f, out, 3, 3);
+        art_blend(rgba, size, size, b, w, h, x0, y0);
+        for (int k = 0; k < 2; k++) grid_token(k, s, st + 4 * (size_t)k * s * s);
+        paint_mark(T.kind == GPZ_KILL ? 0 : 1, md, dot);
+        uint8_t key[GPZ_CELLS];
+        key_stones(&T, key);
+        for (int i = 0; i < cols * rows; i++) {
+            int c = GPZ_CELL(i % cols, i / cols), v = T.start.c[c];
+            int x = x0 + f + i % cols * s, y = y0 + f + i / cols * s;
+            if (v != GPZ_BLACK && v != GPZ_WHITE) continue;
+            art_blend(rgba, size, size, st + (v == GPZ_WHITE ? 4 * (size_t)s * s : 0), s, s, x, y);
+            if (key[c]) art_blend(rgba, size, size, dot, md, md, x + (s - md) / 2, y + (s - md) / 2);
+        }
+    }
+    free(b);
+    free(st);
+    free(dot);
+}
+
 /* a chapter's tab: as many black stones as Black's moves in its main line (one to six) */
 static void chapter_icon(int chapter, int size, uint8_t *rgba)
 {
@@ -479,6 +539,6 @@ static const game goproblems_game = {
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .can_pass = can_pass, .pass = pass, .script = script, .busy = busy, .players = 1u << 1, .fill = 1,
     .tools = 1, .levels = GPZ_LEVELS, .chapters = GPZ_CHAPTERS, .chapter_icon = chapter_icon,
-    .level_stars = level_stars, .score = score,
+    .level_thumb = level_thumb, .level_stars = level_stars, .score = score,
 };
 REGISTER_GAME(goproblems_game)

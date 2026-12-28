@@ -499,6 +499,34 @@ static void thumb(int variant, int size, uint8_t *rgba)
     }
 }
 
+/* a level's tile: the part of the board the problem uses (the pieces, the squares round gote's king) at the start */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    static smt_problem T;
+    if (!smt_level_load(&T, level)) return;
+    uint8_t used[81] = {0};
+    int x0, y0, king = sg_king(&T.start, 1);
+    for (int i = 0; i < 81; i++) {
+        int dx = SG_COL(i) - SG_COL(king), dy = SG_ROW(i) - SG_ROW(king);
+        used[i] = T.start.sq[i] || (king >= 0 && dx * dx <= 1 && dy * dy <= 1);
+    }
+    int n = puz_window(used, 9, 4, &x0, &y0), f = (int)fmaxf(2, 0.035f * size), s = (size - 2 * f) / n;
+    while (s > 4 && sma_board(NULL, n, s, f) > size) s--;
+    int w = sma_board(NULL, n, s, f), o = (size - w) / 2, m = o + (w - n * s) / 2;
+    int d = (int)(1.22f * s), up = (d - s) / 2;   /* a piece: larger in its square than on the board */
+    uint8_t *b = malloc((size_t)w * w * 4);
+    if (!b) return;
+    sma_board(b, n, s, f);
+    art_blend(rgba, size, size, b, w, w, o, o);
+    for (int i = 0; i < n * n; i++) {
+        int pc = T.start.sq[SG_SQ(x0 + i % n, y0 + i / n)];
+        if (!pc) continue;
+        sma_piece(sma_tex_of(pc), SG_OWNER(pc), d, b);
+        art_blend(rgba, size, size, b, d, d, m + i % n * s - up, m + i / n * s - up);
+    }
+    free(b);
+}
+
 /* a chapter's tab: gote's king, as many gold pips below as the chapter's number */
 static void chapter_icon(int chapter, int size, uint8_t *rgba)
 {
@@ -520,7 +548,7 @@ static const game shogimate_game = {
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .bar_press = bar_press, .script = script, .busy = busy, .players = 1u << 1, .fill = 1, .tools = 1,
-    .levels = SMT_LEVELS, .chapters = SMT_CHAPTERS, .chapter_icon = chapter_icon, .level_stars = level_stars,
-    .score = score,
+    .levels = SMT_LEVELS, .chapters = SMT_CHAPTERS, .chapter_icon = chapter_icon, .level_thumb = level_thumb,
+    .level_stars = level_stars, .score = score,
 };
 REGISTER_GAME(shogimate_game)
