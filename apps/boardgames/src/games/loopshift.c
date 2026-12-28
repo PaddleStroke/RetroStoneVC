@@ -88,14 +88,14 @@ static void paint_band(int b, int T, uint8_t *o, int bevel)
     if (bevel) puz_bevel(o, T, T, 0.1f * T, fmaxf(2, 0.08f * T), 0.38f);
 }
 
-/* tile `home` of n x n numbered tiles, T pixels, cut from the plank (n T x n T) */
-static void paint_number(int n, int home, int T, const uint8_t *src, uint8_t *o)
+/* tile `home` of n x n numbered tiles, T pixels, cut from the plank (n T x n T); k: the number's size (1: the game) */
+static void paint_number(int n, int home, int T, float k, const uint8_t *src, uint8_t *o)
 {
     int P = n * T, hx = home % n, hy = home / n;
     for (int y = 0; y < T; y++)
         memcpy(o + 4 * (size_t)y * T, src + 4 * ((size_t)(hy * T + y) * P + hx * T), (size_t)T * 4);
     puz_bevel(o, T, T, 0.08f * T, fmaxf(2, 0.07f * T), 0.34f);
-    puz_burn(o, T, T, home + 1, T / 2.0f, T * 0.52f, (home + 1 >= 10 ? 0.42f : 0.46f) * T);
+    puz_burn(o, T, T, home + 1, T / 2.0f, T * 0.52f, (home + 1 >= 10 ? 0.42f : 0.46f) * k * T);
 }
 
 /* the board: the walnut frame, the floor sunk (darker, in the frame's shadow at the top and the left); colour bands:
@@ -128,8 +128,9 @@ static void paint_board(int n, int colour, int q, int f, uint8_t *o)
     free(m);
 }
 
-/* a whole grid (the menu, the picker, the chapters): the board, its tiles where they are */
-static void paint_grid(const int8_t *at, int n, int colour, int size, uint8_t *rgba)
+/* a whole grid (the menu, the picker, the chapters, the levels): the board, its tiles where they are, their numbers k
+ * times the game's size */
+static void paint_grid(const int8_t *at, int n, int colour, float k, int size, uint8_t *rgba)
 {
     float fc = frame_cells(colour);
     int q = (int)(size / (n + 2 * fc)), f = (int)(fc * q), w = n * q + 2 * f, g = (int)fmaxf(1, GAP * q), T = q - 2 * g;
@@ -137,11 +138,12 @@ static void paint_grid(const int8_t *at, int n, int colour, int size, uint8_t *r
     if (b && src && one && T > 2) {
         paint_board(n, colour, q, f, b);
         if (!colour) art_board_n(1, 1, n * T, 0, 0, src);
+        else memset(src, 0, (size_t)n * T * n * T * 4);
+        for (int i = 0; i < n && colour; i++) paint_band(i, T, src + (size_t)i * T * T * 4, 1);   /* one a colour */
         for (int p = 0; p < n * n; p++) {
-            memset(one, 0, (size_t)T * T * 4);
-            if (colour) paint_band(at[p] / n, T, one, 1);
-            else paint_number(n, at[p], T, src, one);
-            art_blend(b, w, w, one, T, T, f + (p % n) * q + g, f + (p / n) * q + g);
+            uint8_t *t = src + (colour ? (size_t)(at[p] / n) * T * T * 4 : 0);
+            if (!colour) memset(one, 0, (size_t)T * T * 4), paint_number(n, at[p], T, k, src, t = one);
+            art_blend(b, w, w, t, T, T, f + (p % n) * q + g, f + (p / n) * q + g);
         }
         art_blend(rgba, size, size, b, w, w, (size - w) / 2, (size - w) / 2);
     }
@@ -189,7 +191,7 @@ static void layout(box b)
             uint8_t *src = malloc((size_t)G.n * T * G.n * T * 4);
             if (src) art_board_n(1, 1, G.n * T, 0, 0, src);
             for (int i = 0; i < G.n * G.n && src; i++) {
-                paint_number(G.n, i, T, src, ui_buf(T, T));
+                paint_number(G.n, i, T, 1, src, ui_buf(T, T));
                 t_tile[i] = ui_tex(T, T, ui_buf(T, T));
             }
             free(src);
@@ -522,7 +524,14 @@ static void thumb(int variant, int size, uint8_t *rgba)
     for (int p = 0; p < n * n; p++) at[p] = (int8_t)p;
     lsh_apply(at, n, lsh_move(1, 1));           /* a row and a column slid: the bands broken */
     lsh_apply(at, n, lsh_move(n + n - 2, n - 1));
-    paint_grid(at, n, colour, size, rgba);
+    paint_grid(at, n, colour, 1, size, rgba);
+}
+
+/* a level's tile: its grid at the start (the numbers larger than on the board) */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    static lsh_game T;
+    if (lsh_level(&T, level)) paint_grid(T.start, T.n, T.colour, 1.45f, size, rgba);
 }
 
 static void chapter_icon(int chapter, int size, uint8_t *rgba)
@@ -532,7 +541,7 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
     if (chapter == 0 || chapter == 2) {         /* the colour bands come first there */
         int8_t at[LSH_CELLS];
         for (int p = 0; p < n * n; p++) at[p] = (int8_t)p;
-        paint_grid(at, n, 1, size, rgba);
+        paint_grid(at, n, 1, 1, size, rgba);
     } else {
         pzk_grid_icon(rgba, size, n);
     }
@@ -544,6 +553,6 @@ static const game loopshift_game = {
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1, .score = score,
     .levels = LSH_LEVELS, .chapters = LSH_CHAPTERS, .start_random = start_random, .chapter_icon = chapter_icon,
-    .level_stars = level_stars, .par = par, .fill = 1, .tools = BTNS,
+    .level_thumb = level_thumb, .level_stars = level_stars, .par = par, .fill = 1, .tools = BTNS,
 };
 REGISTER_GAME(loopshift_game)

@@ -529,24 +529,33 @@ static void bar(int player, box b)
 }
 
 /* ---- the pictures for the shell ---------------------------------------------------------------------------------- */
-/* a scale painted level (its load on its pans) over a picture w x h, in the box x0, y0, bw x bh */
-static void paint_scale(uint8_t *o, int w, int h, const bal_scale *s, float x0, float y0, float bw, float bh)
+#define MINI_PAN 0.47f                          /* a pan's width on a level's tile, a part of its scale's */
+
+/* a scale painted level (its load on its pans) over a picture w x h, in the box x0, y0, bw x bh; mini: an item's side
+ * on a level's tile, where the pans are wider and hang lower for larger loads (0: the scale as in the game); most: the
+ * items in a pan's row */
+static void paint_scale(uint8_t *o, int w, int h, const bal_scale *s, float x0, float y0, float bw, float bh,
+                        float mini, int most)
 {
-    float px = x0 + bw / 2, py = y0 + 0.3f * bh, L = 0.3f * bw, foot = y0 + 0.92f * bh, it = fminf(0.32f * bw / 3.8f, 0.17f * bh);
+    float px = x0 + bw / 2, py = y0 + (mini > 0 ? 0.13f : 0.3f) * bh, L = (mini > 0 ? 0.25f : 0.3f) * bw;
+    float foot = y0 + 0.92f * bh, it = mini > 0 ? mini : fminf(0.32f * bw / 3.8f, 0.17f * bh);
+    float hang = (mini > 0 ? 0.7f : 0.3f) * bh, pw = (mini > 0 ? MINI_PAN : 0.32f) * bw;
     pzk_stroke(o, w, h, px, py, px, foot, 0.018f * bw, BRASS, 1);
-    pzk_stroke(o, w, h, px - 0.14f * bw, foot, px + 0.14f * bw, foot, 0.022f * bh, BRASS, 1);
+    if (bh > 0.4f * bw)                         /* (a flat scale of a tile's list: no room for its foot) */
+        pzk_stroke(o, w, h, px - 0.14f * bw, foot, px + 0.14f * bw, foot, 0.022f * bh, BRASS, 1);
     for (int side = 0; side < 2; side++) {
-        float ex = side ? px + L : px - L, pcy = py + 0.3f * bh, pw = 0.32f * bw;
+        float ex = side ? px + L : px - L, pcy = py + hang;
         pzk_stroke(o, w, h, ex, py, ex - 0.46f * pw, pcy, fmaxf(0.8f, 0.003f * bw), STRING, 1);
         pzk_stroke(o, w, h, ex, py, ex + 0.46f * pw, pcy, fmaxf(0.8f, 0.003f * bw), STRING, 1);
-        int n = s->n[side] + (s->w[side] > 0), per = n < 4 ? n : 4;
+        int n = s->n[side] + (s->w[side] > 0), per = n < most ? n : most;
         for (int i = 0; i < n; i++) {
             int r = i / per, c = i % per, in_row = r == (n - 1) / per ? n - r * per : per;
             float x = ex + (c - (in_row - 1) / 2.0f) * 1.05f * it, y = pcy - (r + 0.5f) * 1.05f * it;
             if (i < s->n[side]) paint_shape(o, w, h, s->s[side][i], (int)(x - it / 2), (int)(y - it / 2), (int)it);
             else {
                 paint_weight(o, w, h, x - 0.6f * it, y - 0.7f * it, 1.2f * it);
-                if (it >= 10) puz_digits(o, w, h, s->w[side], x, y + 0.12f * it, 0.45f * it, INK, 1, 1);
+                if (it >= (mini > 0 ? 26 : 10))
+                    puz_digits(o, w, h, s->w[side], x, y + 0.12f * it, (mini > 0 ? 0.55f : 0.45f) * it, INK, 1, 1);
             }
         }
         pzk_stroke(o, w, h, ex - pw / 2, pcy, ex + pw / 2, pcy, 0.025f * pw + 1, BRASS, 1);
@@ -567,10 +576,41 @@ static void paint_card(const bal_puzzle *p, int n, int full, int size, uint8_t *
         if (!o) return;
         int fr = (int)fmaxf(1, 0.03f * fminf(w, h));
         art_plank(w - 2 * fr, h - 2 * fr, fr, o);
-        paint_scale(o, w, h, &p->sc[i], 0, 0, (float)w, (float)h);
+        paint_scale(o, w, h, &p->sc[i], 0, 0, (float)w, (float)h, 0, 4);
         art_blend(rgba, full, full, o, w, h, x + 1 + (full - size) / 2, y + 1);
         free(o);
     }
+}
+
+/* a level's tile: its scales on one plank, their loads as large as the fullest pan allows */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    bal_puzzle p;
+    if (!bal_decode(bal_levels[level], &p)) return;
+    int fr = (int)fmaxf(2, 0.02f * size), most = 1, cols = 1, per = 1;
+    float in = (float)(size - 2 * fr), item = 0;
+    for (int i = 0; i < p.m; i++)
+        for (int k = 0; k < 2; k++) most = (int)fmaxf((float)most, (float)(p.sc[i].n[k] + (p.sc[i].w[k] > 0)));
+    for (int c = 1; c <= 2; c++)                /* the scales in one column or two, a pan's load in one row or two: */
+        for (int r = 1; r <= 2; r++) {          /* whichever gives the largest items */
+            int n = (most + r - 1) / r, down = (p.m + c - 1) / c;
+            if (r > 1 && most < 4) continue;
+            float cell_h = fminf(in / down, 0.8f * in / c);
+            float it = fminf(0.66f * cell_h / (r > 1 ? 2.1f : 1.2f), MINI_PAN * in / c / (1.05f * n));
+            if (it > item) item = it, cols = c, per = n;
+        }
+    int rows = (p.m + cols - 1) / cols;
+    float w = in / cols, h = fminf(in / rows, 0.8f * w), top = fr + (in - rows * h) / 2;
+    uint8_t *o = malloc((size_t)size * size * 4);
+    if (!o) return;
+    art_plank(size - 2 * fr, size - 2 * fr, fr, o);
+    for (int i = 0; i < p.m; i++) {             /* (the last row's in its middle, as in the game) */
+        int r = i / cols, in_row = r == rows - 1 ? p.m - r * cols : cols;
+        paint_scale(o, size, size, &p.sc[i], fr + (i % cols + (cols - in_row) / 2.0f) * w, top + r * h, w, h, item,
+                    per);
+    }
+    art_blend(rgba, size, size, o, size, size, 0, 0);
+    free(o);
 }
 
 static void thumb(int variant, int size, uint8_t *rgba)
@@ -594,7 +634,7 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
     if (!bal_decode(bal_levels[ch * BAL_LEVELS / BAL_CHAPTERS + 6], &p)) return;
     uint8_t *o = calloc((size_t)size * size, 4);
     if (!o) return;
-    paint_scale(o, size, size, &p.sc[p.m - 1], 0, -0.05f * size, (float)size, (float)size);
+    paint_scale(o, size, size, &p.sc[p.m - 1], 0, -0.05f * size, (float)size, (float)size, 0, 4);
     art_blend(rgba, size, size, o, size, size, 0, 0);
     free(o);
 }
@@ -605,6 +645,6 @@ static const game balance_game = {
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1, .key = key,
     .levels = BAL_LEVELS, .chapters = BAL_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
-    .score = score, .level_stars = stars, .fill = 1, .tools = TOOLS,
+    .level_thumb = level_thumb, .score = score, .level_stars = stars, .fill = 1, .tools = TOOLS,
 };
 REGISTER_GAME(balance_game)

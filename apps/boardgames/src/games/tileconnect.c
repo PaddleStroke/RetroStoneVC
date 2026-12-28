@@ -513,8 +513,27 @@ static void bar(int player, box b)
 }
 
 /* ---- the pictures of the shell's screens ------------------------------------------------------------------------ */
-/* a board w x h (faces, TCN_EMPTY, TCN_BLOCK) painted into size x size, a gold line through the points p (n) */
-static void paint_tiles(int w, int h, const uint8_t *face, const tcn_pt *p, int n, float m, int size, uint8_t *rgba)
+/* a face too small to read: a spot of its suit's colour (dots blue, bamboo green, characters red, the winds ink, the
+ * dragons their own; the flowers plum, the seasons amber) */
+static void paint_spot(int f, int w, int h, uint8_t *o)
+{
+    static const uint8_t PLUM[3] = {190, 84, 140}, AMBER[3] = {222, 146, 44};
+    const uint8_t *c = f < MJ_BAMBOO ? MJT_U_BLUE : f < MJ_CHARS ? MJT_U_GREEN : f < MJ_WINDS ? MJT_U_RED :
+                       f < MJ_DRAGONS ? MJT_U_INK : f == MJ_DRAGONS ? MJT_U_RED : f == MJ_DRAGONS + 1 ? MJT_U_GREEN :
+                       f < MJ_FLOWERS ? MJT_U_BLUE : f < MJ_SEASONS ? PLUM : AMBER;
+    int x0 = w / 4, y0 = h / 4;
+    for (int y = y0; y < h - y0; y++)
+        for (int x = x0; x < w - x0; x++) {
+            uint8_t *q = o + 4 * ((size_t)y * w + x);
+            memcpy(q, c, 3);
+            q[3] = 225;
+        }
+}
+
+/* a board w x h (faces, TCN_EMPTY, TCN_BLOCK) painted into size x size, a gold line through the points p (n); spots:
+ * the faces as spots of colour when the tiles come out too small to read */
+static void paint_tiles(int w, int h, const uint8_t *face, const tcn_pt *p, int n, float m, int spots, int size,
+                        uint8_t *rgba)
 {
     int tw, tch, d, g;
     for (tw = size; tw > 4; tw--) {
@@ -535,7 +554,8 @@ static void paint_tiles(int w, int h, const uint8_t *face, const tcn_pt *p, int 
     for (int c = 0; c < w * h; c++) {
         int f = face[c];
         if (f >= TCN_FACES) continue;
-        if (!used[f]) mjt_face_pic(f, tw, tch, faces + (size_t)f * tw * tch * 4);
+        if (!used[f] && spots && tw < 0.1f * size) paint_spot(f, tw, tch, faces + (size_t)f * tw * tch * 4);
+        else if (!used[f]) mjt_face_pic(f, tw, tch, faces + (size_t)f * tw * tch * 4);
         used[f] = 1;
     }
     for (int c = 0; c < w * h; c++) {
@@ -583,8 +603,15 @@ static void thumb(int variant, int size, uint8_t *rgba)
                 }
             }
     }
-    paint_tiles(T->b.w, T->b.h, T->b.face, p, n, 0.9f, size, rgba);
+    paint_tiles(T->b.w, T->b.h, T->b.face, p, n, 0.9f, 0, size, rgba);
     free(T);
+}
+
+/* a level's tile: its board at the start (a large one's faces as spots of colour: its blocks and suits still read) */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    static tcn_game T;
+    if (tcn_level(&T, level)) paint_tiles(T.b.w, T.b.h, T.b.face, NULL, 0, 0, 1, size, rgba);
 }
 
 /* a chapter's tab: a few tiles, a block, the fall's arrow in gold */
@@ -595,7 +622,7 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
     static const int H[6] = {1, 2, 2, 2, 2, 2}, FALL[6] = {TCN_STILL, TCN_STILL, TCN_DOWN, TCN_LEFT, TCN_CENTRE, TCN_DOWN};
     int c = chapter < 0 ? 0 : chapter > 5 ? 5 : chapter;
     tcn_pt p[4] = {{0, 0}, {0, -1}, {1, -1}, {1, 0}};   /* the first: two tiles joined over the top */
-    paint_tiles(2, H[c], F[c], p, c == 0 ? 4 : 0, c == 0 ? 1.0f : 0.1f, size, rgba);
+    paint_tiles(2, H[c], F[c], p, c == 0 ? 4 : 0, c == 0 ? 1.0f : 0.1f, 0, size, rgba);
     if (FALL[c] != TCN_STILL) {
         int s = (int)(0.8f * size);
         uint8_t *a = malloc((size_t)s * s * 4);
@@ -613,6 +640,6 @@ static const game tileconnect_game = {
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1,
     .levels = TCN_LEVELS, .chapters = TCN_CHAPTERS, .start_random = start_random, .chapter_icon = chapter_icon,
-    .level_stars = level_stars, .fill = 1, .tools = TOOLS,
+    .level_thumb = level_thumb, .level_stars = level_stars, .fill = 1, .tools = TOOLS,
 };
 REGISTER_GAME(tileconnect_game)
