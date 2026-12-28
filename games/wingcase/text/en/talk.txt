@@ -1,0 +1,175 @@
+# What people say. [id], then "who: words" lines, one box each (at most 100 characters). "-" is nobody (a thought, a sign).
+# {n} is a number the game fills in.
+[aunt_hello]
+sorrel: Tansy! Welcome to Wingcase, my little insect station.
+sorrel: Something small and red is busy on the nettles, just there. Go gently, and take your net!
+[aunt_nettles]
+sorrel: On the nettles, over there. Small steps, or it will fly.
+[aunt_first]
+sorrel: A ladybird! Your first page. Insects are our guests here: we look, we learn, they go home.
+[fern_hello]
+fern: You are Tansy? I am Fern! My grasshopper beats everybody at the stump show!
+fern: Nobody gets hurt. They pose, push and hop, and the one that loses its nerve just leaves.
+fern: Yours against mine?
+[fern_ask]
+fern: Yours against mine, on the stump?
+[fern_lost]
+fern: Hop hop hooray! The move with the tick beats mine. Want to try again?
+[fern_won]
+fern: Wow, that ladybird! You must show it to everyone. Have you heard about the car park?
+fern: The mayor wants to mow the hay meadow flat! Your aunt is writing a letter. I sign first!
+[fern_again]
+fern: My grasshopper has been practising. Another show?
+[fern_night]
+fern: I am allowed out late because of the glow-worms!
+[aunt_letter]
+sorrel: Yes, it is true. A car park, on my meadow! The mayor thinks that nothing lives there.
+sorrel: So we prove it: twelve pages in the notebook, and four names on this letter.
+sorrel: Reed is at the pond, Clover at her hives. Show them your insects and they will sign.
+[aunt_pages]
+sorrel: Pages so far: {n}. Every plant has its own guests. The notebook has a tip and a map.
+[aunt_lantern]
+sorrel: You know the day by heart now. But half the meadow only wakes up after dark!
+sorrel: Take my lantern. Old Moss sits by the great oak at night. He is the fourth name.
+[aunt_moss]
+sorrel: Moss comes to the old oak when the sun goes down. You can sleep in the station until then.
+[aunt_mayor]
+sorrel: Twelve pages and four names! Go and see the mayor, at the stump on the village green.
+[aunt_more_pages]
+sorrel: Four names! Now the notebook: {n} pages. The mayor will want to see twelve.
+[aunt_after]
+sorrel: The meadow stays a meadow. Look at it! And there are {n} pages in your notebook.
+[aunt_full]
+sorrel: Fifteen pages, all full! I have waited forty years for somebody like you.
+[reed_hello]
+reed: Shh. I am watching my pond skaters. They talk with ripples, you know.
+reed: Two of mine against two of yours?
+[reed_few]
+reed: Come back when you have two insects to show. The meadow is full of them.
+[reed_lost]
+reed: Ha! The pond wins. Change your insect when it is in trouble. Again?
+[reed_won]
+reed: Not bad at all. Where do I sign? Here, take my old pond net, I have two.
+reed: Now you can reach the lily pads. And look by the reeds, something lives under there.
+[reed_again]
+reed: The pond wants to try again. Two against two?
+[clover_hello]
+clover: Careful, the bees are working! A flower without insects makes no apples, no beans, no jam.
+clover: A car park, hm? First show me what you have: two against my two.
+[clover_few]
+clover: Bring two insects and we will have a show. Try the clover, it is humming.
+[clover_lost]
+clover: My girls keep calm. Try another insect, or warm up before the big moves. Again?
+[clover_won]
+clover: What a team! I sign with my best pen. And a secret: peacock caterpillars grow up on nettles.
+[clover_night]
+clover: Shh, the girls are asleep in their hives. A small quiet show?
+[clover_again]
+clover: Tea is not ready yet. Time for a show?
+[moss_hello]
+moss: Good evening. I light the lamps, and then I put mine out, to see the real ones.
+moss: Three of my night friends would like to meet three of yours.
+[moss_few]
+moss: Come with three insects. The night has time.
+[moss_lost]
+moss: The night was stronger. Night insects feel at home now. Once more?
+[moss_won]
+moss: Beautiful. Sixty summers I have sat here. I sign, and gladly.
+[moss_again]
+moss: The oak is awake. One more show before I light the lamps?
+[teasel_early]
+teasel: Teasel, mayor of Little Thistle. I am a busy person. A meadow is just grass nobody has cut yet.
+[teasel_pages]
+teasel: Four names, very nice. But who lives there? Show me twelve pages and I will look.
+[teasel_hello]
+teasel: Twelve pages? Four names? Hm. So many of them, on MY meadow...
+teasel: I kept beetles as a child. Let us settle this on the stump. Three against three!
+[teasel_ask]
+teasel: Three against three, in front of everybody. Ready?
+[teasel_lost]
+teasel: Ha! I still have it. But I must say, yours were charming. Again?
+[teasel_won]
+teasel: Oh. It landed on my hand. It is... looking at me. How did I ever forget this?
+teasel: Give me that letter. No car park! And somebody bring my old notebook!
+[teasel_again]
+teasel: The mayor has five minutes. Three against three?
+[teasel_night]
+teasel: The mayor is looking for glow-worms. Do not tell anybody.
+[ending]
+sorrel: You did it, Tansy. This summer, next summer, and all the summers after.
+sorrel: And look, Moss has cut the ivy off the old gate. Behind it is the wood, with guests of its own.
+sorrel: A meadow alone is an island. Wood, stream, heath, even the town: I dream of one long green line.
+[rusk_day]
+rusk: Fresh rolls! No bees, no blackcurrant jam. I would have signed twice if she let me.
+[rusk_tip]
+rusk: Something green and shiny sits in the roses by my shop, every sunny day.
+[rusk_night]
+rusk: A baker is up when the moths are. They love that honeysuckle in the hedge.
+[dot_day]
+dot: I am a beetle! A beetle has SIX legs. I counted.
+[dot_tip]
+dot: There is spit on the grass! Fern says somebody small lives inside.
+[dot_night]
+dot: I am not tired. Are YOU tired?
+[sign_shut]
+-: The gate is shut. Tied with string, and with a very serious knot. Not today.
+[sign_garden]
+-: WINGCASE, insect station. Meadow: north. Village: west. Pond: east.
+[sign_meadow]
+-: The hay meadow. Oak: north-west. Stony bank: north-east. Please walk softly.
+[sign_village]
+-: LITTLE THISTLE, 61 people. Somebody has added: and a million insects.
+[sign_pond]
+-: The mill pond. Mind the edge.
+[sign_bank]
+-: The stony bank. Dry, warm and full of hiding places. Put the stones back!
+[sign_gate]
+-: The old wood. The gate is stuck fast with ivy.
+[sleep_ask]
+-: Sleep until evening?
+[sleep_ask_morning]
+-: Sleep until morning?
+[sleep_first]
+-: Tansy is far too curious to sleep now.
+[stone_empty]
+-: Woodlice, cousins of the crabs. A snail. The stone goes back, gently.
+[well]
+-: Cool and dark. Somebody is singing down there. A frog, by the sound of it.
+[sheet_day]
+-: A white cloth and a lamp. At night, moths come and sit on it.
+[sheet_night]
+-: The cloth is covered in small moths. They rest, they are counted, and at dawn they go.
+[hive]
+-: Honeybees. They have a job already, no time for shows.
+[postbox]
+-: Empty. The letter goes to the mayor by hand.
+[shelf]
+-: BEETLES A to K. BEETLES L to Z. BEETLES, THE OTHERS.
+[desk]
+-: Aunt Sorrel's notes: 41 summers, all about this one meadow.
+[house]
+-: Nobody at home. There is a small hole in the window box: a leafcutter bee!
+[need_pondnet]
+-: Too far out on the water. A longer net would reach it.
+[young_found]
+-: A young one! It will be a {young}. Into a jar, with a good piece of its home.
+[rear_empty]
+-: Five empty jars. Eggs and caterpillars could grow up here.
+[rear_done]
+-: Five clean jars. Everybody who grew up here is out in the meadow now.
+[fern_early]
+fern: Shh! My grasshopper is practising its big jump.
+[sign_gate_open]
+-: The old wood. The ivy is gone, and the gate squeaks a friendly squeak.
+[aunt_gate]
+sorrel: The gate to the wood is open. Take your tent, and send me a page now and then! Yours: {n}.
+[aunt_all]
+sorrel: Sixty-one. SIXTY-ONE! I must sit down. This is not a notebook any more, Tansy, this is a treasure.
+[tent_sleep]
+-: Sleep until evening?
+[tent_sleep_morning]
+-: Sleep until morning?
+[jars3_empty]
+-: Three empty jars. Eggs and caterpillars could grow up here.
+[jars3_done]
+-: Clean jars. Everybody who grew up here is out and about.

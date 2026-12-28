@@ -1,0 +1,13 @@
+# id = name (16) | what it does (80) | effect
+sunseat = Sun lover | Resting by day warms it by 1 more. | sunny
+bigfamily = Big family | Every third round it gets 1 nerve back. | nest
+longnose = Tiny | Strength moves against it do 1 less. | tiny
+waspcoat = Wasp coat | The first strength move against it stops short. | wasplike
+snakelook = Snake look | Its first display in a show scares 1 more. | drowsy
+swordtail = Fearsome spike | The first strength move against it stops short. | wasplike
+hiddenpurple = Hidden purple | Its first display in a show scares 1 more. | drowsy
+nightflyer = Night flyer | In the dark its speed moves do 1 more. | warmup
+digger = Strong digger | It cannot lose more than 3 nerve in one round. | sturdy
+foulsmell = Foul smell | The other one starts with 1 warmth less. | musk
+barkcoat = Bark coat | The first display against it finds nobody. | leafgreen
+palegreen = Pale green | The first display against it finds nobody. | leafgreen

@@ -1,0 +1,40 @@
+# id | family | warmth | power | effects (explained at the top of moves.txt)
+bluewings    | display  | 1 | 2 | first
+boating      | calm     | 0 | 0 | warm 2, calm 1
+rivalrace    | speed    | 2 | 4 |
+updance      | speed    | 1 | 2 |
+sailwings    | display  | 1 | 2 |
+freshskin    | calm     | 0 | 0 | guard 3, calm 1
+bigswarm     | display  | 2 | 4 |
+halfmoon     | display  | 1 | 2 |
+roofwings    | calm     | 0 | 0 | guard 2, calm 1
+wayout       | strength | 2 | 3 |
+bothoars     | speed    | 2 | 3 |
+suctionpads  | strength | 1 | 2 | grip
+airbottle    | calm     | 0 | 0 | warm 3
+bigappetite  | strength | 2 | 4 |
+fakesting    | display  | 1 | 2 |
+pondwalk     | speed    | 1 | 2 |
+oldleaf      | calm     | 1 | 0 | hide
+suddengrab   | strength | 3 | 4 |
+rowback      | speed    | 1 | 2 |
+silvercoat   | display  | 1 | 2 |
+hangandwait  | calm     | 0 | 0 | warm 2, calm 1
+beakstab     | strength | 2 | 3 | chill 1
+taildrum     | display  | 1 | 1 | calm 1
+stonecrawl   | speed    | 1 | 2 |
+wildwater    | calm     | 0 | 0 | guard 3
+oldhunter    | strength | 2 | 4 |
+whirl        | speed    | 1 | 2 | guard 1
+whirlcrowd   | display  | 2 | 3 |
+bubbledive   | calm     | 0 | 0 | hide, calm 1
+topspeed     | speed    | 2 | 4 |
+goldrings    | display  | 1 | 2 |
+waspcatch    | strength | 2 | 3 |
+streamrace   | speed    | 3 | 4 |
+longfeelers  | display  | 1 | 2 |
+middayflight | speed    | 2 | 3 |
+sunnytrunk   | calm     | 0 | 0 | warm 3
+muskcloud    | display  | 2 | 3 | chill 1
+redpatches   | display  | 2 | 3 | first
+bunchofleaves | calm    | 1 | 0 | hide, calm 1

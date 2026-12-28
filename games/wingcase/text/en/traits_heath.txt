@@ -1,0 +1,11 @@
+# id = name (16) | what it does (80) | effect
+longlegs = Runner's legs | Never too cold to run: its first speed move costs nothing. | springy
+threadwaist = Thread waist | The first strength move against it stops short. | wasplike
+antfriends = Ant friends | Every third round it gets 1 nerve back. | nest
+fullpots = Full pots | Every third round it gets 1 nerve back. | nest
+stonecoat = Stone coat | The first display against it finds nobody. | leafgreen
+leanstosun = Leans to the sun | Resting by day warms it by 1 more. | sunny
+hardshell = Hard shell | Strength moves against it do 1 less. | armour
+turninghead = Turning head | It sees through every bluff. | keeneyes
+ownburrow = Own burrow | It cannot lose more than 3 nerve in one round. | sturdy
+sandtrap = Sand trap | Who touches it with a strength move loses 1 warmth. | careful

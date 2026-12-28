@@ -1,0 +1,10 @@
+# id = name (16) | what it does (80) | effect
+sunjewel = Sun jewel | Resting by day warms it by 1 more. | sunny
+borndancer = Born to dance | Never too cold to dance: its first speed move costs nothing. | springy
+nightwings = Night wings | In the dark its speed moves do 1 more. | warmup
+bigdiver = Big and strong | It cannot lose more than 3 nerve in one round. | sturdy
+leafshape = Leaf shape | The first display against it finds nobody. | leafgreen
+streamgrip = Holds on tight | It cannot lose more than 3 nerve in one round. | sturdy
+fourviews = Eyes cut in two | It sees through every bluff. | keeneyes
+muskscent = Musk scent | The other one starts with 1 warmth less. | musk
+hiddenred = Hidden red | Its first display in a show scares 1 more. | drowsy

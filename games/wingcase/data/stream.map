@@ -1,0 +1,395 @@
+# The mill stream. The orders: see the head of meadow.map (and class World in tools/world.py).
+# Bank A: west (arrival, mill, garden, south wood). Bank B: north-east (camp, stump, willows, jetty). Bank C: south-east (old arm,
+# poplars, way to the heath). A and B: the bridge. A and the gravel bank: stones while the sluice is off. B and C: stones when it is on.
+size 88 60
+zone outside 0 0 88 60
+gap 10,2 32,0 34,0 36,0 32,2 34,2 36,2 84,28 84,30 84,32 86,28 86,30 86,32 32,56 34,56 36,56 32,58 34,58 36,58 76,56 76,58
+border wood 0 0 88 60 2
+# the wood comes in and goes back
+obj wood 4 4
+obj wood 6 4
+obj wood 4 6
+obj wood 4 8
+obj wood 14 4
+obj wood 16 4
+obj wood 18 4
+obj wood 20 4
+obj wood 16 6
+obj wood 18 6
+obj wood 30 4
+obj wood 4 18
+obj wood 4 20
+obj wood 4 22
+obj wood 6 20
+obj wood 4 34
+obj wood 4 36
+obj wood 4 38
+obj wood 6 36
+obj wood 4 46
+obj wood 4 48
+obj wood 4 50
+obj wood 4 52
+obj wood 4 54
+obj wood 6 50
+obj wood 6 52
+obj wood 6 54
+obj wood 8 54
+obj wood 10 54
+obj wood 20 54
+obj wood 22 54
+obj wood 46 4
+obj wood 48 4
+obj wood 50 4
+obj wood 48 6
+obj wood 62 4
+obj wood 64 4
+obj wood 66 4
+obj wood 64 6
+obj wood 82 4
+obj wood 82 6
+obj wood 82 14
+obj wood 82 16
+obj wood 82 18
+obj wood 80 16
+obj wood 82 40
+obj wood 82 42
+obj wood 82 44
+obj wood 80 42
+obj wood 82 52
+obj wood 82 54
+obj wood 80 54
+obj wood 72 54
+obj wood 70 54
+obj wood 56 54
+obj wood 58 54
+obj wood 60 54
+obj wood 40 54
+obj wood 42 54
+
+# ---- the water: the mill pond, the stream, the wide pool with its gravel bank; one arm leaves in the east, one in the south
+rect water 32 0 37 5
+blob water 35 8.6 8 5 11
+rect water 33 11 36 16
+rect grass 24 12 32 18
+line water 5 33,16 33,22 29,27 28,31 33,35
+blob water 37 38 11 6 7
+line water 6 44,35 52,32 60,34 70,31 78,28 88,28
+line water 6 33,42 30,48 32,54 32,60
+blob sand 34.6 38.6 3.7 2.7 3
+rect water 35 36 35 36
+rect sand 31 38 32 39
+blob water 77 9 4.4 3.2 9
+blob water 56 48 5 2.6 21
+rect grass 60 47 60 47
+rect grass 50 47 50 47
+rect water 52 48 53 48
+rect water 55 50 58 50
+rect water 36 51 37 52
+# ---- the ways
+line path 2 10,2 10,8 12,13 13,19 22,20 31,20
+line path 2 22,21 24,26 23,31 21,36 23,38
+line path 2 21,37 15,41 9,38 8,30 10,24 13,20
+line path 2 15,42 17,47 23,50
+line path 2 38,20 44,20 48,17 57,17 62,20 65,25 62,31
+line path 2 47,17 46,15
+line path 2 57,17 66,14 72,13 78,17 75,22 66,24
+line path 2 44,21 45,27 46,31
+line path 2 62,40 62,43 70,46 76,50 76,59
+line path 2 62,43 54,43 47,45 45,50 49,53 60,51 70,50 76,51
+blob lawn 28 23 4 1.6 12
+rect lawn 26 27 27 34
+blob lawn 49 13 6 2.6 4
+blob lawn 57 13.6 5 3.4 5
+rect cobble 25 18 32 19
+rect cobble 27 20 32 21
+blob sand 28.4 25.5 2.6 2.2 9
+rect grass 28 27 28 27
+rect sand 28 24 30 25
+rect sand 27 26 28 26
+blob sand 25 38.5 2 2 2
+rect sand 25 38 26 39
+blob sand 47 33 3 1.5 6
+blob sand 63 33 3 1.4 7
+blob sand 62.5 40.5 3.4 1.6 9
+rect lawn 12 25 18 30
+
+# ---- bank A: the mill
+obj mill 26 12
+swap ramp weir_shut 33 14 weir_open
+obj sacks 25 17
+obj sacks 24 18
+obj barrel 24 16
+obj lamp 23 16
+npc rye all 29 19 down
+obj wheel 32 18
+thing wheel 32 18
+row fence_h 14 21 12
+obj fence_post 22 12
+obj tree_small 16 8
+obj tree_small 20 7
+obj tree_small 23 9
+obj tree_small 17 13
+obj tree_small 20 14
+obj bench 25 9
+# the bridge
+obj bridge_hl 33 20
+obj bridge_h 34 20
+obj bridge_h 35 20
+obj bridge_h 36 20
+obj bridge_hr 37 20
+npc cress all 27 25 right
+# the walled garden
+run wall 12 18 24
+obj wall_v 12 25
+obj wall_v 12 26
+obj wall_v 12 27
+obj wall_v 12 28
+obj wall_v 12 29
+obj wall_v 18 25
+obj wall_v 18 26
+obj wall_v 18 29
+run wall 12 14 30
+run wall 17 18 30
+obj bench 14 26
+obj tree_small 16 25
+obj butterbur 13 28
+obj butterbur 13 29
+obj butterbur 15 29
+obj forgetmenot 13 25
+obj forgetmenot 14 25
+obj loosestrife 17 28
+# ---- the way over the stones (dry while the sluice is off)
+swap sluice stepstone 27 38 -
+swap sluice stepstone 28 38 -
+swap sluice stepstone 29 38 -
+swap sluice stepstone 30 38 -
+swap sluice stepstone 27 39 -
+swap sluice stepstone 28 39 -
+swap sluice stepstone 29 39 -
+swap sluice stepstone 30 39 -
+
+# ---- bank B: the camp
+obj camp 43 11
+obj jar_table 47 12
+thing bed 44 13
+thing bed 44 12
+thing jars 47 13
+thing jars 48 13
+thing jars 49 13
+camp 48 14
+title 37 13
+obj showstump 55 12
+obj noticeboard 59 13
+thing tour 59 14
+obj lamp 51 10
+obj bench 61 16
+obj wheel 66 31
+thing wheel 66 31
+swap sluice - 62 34 stepstone
+swap sluice - 62 35 stepstone
+swap sluice - 62 36 stepstone
+swap sluice - 62 37 stepstone
+swap sluice - 62 38 stepstone
+swap sluice - 63 34 stepstone
+swap sluice - 63 35 stepstone
+swap sluice - 63 36 stepstone
+swap sluice - 63 37 stepstone
+swap sluice - 63 38 stepstone
+# Sedge's jetty
+col jetty 46 34 37
+obj rodstand 45 32
+obj boat 48 35
+npc sedge all 47 33 left
+# ---- bank C: the gate to the heath
+swap open gate_shut 76 55 gate_open
+row fence_h 74 75 55
+row fence_h 78 79 55
+gate heath 76 59 10 4
+gate heath 77 59 11 4
+gate wood 10 2 70 58
+gate wood 11 2 71 58
+start 10 5
+obj wheel 65 41
+thing wheel 65 41
+# ---- the gravel bank
+obj wheel 35 37
+thing wheel 35 37
+young mayfly 36 39
+# ---- on and in the mill pond
+obj lily 31 6
+obj lily 33 5
+obj lily 38 6
+obj lily 30 8
+obj lily 39 9
+obj kingfisher 29 9
+obj waterweed 39 7
+obj waterweed 40 8
+obj waterweed 38 10
+patch reeds 42 7 1 2 70 1
+patch iris 42 5 2 0 60 2
+obj eddy 36 17
+obj eddy 35 18
+obj wetstone 37 18
+# ---- the stream under the bridge
+obj eddy 31 28
+obj eddy 35 25
+obj wetstone 30 29
+obj wetstone 33 23
+obj wetstone 32 30
+patch iris 38 25 1 3 60 3
+patch meadowsweet 40 27 2 2 50 4
+obj willow 39 22
+obj willow 25 31
+# ---- the pool
+patch rushes 39 33 3 2 48 51
+patch iris 35 32 1 1 70 6
+patch loosestrife 41 31 2 1 50 7
+obj wetstone 38 36
+obj wetstone 39 39
+obj wetstone 31 41
+obj wetstone 38 41
+obj wetstone 30 36
+obj eddy 39 37
+obj eddy 32 35
+obj eddy 42 35
+obj waterweed 36 42
+obj waterweed 35 42
+obj waterweed 37 43
+patch iris 34 40 2 1 45 8
+obj forgetmenot 32 37
+# ---- the east arm
+obj eddy 54 34
+obj eddy 57 38
+obj wetstone 59 35
+obj wetstone 66 36
+obj wetstone 71 33
+obj wetstone 60 37
+obj waterweed 50 38
+obj waterweed 51 37
+obj waterweed 52 38
+obj waterweed 69 36
+obj waterweed 70 36
+obj waterweed 71 35
+obj waterweed 73 34
+obj waterweed 56 33
+obj waterweed 57 34
+young caddis 56 33
+patch meadowsweet 55 29 4 2 45 9
+patch iris 53 32 3 1 50 10
+patch rushes 77 27 4 1 60 11
+patch rushes 69 38 3 1 60 12
+obj alder 70 28
+obj alder 73 26
+obj alder 49 30
+obj alder 59 29
+# ---- the willows and the frog pond
+obj willow 66 17
+obj willow 70 15
+obj willow 73 18
+obj willow 69 19
+patch longgrass 71 18 4 3 45 13
+patch loosestrife 68 23 2 0 60 14
+obj lily 76 8
+obj lily 79 9
+obj waterweed 75 10
+obj waterweed 77 10
+obj waterweed 78 8
+patch reeds 78 6 2 1 60 15
+patch iris 73 9 1 2 50 16
+obj alder 71 7
+obj alder 80 11
+patch forgetmenot 76 12 3 0 50 17
+obj poplar 53 4
+obj poplar 56 5
+obj poplar 59 3
+# ---- bank C
+patch rushes 40 47 2 4 55 18
+patch iris 42 43 3 1 50 19
+patch loosestrife 43 49 1 3 45 20
+obj willow 40 50
+obj alder 47 41
+obj waterweed 53 47
+obj waterweed 54 48
+obj waterweed 58 48
+obj lily 56 47
+obj lily 57 49
+patch reeds 60 48 1 2 60 21
+patch rushes 53 50 2 1 60 22
+patch meadowsweet 64 47 3 1 50 23
+obj poplar 72 39
+obj poplar 76 38
+obj poplar 79 36
+obj poplar 79 44
+obj poplar 63 45
+young poplarhawk 76 42
+patch longgrass 77 47 3 2 50 24
+patch meadowsweet 56 41 3 1 50 25
+# ---- bank A
+patch meadowsweet 15 34 3 2 55 26
+patch longgrass 18 34 2 3 60 27
+patch loosestrife 13 37 2 1 50 28
+obj willow 9 44
+obj willow 12 48
+obj willow 9 50
+patch longgrass 13 46 2 2 50 29
+patch rushes 28 47 2 3 48 33
+patch iris 29 51 1 2 60 31
+obj alder 26 43
+obj alder 27 53
+obj bench 25 49
+patch butterbur 22 42 2 1 40 32
+patch longgrass 20 10 3 1 50 33
+trees tree 4 10 8 32 3 1
+trees tree 14 50 22 53 1 2
+trees tree_small 5 22 7 34 2 3
+trees tree 67 5 72 11 1 4
+trees tree_small 52 21 60 26 3 5
+trees tree 47 22 58 26 2 6
+trees tree 62 52 68 55 1 7
+# ---- between the ways
+patch longgrass 57 22 5 2 45 41
+patch loosestrife 50 25 1 2 50 42
+patch meadowsweet 71 26 2 1 40 43
+patch longgrass 78 24 3 2 45 44
+patch forgetmenot 41 24 1 1 40 45
+patch longgrass 69 42 3 2 45 46
+patch loosestrife 74 45 2 1 40 47
+patch forgetmenot 50 48 1 2 50 48
+patch longgrass 51 51 2 0 70 49
+patch longgrass 21 27 1 4 50 50
+patch forgetmenot 20 24 1 1 50 51
+patch longgrass 7 14 2 3 45 52
+patch loosestrife 22 45 2 1 40 53
+patch longgrass 22 48 1 1 50 54
+patch iris 26 47 1 1 50 55
+patch butterbur 81 24 1 2 40 56
+obj rock 16 16
+obj stone 18 17
+obj rock 79 20
+obj stone 78 22
+obj rock 67 53
+obj stone 7 42
+obj stump 19 52
+obj stump 6 10
+obj rock 53 26
+obj stone 52 41
+# ---- to read and to look at
+obj signpost 15 17
+thing sign_mill 15 18
+obj signpost 25 35
+thing sign_gravel 25 36
+obj signpost 61 30
+thing sign_ford 61 31
+obj signpost 74 52
+thing sign_toheath 74 53
+obj signpost 29 22
+thing sign_lawn 29 23
+thing look_millwheel 31 17
+thing look_kingfisher 29 10
+thing look_boat 47 35
+thing look_frogs 77 11
+thing look_kick 37 39
+obj eddy 73 32
+obj eddy 32 44
+thing sign_shut 76 55
+thing sign_shut 77 55

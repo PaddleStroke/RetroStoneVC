@@ -1,0 +1,204 @@
+[ladybird]
+name = Seven-spot ladybird
+short = Ladybird
+latin = Coccinella septempunctata
+size = 6 to 8 mm
+where = Gardens, parks and meadows, wherever greenfly gather
+when = March to October, by day
+food = Greenfly and other small insects, at every age
+fact = When something grabs it, it lets bitter yellow drops ooze out of its knees. The smell and the taste tell the hunter: put me down!
+hint = Look on nettles full of greenfly while the sun is up.
+hello = Red wing cases, three black spots on each and one shared in the middle!
+egg = Yellow or orange, 1 mm long, standing upright in little groups on a leaf.
+larva = Dark with orange spots, it looks like a tiny alligator and hunts greenfly.
+pupa = Fixed to a leaf out in the open. It starts orange, then black marks appear.
+larva_food = greenfly
+time = About 6 weeks from egg to adult
+
+[peacock]
+name = Peacock butterfly
+short = Peacock|butterfly
+latin = Aglais io
+size = wingspan 63 to 75 mm
+where = Flowery gardens, meadows and sunny woodland edges
+when = March to October, sunny hours
+food = Nectar from flowers; the caterpillars eat nettles
+fact = It can hiss! It rubs its wings together, which helps to scare off mice in the dark places where it sleeps all winter.
+hint = Watch the knapweed and the buddleia in full sunshine.
+hello = Four big eyes stare at you from rust-red wings. Closed, they look like a dead leaf!
+egg = Green with pale ribs, laid in a heap of up to 500 under a nettle leaf.
+larva = Black and spiny with white dots. The young ones share a silk tent on the nettles.
+pupa = It hangs head down, yellow-green or grey to match the place it chose.
+larva_food = nettle leaves
+time = About two months, quicker in warm weather
+
+[grasshopper]
+name = Meadow grasshopper
+short = Grasshopper
+latin = Pseudochorthippus parallelus
+size = 10 to 23 mm
+where = Long grass in meadows, damp pastures and road verges
+when = June to October, warm sunny hours
+food = Grass
+fact = It has no ears on its head. A grasshopper listens with two tiny eardrums on the sides of its belly, tucked away under the wings.
+hint = Follow the buzzing song into long grass on a sunny day.
+hello = Green, with folded jumping legs and wings too short to cover its tail end.
+
+[bumblebee]
+name = Buff-tailed bumblebee
+short = Bumblebee
+latin = Bombus terrestris
+size = 11 to 22 mm
+where = Gardens and flowery grassland; nests under the ground
+when = February to October, by day
+food = Nectar and pollen from many kinds of flower
+fact = It cannot take off with cold muscles. It shivers until its flight muscles reach about 30 degrees C, so it can fly on chilly mornings.
+hint = Listen for a deep hum over the clover by day.
+hello = Two dark yellow bands on black fur, and a pale tail end!
+
+[hoverfly]
+name = Marmalade hoverfly
+short = Hoverfly
+latin = Episyrphus balteatus
+size = 9 to 12 mm
+where = Gardens, hedges, meadows and woodland edges
+when = All year, most in summer, by day
+food = Nectar and pollen; the young eat greenfly
+fact = This little fly crosses the sea! It and one other kind make up to four billion trips to and from Britain every year.
+hint = Check the flat white hogweed flowers by day.
+hello = Striped like a wasp in orange and black, but it has no sting at all.
+
+[burnet]
+name = Six-spot burnet
+short = Burnet
+latin = Zygaena filipendulae
+size = wingspan 30 to 40 mm
+where = Flowery grassland, chalk banks, cliffs and dunes
+when = June to August, in sunshine
+food = Nectar of knapweed and thistles; young eat trefoil
+fact = Its red spots tell the truth: keep off! It carries the poison cyanide all its life, and can even make the poison itself.
+hint = Try knapweed on the dry bank in bright sunshine.
+hello = A moth that flies by day: glossy black, six red spots on each front wing.
+
+[froghopper]
+name = Common froghopper
+short = Froghopper
+latin = Philaenus spumarius
+size = 5 to 7 mm
+where = Grass and soft stems in meadows, hedges and gardens
+when = June to September
+food = Plant sap, sucked through a beak
+fact = It can jump 70 cm high. That is about 100 times its own length, as if you could leap over a very tall tower!
+hint = Search long grass near blobs of white foam on the stems.
+hello = Tiny and brown, but look again: this kind comes in about 20 patterns!
+
+[chafer]
+name = Rose chafer
+short = Chafer
+latin = Cetonia aurata
+size = 17 to 20 mm
+where = Gardens, scrub and woodland edges with roses
+when = May to October, warm sunny hours
+food = Petals, pollen and nectar, best of all from roses
+fact = There is no green paint on it. Very thin layers in its shell play with the light, and that makes the metal shine.
+hint = Look right inside the roses on a warm, sunny day.
+hello = It shines like green metal, with thin cream-white dashes on its back.
+
+[dragonfly]
+name = Emperor dragonfly
+short = Dragonfly
+latin = Anax imperator
+size = about 78 mm
+where = Large ponds and lakes with plenty of water plants
+when = June to August, by day
+food = Flying insects, often eaten in the air
+fact = Its young live under water and catch food with a folding lower jaw that shoots out. Even tadpoles and small fish are not safe.
+hint = Wait by the reeds at the pond on a sunny day.
+hello = An apple-green chest and a long sky-blue tail with a dark line: a male!
+egg = The mother lays her eggs alone, into floating pondweed.
+larva = The nymph grows to about 5 cm and shoots out its lower jaw to grab prey.
+pupa = No pupa! At night it climbs a stem, splits its skin and leaves it behind, empty.
+larva_food = tadpoles and water insects
+time = One or two years, nearly all of it under water
+
+[skater]
+name = Common pond skater
+short = Pond|skater
+latin = Gerris lacustris
+size = 8 to 10 mm
+where = On the surface of ponds, ditches and slow rivers
+when = April to November
+food = Small insects that fall on the water
+fact = It talks in ripples! Males make quick little waves to send rivals away, and slow ones to call a female.
+hint = By day, look for thin legs standing on the still pond water.
+hello = It stands on the water! Four long legs, and two short ones held in front.
+
+[cricket]
+name = Great green bush-cricket
+short = Bush-cricket
+latin = Tettigonia viridissima
+size = 28 to 42 mm
+where = Overgrown hedges, brambles and scrub on dry ground
+when = July to October, afternoon to night
+food = Other insects, and some plants
+fact = Its ears are in its front knees! That is where it listens to the males, who sing by rubbing one wing over the other.
+hint = Follow the endless loud song along the brambles after sunset.
+hello = Leaf green with a brown stripe down its back, and feelers longer than its body!
+
+[glowworm]
+name = Common glow-worm
+short = Glow-worm
+latin = Lampyris noctiluca
+size = 15 to 25 mm
+where = Grassy places with small snails, often on chalk
+when = June and July, after dark
+food = Adults do not eat; the young eat slugs and snails
+fact = It is not a worm but a beetle, and its lamp is cold! An old light bulb makes far more heat than light. This lamp makes almost no heat.
+hint = When it is fully dark, look low in the long grass for green light.
+hello = A female: no wings, dark flat plates, and a green lamp under her tail end.
+
+[hawkmoth]
+name = Elephant hawk-moth
+short = Hawk-moth
+latin = Deilephila elpenor
+size = wingspan 45 to 60 mm
+where = Gardens, hedges and rough ground with willowherb
+when = May to early August, dusk and night
+food = Nectar, sipped while hovering at honeysuckle
+fact = By starlight you see only greys. This moth still sees colours, so it can pick out the right flower in the dark.
+hint = Stand by the honeysuckle when the light fades.
+hello = Pink and olive green, like a sweet with wings!
+egg = Shiny pale green, laid one or two at a time on willowherb. Hatches in 10 days.
+larva = Like a little elephant's trunk. If alarmed, it swells and shows false eyes.
+pupa = It spends the winter in a thin cocoon, at or just under the ground.
+larva_food = willowherb leaves
+time = Nearly a year, with the winter as a pupa
+
+[stag]
+name = Stag beetle
+short = Stag|beetle
+latin = Lucanus cervus
+size = 30 to 75 mm
+where = Old oaks, stumps and gardens with rotting wood
+when = May to August, warm evenings
+food = Adults sip sap and juice; the young eat rotten wood
+fact = It spends years under the ground as a white grub, but only one summer in the open air as a beetle.
+hint = On a warm evening, wait beside the old oak at dusk.
+hello = Chestnut-brown wing cases, a black head, and jaws like antlers: a male!
+egg = Small and round, laid in or near rotting wood. It hatches after about 3 weeks.
+larva = A fat cream-white grub with an orange head. It can grow to 11 cm!
+pupa = In a big cocoon in the soil. The new beetle waits below until early summer.
+larva_food = rotting oak wood
+time = 3 to 7 years, nearly all under the ground
+
+[bombardier]
+name = Bombardier beetle
+short = Bombardier|beetle
+latin = Brachinus crepitans
+size = 6 to 10 mm
+where = Under stones on dry, short grassland, often on chalk
+when = May to mid-July, under stones by day
+food = Probably small insects
+fact = It mixes two chemicals inside its body and pop! Out of its tail end shoots a spray that is about as hot as boiling water.
+hint = Turn over stones on the dry bank, and put them back gently.
+hello = Rusty red in front, blue-green behind. Mind the tail end!

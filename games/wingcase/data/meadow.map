@@ -1,0 +1,247 @@
+# The world of the first habitat, drawn by orders, in 16-px cells (x to the right, y down). tools/world.py reads it, checks that
+# every place, person, plant and young one can be reached, and makes the maps.
+#   size W H | zone name x y w h | rect kind x0 y0 x1 y1 | blob kind cx cy rx ry seed | line kind width x,y x,y ...
+#   obj name x y | run name x0 x1 y (a hedge or a fence: left end, middles, right end) | row name x0 x1 y | col name x y0 y1
+#   patch name cx cy rx ry percent seed (only on free grass or sand) | trees name x0 y0 x1 y1 count seed (never on paths)
+#   npc who phase x y dir | young species x y | sign talk x y | thing talk x y (press A there) | start x y | door x y x2 y2
+size 96 100
+zone outside 0 0 96 84
+zone room 0 87 14 12
+border wood 0 0 96 84 2
+
+# ---- roads
+line path 2 6,71 71,71
+line path 2 58,71 58,60 62,52 57,44 60,34 54,26 48,21 48,5
+line path 2 61,51 70,49 79,49
+line path 2 70,71 73,68
+line path 2 31,70 32,56 27,45 27,41
+line path 2 47,17 30,16 18,17
+line path 2 50,17 64,15 70,14
+# ---- the station and its garden
+rect lawn 37 56 55 68
+line path 2 45,64 45,70
+obj station 42 57
+run hedge 37 55 54
+col fence_v 37 57 68
+col fence_v 55 57 68
+row fence_h 38 44 69
+row fence_h 47 54 69
+obj fence_post 37 69
+obj fence_post 55 69
+obj nettle_fly 51 64
+obj nettle_fly 52 65
+obj nettle_fly 53 61
+obj buddleia 39 65
+obj pot 41 63
+obj bench 39 61
+patch daisies 50 67 4 1 40 3
+patch poppies 40 58 2 1 50 4
+obj sign 49 73
+obj postbox 43 70
+# ---- the pond
+blob water 81 60 9 8 5
+rect water 76 56 86 63
+col pier_v 80 50 57
+obj lily 78 56
+obj lily 82 55
+obj lily 79 59
+obj lily 82 58
+obj lily 78 58
+obj lily 85 61
+obj lily 75 63
+patch reeds 73 57 1 4 70 1
+patch reeds 89 62 1 5 70 2
+patch reeds 77 53 2 1 60 9
+patch reeds 84 53 3 1 70 3
+obj sign 74 47
+patch willowherb 71 53 2 2 60 7
+patch hogweed 87 49 3 2 40 8
+patch longgrass 86 73 5 3 70 11
+patch foamgrass 79 74 4 2 50 12
+# ---- the meadow
+obj sign 61 55
+obj hive 23 36
+obj hive 25 35
+obj hive 27 36
+patch clover 31 38 5 4 60 21
+patch clover 22 41 3 2 70 22
+patch longgrass 42 45 7 4 80 23
+patch foamgrass 50 40 4 3 65 24
+patch longgrass 67 40 4 6 80 25
+patch foamgrass 69 32 3 2 60 26
+patch knapweed 43 34 5 3 45 27
+patch knapweed 65 27 4 2 50 28
+patch hogweed 53 49 3 2 45 29
+patch hogweed 37 28 4 2 45 30
+patch hogweed 65 56 2 3 40 31
+patch daisies 48 29 4 2 40 32
+patch poppies 34 48 4 3 35 33
+patch daisies 24 48 4 3 35 34
+patch poppies 70 26 3 2 30 35
+patch clover 51 34 2 2 60 36
+patch longgrass 20 29 6 3 75 37
+patch longgrass 18 50 4 3 70 38
+obj buddleia 40 38
+obj nettle 38 51
+obj nettle 39 51
+obj nettle 40 52
+obj tree 34 40
+obj birch 74 34
+obj tree_small 12 38
+obj tree 8 44
+obj rock 73 42
+# ---- the hedge
+run hedge 13 24 20 honeysuckle:16,17,21 bramble:14,19,23
+run hedge 27 45 20 honeysuckle:31,37,38,44 bramble:28,34,41,42
+run hedge 51 66 20 honeysuckle:54,60 bramble:52,57,58,64
+run hedge 69 80 20 honeysuckle:73 bramble:71,76,79
+# ---- the old oak
+obj old_oak 10 8
+obj logs 18 12
+obj stump 21 14
+obj sheet 21 8
+patch longgrass 27 11 4 3 70 41
+patch thyme 8 17 2 1 40 42
+obj tree 5 5
+obj birch 16 5
+obj tree 33 6
+obj tree_small 6 13
+# ---- the stony bank
+blob sand 79 11 11 5 6
+rect sand 73 8 86 14
+obj stone 72 11
+obj stone 76 8
+obj stone 78 14
+obj stone 82 10
+obj stone 86 13
+obj stone 88 9
+obj stone 74 15
+obj rock 80 6
+obj rock 89 12
+patch trefoil 78 11 5 3 30 51
+patch knapweed 84 13 4 2 60 52
+patch trefoil 69 8 3 2 40 53
+patch longgrass 60 10 4 3 60 54
+obj sign 68 12
+# ---- the gate to the wood
+rect path 48 2 49 4
+swap open gate_shut 48 4 gate_open
+gate wood 48 2 38 60
+gate wood 49 2 39 60
+row fence_h 45 47 4
+row fence_h 50 52 4
+obj sign 51 6
+obj tree 41 6
+obj tree 55 6
+# ---- the village
+rect cobble 14 62 28 70
+obj showstump 20 64
+obj well 25 63
+obj bakery 6 60
+obj house_a 13 55
+obj house_b 22 55
+obj house_b 8 74
+obj house_a 21 74
+obj lamp 18 60
+obj lamp 28 60
+obj lamp 13 67
+obj lamp 31 67
+obj lamp 38 73
+obj lamp 60 67
+obj roses 11 65
+obj roses 29 65
+obj roses 34 60
+obj tree 33 63
+obj roses 4 66
+obj roses 15 74
+obj bench 16 63
+obj bench 24 68
+obj sign 30 73
+obj buddleia 28 75
+obj tree 4 55
+obj tree_small 19 56
+obj birch 28 54
+patch daisies 8 67 2 1 40 61
+patch longgrass 36 76 4 2 70 62
+patch foamgrass 44 76 3 2 70 63
+patch hogweed 52 76 3 2 40 64
+obj nettle_fly 27 79
+obj nettle_fly 57 75
+trees tree 62 74 76 79 3 71
+trees tree_small 60 58 72 66 3 72
+trees birch 86 24 91 46 3 73
+trees tree 80 24 90 44 3 74
+trees tree 5 22 16 36 3 75
+trees tree_small 5 46 14 53 2 76
+patch daisies 82 32 6 6 15 81
+patch longgrass 80 40 5 4 50 82
+# ---- the room in the station
+rect wall 0 87 13 89
+rect floor 0 90 13 98
+obj window 1 87
+obj window 11 87
+obj bookshelf 0 89
+obj desk 0 92
+obj rear_table 4 89
+obj stove 10 89
+obj bed 12 90
+obj stool 2 93
+obj pot 13 96
+obj pot 0 97
+obj rug 5 93
+obj mat 6 98
+# ---- people
+npc sorrel day 48 66 down
+npc sorrel night 3 95 right
+npc fern all 48 70 left
+npc reed all 78 51 right
+npc clover all 29 41 left
+npc moss night 17 15 down
+npc teasel all 21 68 down
+npc rusk all 8 66 down
+npc dot all 41 73 down
+# ---- the young ones
+young ladybird 53 61
+young peacock 39 51
+young dragonfly 82 58
+young hawkmoth 71 53
+young stag 19 13
+# ---- things to look at
+sign sign_garden 49 74
+sign sign_meadow 61 56
+sign sign_village 30 74
+sign sign_pond 74 48
+sign sign_bank 68 13
+sign sign_gate 51 7
+thing sign_gate 48 4
+thing sign_gate 49 4
+thing well 25 64
+thing well 26 64
+thing hive 23 37
+thing hive 25 36
+thing hive 27 37
+thing postbox 43 70
+thing sheet_day 22 9
+thing sheet_day 21 9
+thing sheet_day 23 9
+thing shelf 0 90
+thing shelf 1 90
+thing desk 0 93
+thing desk 1 93
+thing house 15 59
+thing house 24 59
+thing house 10 78
+thing house 23 78
+thing bed 12 92
+thing bed 13 92
+thing jars 4 90
+thing jars 5 90
+thing jars 6 90
+thing jars 7 90
+thing jars 8 90
+thing jars 9 90
+start 45 70
+door 45 63 6 97
+door 46 63 7 97
+exit 6 98 45 64
+exit 7 98 46 64

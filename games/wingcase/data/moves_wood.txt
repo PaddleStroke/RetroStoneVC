@@ -1,0 +1,41 @@
+# id | family | warmth | power | effects (explained at the top of moves.txt)
+spiral       | speed    | 2 | 4 |
+mysunspot    | display  | 1 | 2 | calm 1
+sunnyleaf    | calm     | 0 | 0 | warm 3, calm 1
+antbite      | strength | 1 | 2 |
+acidjet      | display  | 2 | 3 | chill 1
+anttrail     | speed    | 1 | 2 |
+milkgreenfly | calm     | 0 | 0 | warm 2, calm 1
+nutdrill     | strength | 2 | 3 |
+longsnout    | display  | 1 | 2 |
+hazelclimb   | speed    | 1 | 2 |
+jerkywalk    | speed    | 1 | 2 |
+pollenstop   | calm     | 0 | 0 | warm 2, calm 1
+snakeneck    | display  | 2 | 3 | first
+quickbite    | strength | 1 | 2 |
+treetop      | calm     | 1 | 0 | hide, calm 1
+wooddrill    | strength | 3 | 4 |
+bigbutkind   | display  | 1 | 2 |
+packedlunch  | calm     | 0 | 0 | guard 2, calm 1
+logtolog     | speed    | 2 | 3 |
+purpleflash  | display  | 2 | 3 | first
+saltysip     | calm     | 0 | 0 | warm 2, calm 1
+birdchase    | strength | 3 | 4 |
+deepbuzz     | display  | 1 | 2 |
+nightflight  | speed    | 2 | 3 |
+sapstop      | calm     | 0 | 0 | warm 3
+bighunt      | strength | 3 | 4 |
+chirp        | display  | 1 | 2 |
+dungpush     | strength | 2 | 3 |
+digdown      | calm     | 0 | 0 | hide
+duskflight   | speed    | 2 | 3 |
+farnose      | speed    | 2 | 4 |
+rivalfight   | strength | 2 | 3 |
+foulfluid    | display  | 2 | 3 | chill 1
+digunder     | calm     | 0 | 0 | hide
+lightordark  | display  | 1 | 2 |
+onthebark    | calm     | 1 | 0 | hide
+allnight     | speed    | 2 | 4 |
+leafdrum     | display  | 1 | 1 | calm 1
+smallhunt    | strength | 2 | 3 |
+tothelight   | speed    | 2 | 3 |

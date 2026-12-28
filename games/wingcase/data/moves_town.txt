@@ -1,0 +1,46 @@
+# id | family | warmth | power | effects (explained at the top of moves.txt)
+redmask      | display  | 1 | 2 |
+sunparty     | calm     | 0 | 0 | warm 3
+seedstab     | strength | 1 | 2 |
+hundredfriends | display | 2 | 4 |
+orangebelly  | display  | 1 | 2 |
+cutcircle    | strength | 2 | 3 |
+leafroll     | calm     | 0 | 0 | guard 2, calm 1
+leafflight   | speed    | 2 | 3 |
+hum          | display  | 2 | 3 |
+longdrink    | calm     | 0 | 0 | warm 3, calm 1
+longjourney  | speed    | 2 | 4 |
+anchorface   | display  | 1 | 2 |
+chewwood     | strength | 1 | 2 |
+paperwall    | calm     | 0 | 0 | guard 3
+stingagain   | strength | 3 | 4 |
+zigzag       | speed    | 1 | 2 |
+whitespots   | display  | 1 | 2 |
+scenttrail   | calm     | 0 | 0 | warm 3, calm 1
+itchybrushes | strength | 2 | 3 | chill 1
+crackslip    | speed    | 1 | 2 |
+potquiet     | calm     | 1 | 0 | hide, calm 1
+wingorigami  | display  | 2 | 3 |
+pincergrip   | strength | 2 | 3 | grip
+paperfeast   | strength | 1 | 2 |
+fishwiggle   | speed    | 1 | 2 |
+quickhide    | calm     | 0 | 0 | hide
+feelerdance  | display  | 2 | 3 | calm 1
+halfcoat     | display  | 1 | 2 |
+washing      | calm     | 0 | 0 | warm 1, calm 2
+nightstroll  | speed    | 1 | 2 |
+eatsitall    | strength | 2 | 3 |
+heatingsong  | display  | 2 | 4 |
+warmpipe     | calm     | 0 | 0 | warm 3
+kitchenhop   | speed    | 1 | 2 |
+mycorner     | strength | 2 | 3 |
+stiltlegs    | display  | 1 | 2 |
+loseleg      | calm     | 0 | 0 | guard 2, calm 1
+eveningswarm | display  | 2 | 3 |
+goldeneyes   | display  | 1 | 2 |
+wingdrop     | speed    | 2 | 3 | first
+bellysong    | display  | 2 | 2 | calm 1
+greenflylion | strength | 2 | 2 |
+redpetticoat | display  | 2 | 4 | first
+brickstill   | calm     | 1 | 0 | hide, calm 1
+gone         | speed    | 2 | 4 |

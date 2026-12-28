@@ -1,0 +1,62 @@
+# id | family | warmth | power | effects (chill n: the other loses warmth; warm n: gains warmth; calm n: gains nerve; guard n: takes n less
+# this round; hide: the other's move misses unless it is a speed move; sure: cannot be beaten; first: one more the first time; grip: the other
+# cannot change or use speed next round; copy: does what the other is about to do, one stronger)
+colours      | display  | 1 | 2 |
+shove        | strength | 1 | 2 |
+playdead     | calm     | 0 | 0 | guard 3, calm 1
+bitterdrop   | display  | 2 | 3 | chill 1
+eyeflash     | display  | 2 | 3 | first
+flutter      | speed    | 1 | 2 |
+hiss         | display  | 1 | 2 |
+deadleaf     | calm     | 1 | 0 | hide, calm 1
+hop          | speed    | 1 | 2 |
+kick         | strength | 1 | 2 |
+song         | display  | 1 | 1 | calm 1
+bigjump      | speed    | 2 | 4 |
+barge        | strength | 1 | 2 |
+beeline      | speed    | 3 | 4 |
+shiver       | calm     | 0 | 0 | warm 4
+legup        | display  | 1 | 2 |
+hover        | speed    | 1 | 2 |
+stripes      | display  | 1 | 2 |
+dart         | speed    | 2 | 3 |
+waspact      | display  | 2 | 2 | copy
+redspots     | display  | 1 | 2 |
+drift        | speed    | 1 | 2 |
+hold         | strength | 1 | 2 |
+cyanide      | display  | 2 | 3 | chill 1
+superjump    | speed    | 2 | 4 |
+sidestep     | speed    | 1 | 2 |
+coats        | display  | 1 | 2 |
+ram          | strength | 1 | 2 |
+shine        | display  | 1 | 2 |
+closedflight | speed    | 3 | 4 |
+basket       | strength | 2 | 3 |
+zip          | speed    | 1 | 2 |
+mypatch      | display  | 1 | 2 |
+backwards    | speed    | 1 | 1 | guard 1
+row          | speed    | 1 | 2 |
+wavelets     | display  | 1 | 2 |
+grab         | strength | 2 | 3 |
+longleap     | speed    | 2 | 4 |
+longsong     | display  | 2 | 2 | calm 1
+nip          | strength | 2 | 3 |
+leap         | speed    | 1 | 2 |
+stillgreen   | calm     | 1 | 0 | hide, calm 1
+glow         | display  | 1 | 2 |
+nudge        | strength | 1 | 2 |
+tuckin       | calm     | 0 | 0 | guard 3, calm 1
+beacon       | display  | 3 | 4 |
+zoom         | speed    | 2 | 4 |
+bump         | strength | 1 | 2 |
+pinkflash    | display  | 1 | 2 |
+jawgrip      | strength | 1 | 2 | grip
+rearup       | display  | 1 | 1 |
+throw        | strength | 3 | 4 |
+standfirm    | calm     | 0 | 0 | guard 3
+spray        | display  | 3 | 3 | sure
+scuttle      | speed    | 1 | 2 |
+nipper       | strength | 1 | 2 |
+warnpop      | display  | 1 | 2 |
+burrow       | calm     | 0 | 0 | hide
+rest         | calm     | 0 | 0 | warm 2

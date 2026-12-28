@@ -1,0 +1,102 @@
+# What people say in the old wood. The rules: see the head of talk.txt. First the signs and what one can look at.
+[sign_wood]
+-: THE OLD WOOD. Camp: west. Great beeches and the stream: east. Straight on: look where you step.
+[sign_forester]
+-: Forester's yard. L. Linden. Please knock on the door, not on the trees.
+[sign_middle]
+-: The spring. Pines: east. Forester: west. Drink with your hands, the cup has moved out.
+[sign_stream]
+-: To the mill stream. You can hear it from here, if you stop talking.
+[look_woodstack]
+-: Firewood, stacked very neatly. In the gaps between the logs somebody has moved in.
+[look_fallen]
+-: The giant fell long ago. Moss, mushrooms, beetles: it has never been so full of life.
+[look_puddle]
+-: Just a muddy puddle. For some very fine butterflies it is the best table in the house.
+[look_anthill]
+-: Thousands of ants, thousands of needles, and nobody seems to be in charge.
+[look_arch]
+-: The roots of a fallen tree make a gate. You duck, although you would not have to.
+[look_pinelog]
+-: Resin, sawdust, and small round holes. Somebody was here long before the forester.
+
+# ---- the people
+[wood_arrive]
+-: Cool, green and quiet. Then something knocks, far away. The old wood is awake.
+[bryony_hello]
+bryony: Up here! No, wait, now I am down here. Bryony. I climb trees. You are the one with the meadow!
+bryony: Have you seen the red crosses? Linden will fell those trees next week. "Dead wood," she says.
+bryony: Dead! I have never seen anything so busy. Show me what you can do: two against two?
+[bryony_ask]
+bryony: Two against two, before my rope gets cold?
+[bryony_lost]
+bryony: Down you go! See the sign by the stump? When it drips, speed moves are weaker. Again?
+[bryony_won]
+bryony: You are good! Take my magnifying glass. In every tree with a red cross, somebody is at home.
+bryony: Look at the traces, then look in your notebook. Name them, and Linden must listen!
+[bryony_trees]
+bryony: Trees still with a red cross: {n}. Traces first, then the notebook. Somebody fits!
+[bryony_burdock]
+bryony: Four green rings! Linden asks one man only: old Burdock. He comes to the giant log at night.
+[bryony_linden]
+bryony: Go on, tell Linden! I will hang from this branch and look dangerous.
+[bryony_again]
+bryony: My knees are green. Two against two?
+[burdock_few]
+burdock: Mushrooms come at night, and so do my friends. Find three guests of this wood, then find me.
+[burdock_hello]
+burdock: Sit down on the giant. It fell in the year I was born. Since then it has had more visitors than I.
+burdock: Forty years a forester, and I never felled a tree that somebody still needed. Three against three?
+[burdock_ask]
+burdock: The night is long, and the log is dry. Three against three?
+[burdock_lost]
+burdock: Ha! My old ones still know the way. Again?
+[burdock_won]
+burdock: Good eyes, warm hands. I will tell Linden: this one can read trees. She was my best pupil.
+[burdock_tip]
+burdock: Pines have round holes, oaks have voices, dry beech has dust. And loose bark is a front door.
+[burdock_again]
+burdock: Mushroom soup later. Three against three?
+[linden_early]
+linden: Good day. Linden, forester. Please keep away from the crosses: dead trees fall on people.
+linden: Somebody lives in them? Then I want names, tree by tree. I am strict, not blind.
+[linden_trees]
+linden: Names, please, tree by tree. Crosses left: {n}. I have more paint than time.
+[linden_burdock]
+linden: Four names. Hm. Has Burdock seen this? When he nods, I nod. He sits by the giant log at night.
+[linden_hello]
+linden: Burdock nodded? He never nods. Then only one question is left: can they stand up for themselves?
+linden: Three against three, on the stump. A clean one. I felled it myself.
+[linden_lost]
+linden: A tree needs a hundred years. You may need two tries. Again?
+[linden_won]
+linden: A hornet, a woodwasp, and they behave better than my chainsaw. I was tidy, and I was wrong.
+linden: No more red paint! A green ring means: this one stays until it lies down, and then stays lying.
+[linden_again]
+linden: I count beetles now, not trees. Three against three?
+[linden_night]
+linden: I left the light off. The moths like it better, and so do I.
+[tree_cross]
+-: A red cross on a dead tree. Next week it will be firewood.
+[tree_ring]
+-: A green ring. This one stays. Inside, somebody is chewing contentedly.
+[tree_no]
+-: No, these traces do not fit. Tansy looks through the notebook again.
+[tree_nopage]
+-: Somebody lives here, but nobody in the notebook fits yet.
+[tree1_ask]
+-: A hollow oak. Inside, a deep hum, and walls of brown paper. Who builds like that?
+[tree1_yes]
+-: Hornets! A whole town of chewed wood. They look out, and go on working. The cross becomes a ring.
+[tree2_ask]
+-: A dead pine. Round holes, as if drilled, as wide as a pencil. Somebody came OUT of here. Who?
+[tree2_yes]
+-: Giant woodwasps! They grew up deep in the wood for years. The cross becomes a ring.
+[tree3_ask]
+-: A dry, dead beech. Thin tunnels full of fine dust, and somebody in black and yellow. Who?
+[tree3_yes]
+-: Wasp beetles! Their young eat only dead wood, and nothing else will do. The cross becomes a ring.
+[tree4_ask]
+-: Loose bark. Under it somebody long and thin runs away BACKWARDS. Whose child is that?
+[tree4_yes]
+-: Snakeflies! Two years under the bark, hunting. The cross becomes a ring.

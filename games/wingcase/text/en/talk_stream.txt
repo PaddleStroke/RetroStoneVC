@@ -1,0 +1,85 @@
+# What people say at the mill stream. The rules: see the head of talk.txt. First the signs and what one can look at.
+[sign_mill]
+-: Mill, bridge and camp: east. Stepping stones: south. The wood: back the way you came.
+[sign_gravel]
+-: Stepping stones to the gravel bank. Stones under water? Turn a red wheel, any of them.
+[sign_ford]
+-: The old ford. When these stones are dry, the others are wet. The stream cannot do both.
+[sign_toheath]
+-: To the red heath. Hold on to your hat, there is wind up there.
+[sign_lawn]
+-: PLEASE KEEP OFF THE GRASS. Somebody has added: signed, the grass.
+[look_millwheel]
+-: The mill wheel goes round and round. It never gets anywhere, and it does not seem to mind.
+[look_kingfisher]
+-: A kingfisher on the old post. You hold your breath. So does the fish.
+[look_boat]
+-: A little red boat, half full of rain. Two pond skaters have moved in.
+[look_frogs]
+-: Eleven frogs stop singing and look at you. Then the smallest one starts again.
+[look_kick]
+-: You shuffle your boots in the gravel. Small things tumble out, turn round and dig in again.
+# ---- the people
+[stream_arrive]
+-: Water, everywhere: running, dripping, humming. The old mill turns its wheel.
+[cress_hello]
+cress: Look! My jar! It is EMPTY. Last summer it was full of legs!
+cress: Now Mr Rye keeps the weir shut and mows the bank down to the water. Nobody can get through!
+cress: I still know two good ones. Two against two?
+[cress_ask]
+cress: Two against two? The loser carries the jar!
+[cress_lost]
+cress: Splash! I won! Every third round the wind blows, and displays get weaker. Again?
+[cress_won]
+cress: You carry the jar... no, wait, I lost. Then I tell you the secret of the four friends.
+cress: Mayfly, caddis fly, stonefly and golden-ringed dragonfly. They only live where water is really good.
+cress: Find all four and nobody can say the stream is empty! Lift the net where it bubbles.
+[cress_friends]
+cress: Four friends of clean water: mayfly, caddis fly, stonefly, golden ring. Still missing: {n}.
+[cress_sedge]
+cress: All four! Now Sedge, at the jetty. She writes everything into her fishing book.
+[cress_rye]
+cress: Tell Mr Rye! Tell him, tell him! I come with you. I stay behind you.
+[cress_again]
+cress: My jar has eleven legs in it today. One is missing. Two against two?
+[sedge_cress]
+sedge: Shh. Talk to the boy with the empty jar first. He scares my fish with his sighs.
+[sedge_few]
+sedge: Shh. The fish are thinking. Come back with four pages of river life, and we will talk.
+[sedge_hello]
+sedge: Every fly on my hat is copied from a real one. You are the first to look at them properly.
+sedge: The real ones are better on a stump than in my hat. Three against three, before it rains.
+[sedge_ask]
+sedge: Cast again? Three against three.
+[sedge_lost]
+sedge: That one got away from you. Patience, and a warm start. Again?
+[sedge_won]
+sedge: What a catch! I write it down: this stream is alive, signed, Sedge, forty years on this jetty.
+sedge: The red wheels move the water: one row of stones gets dry, the other one drowns. Mind your feet.
+[sedge_tip]
+sedge: Stoneflies sit on wet stones, caddis flies in the alders after dark. Mayfly young dig in gravel.
+[sedge_again]
+sedge: The fish are still thinking. Three against three?
+[rye_early]
+rye: Stop! Shoes clean? I am Rye. Clean mill, clean bank, clean water. Nothing crawls here!
+rye: Reeds? Weeds! Stones with green on them? Scrubbed! You are welcome.
+[rye_cress]
+rye: Nothing lives in clean water! Ask the boy with the jar. It is empty, he says so himself.
+[rye_proof]
+rye: Alive? My water? Bring me proof. What, there is a list? Still missing on it: {n}. Ha!
+[rye_sedge]
+rye: Four friends, hm. The boy tells stories. When Sedge writes it down, then it is true.
+[rye_hello]
+rye: Sedge wrote it down?! In INK? Living in my clean water, without asking?
+rye: Then let them show me that they are tidy. Three against three!
+[rye_lost]
+rye: Clean and strong, that is the mill. Sweep up and try again?
+[rye_won]
+rye: So... they are here BECAUSE the water is clean. And they stay away because I am TOO clean.
+rye: I am a fool with a broom. Cress! Bring stones! The ramp stays, so that everybody can climb up!
+[rye_again]
+rye: I have stopped mowing the bank. It tickles my eyes. Three against three?
+[rye_night]
+rye: Do you hear that? No? Me neither. So much life, and all of it so quiet.
+[wheel_first]
+-: A red iron wheel. It turns, something gurgles: some stones rise out of the water, others go under.

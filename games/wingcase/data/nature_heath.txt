@@ -1,0 +1,92 @@
+# The heath. Format: see nature.txt. The words are in text/en/species_heath.txt; the sources in docs/sources_heath.md.
+[tigerbeetle]
+hours = day
+plants = sandpatch
+shy = 4
+often = 8
+catch = scuttle 50 40 32
+show = sun 6 longlegs
+moves = sandsprint stopandlook shortflight tigerjaws
+[sandwasp]
+hours = day
+plants = sandpatch
+shy = 3
+often = 8
+catch = hover 26 45 30
+show = sun 6 threadwaist
+moves = redband carryhome hidethedoor numbsting
+[studdedblue]
+hours = day
+plants = heather
+shy = 2
+often = 8
+catch = flutter 22 60 30
+show = sun 5 antfriends
+moves = silverstuds lowflight sleepover callants
+[potterwasp]
+hours = day
+plants = gorse
+shy = 3
+often = 8
+catch = hover 24 50 30
+show = sun 6 fullpots
+moves = mudball fetchwater claypot caterpillarhunt
+[bluewing]
+hours = day
+plants = barestone
+shy = 4
+often = 8
+catch = hop 44 50 32
+show = sun 5 stonecoat
+moves = aboutturn stonestill bigjump blueflash
+[grayling]
+hours = day
+plants = pinetrunk barestone
+shy = 4
+often = 8
+catch = flutter 32 60 32
+show = sun 6 leanstosun
+moves = eyespot leansun loopglide courtdance
+[velvetant]
+hours = day
+plants = sandbank
+shy = 2
+often = 8
+catch = scuttle 26 35 30
+show = sun 6 hardshell
+moves = pathrun squeak hardback hotsting
+[mantis]
+hours = day dusk
+plants = drygrass
+shy = 2
+often = 8
+catch = crawl 9 80 34
+show = sun 7 turninghead
+moves = armsup swaygrass batdive grabarms
+reared = egg | Small flies | Fresh leaves | Honey
+[fieldcricket]
+hours = day dusk night
+plants = burrow
+shy = 5
+often = 8
+catch = scuttle 30 50 32
+show = sun 6 ownburrow
+moves = headbutt homefast doorguard stagesong
+[gardentiger]
+hours = night
+plants = gorse
+shy = 2
+often = 8
+catch = flutter 24 65 34
+show = moon 6 bitter
+moves = raspwings tothelight stinkdrops orangelining
+reared = larva | Dandelion leaves | Greenfly | Pine needles
+[antlion]
+hours = dusk night
+plants = pinetrunk
+shy = 2
+often = 8
+catch = flutter 16 60 34
+show = moon 5 sandtrap
+moves = glasswings softflight oldfunnel sandthrow
+reared = larva | Ants | Dead leaves | Honey

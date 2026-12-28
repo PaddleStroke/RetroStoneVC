@@ -1,0 +1,99 @@
+# The wood. Format: see nature.txt. The words are in text/en/species_wood.txt; the sources in docs/sources_wood.md.
+[speckled]
+hours = day
+plants = bracken
+shy = 3
+often = 8
+catch = flutter 22 50 30
+show = sun 6 sunseat
+moves = flutter mysunspot sunnyleaf spiral
+[woodant]
+hours = day
+plants = anthill
+shy = 1
+often = 8
+catch = scuttle 18 30 30
+show = sun 5 bigfamily
+moves = antbite anttrail milkgreenfly acidjet
+[nutweevil]
+hours = day
+plants = hazel
+shy = 2
+often = 8
+catch = crawl 9 60 28
+show = sun 5 longnose
+moves = longsnout hazelclimb playdead nutdrill
+[waspbeetle]
+hours = day
+plants = brambleflower
+shy = 2
+often = 8
+catch = scuttle 24 40 30
+show = sun 5 waspcoat
+moves = stripes jerkywalk pollenstop waspact
+[snakefly]
+hours = day
+plants = oakbush
+shy = 3
+often = 8
+catch = flutter 16 70 30
+show = sun 6 snakelook
+moves = quickbite flutter treetop snakeneck
+[horntail]
+hours = day
+plants = pinelog
+shy = 2
+often = 8
+catch = hover 24 60 34
+show = sun 6 swordtail
+moves = bigbutkind logtolog packedlunch wooddrill
+[emperor]
+hours = day
+plants = puddle
+shy = 4
+often = 8
+catch = flutter 30 50 30
+show = sun 6 hiddenpurple
+moves = purpleflash flutter saltysip birdchase
+reared = larva | Sallow leaves | Grass | Ripe fruit
+[hornet]
+hours = day dusk night
+plants = saptree
+shy = 2
+often = 8
+catch = hover 28 46 34
+show = moon 7 nightflyer
+moves = deepbuzz nightflight sapstop bighunt
+[dorbeetle]
+hours = dusk night
+plants = droppings
+shy = 1
+often = 8
+catch = crawl 10 40 32
+show = moon 6 digger
+moves = chirp duskflight digdown dungpush
+[sexton]
+hours = dusk night
+plants = leafheap
+shy = 3
+often = 8
+catch = scuttle 28 34 30
+show = moon 5 foulsmell
+moves = rivalfight foulfluid digunder farnose
+[peppered]
+hours = dusk night
+plants = birch
+shy = 2
+often = 8
+catch = flutter 22 70 30
+show = moon 5 barkcoat
+moves = lightordark flutter onthebark tothelight
+reared = larva | Birch leaves | Pine needles | Honey
+[oakcricket]
+hours = night
+plants = oakbush
+shy = 3
+often = 8
+catch = hop 34 80 28
+show = moon 5 palegreen
+moves = leafdrum smallhunt stillgreen tothelight

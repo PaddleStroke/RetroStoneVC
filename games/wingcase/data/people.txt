@@ -1,0 +1,19 @@
+# id | clever: 0 picks at random, 1 thinks, 2 thinks (bluffs: a quarter of the time for each step) | hearts of its insects | the team in its order
+fern   | 0 | 0 | grasshopper
+reed   | 1 | 1 | froghopper skater
+clover | 1 | 1 | hoverfly bumblebee
+moss   | 1 | 1 | glowworm cricket stag
+teasel | 2 | 2 | chafer peacock bombardier
+bryony  | 2 | 1 | speckled nutweevil
+burdock | 1 | 1 | dorbeetle oakcricket sexton
+linden  | 1 | 1 | waspbeetle woodant horntail
+cress   | 1 | 1 | whirligig backswimmer
+sedge   | 2 | 1 | stonefly caddis mayfly
+rye     | 3 | 2 | waterscorpion muskbeetle divingbeetle
+broom   | 2 | 2 | bluewing tigerbeetle
+heather | 2 | 1 | studdedblue fieldcricket gardentiger
+thrift  | 2 | 2 | sandwasp mantis antlion
+ivy     | 2 | 2 | leafcutter vapourer firebug
+basil   | 1 | 1 | cockroach commonwasp housecricket
+rue     | 2 | 2 | lacewing silverfish redunderwing
+saffron | 2 | 2 | cranefly hummingmoth earwig

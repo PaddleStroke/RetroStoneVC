@@ -1,0 +1,12 @@
+# Save states (tools/state_audit.py): the mutable statics that are NOT saved, and why.
+# Everything else is registered in the game's state functions (main.c game_state(), draw.c draw_state(), ui.c ui_state(), sound.c
+# sound_state(), bot.c bot_state(), the house kit's hu_state() and ha_state()). The game itself is one struct, main.c G.
+main.I              the input of the frame, read again at the start of each
+ui.cv               scratch: the pixels of the paper while it is drawn (its tiles are in the console's memory, which is saved)
+ui.hash_ix          scratch of ui_end()
+ui.first_at         scratch of ui_end()
+ui.floor_y          scratch of one drawing
+ui.b                scratch: ui_fmt()'s line, used at once
+book.para_cut       scratch of one drawing
+bot.dist_           scratch: the test player's search
+bot.queue_          scratch: the same

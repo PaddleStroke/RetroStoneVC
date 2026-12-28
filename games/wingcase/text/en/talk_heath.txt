@@ -1,0 +1,101 @@
+# The red heath: signs and things one looks at (the format: see talk.txt).
+[sign_heath]
+-: THE RED HEATH. Dry, hot and full of small doors. Please knock softly.
+[sign_cross]
+-: Pines: west. Shepherd: north-east. Sand pit: south-east. You: here.
+[sign_tothetown]
+-: Thistlebridge, one hour on foot. Somebody has added: three days on six feet.
+[sign_bog]
+-: The bog. It is deeper than it looks, and it has eaten nine left boots.
+[sign_pit]
+-: SAND PIT. Heavy machines! Somebody small has drawn a wasp on the sign.
+[look_stones]
+-: Four old stones, warm as bread. They have leaned here for four thousand summers.
+[look_hut]
+-: A hut on wheels. It smells of wool, tea and rain. The kettle is never quite cold.
+[look_sheep]
+-: The sheep looks at you, chews, and forgets you again. It keeps the heath short and sunny.
+[look_digger]
+-: The digger is asleep. A spider has tied its big shovel to the cab, just to be safe.
+[look_bike]
+-: Broom's motorbike. More dust than paint, and a grasshopper on the saddle.
+# ---- the people
+[heath_arrive]
+-: Warm wind, purple hills, and a smell of honey and dust.
+[broom_hello]
+broom: Hey! Mind the ramp. Best jumps in the country, until Friday. Then Thrift fills up the pit.
+broom: Earth on top, grass on top, finished. "A hole is a hole," she says.
+broom: My two jumpers would like to say goodbye to it. Two against two?
+[broom_ask]
+broom: One more run? Two against two!
+[broom_lost]
+broom: Whooo! Air time! When the sun is out everybody gets warmer. Save the big one for then. Again?
+[broom_won]
+broom: Clean landing! Respect. You know what, talk to Heather, up at the sheep.
+broom: She says the pit is not empty at all. She says it has doors.
+[broom_heather]
+broom: Heather is up in the north-east, where the sheep are. Bring her a hello from me.
+[broom_doors]
+broom: Slow down near the doors. I roar about on two wheels, and even I know that.
+[broom_again]
+broom: No petrol, all legs. Two against two?
+[heather_hello]
+heather: Sit down, child. You walk like somebody who looks at the ground. Good.
+heather: People see sand and say: empty. But sand is a town. You only have to know the doors.
+heather: Take these six paper flags. Creep up, see who lives there, and leave a flag beside the door.
+[heather_doors]
+heather: On tiptoe! Who hears you coming goes inside. Doors still without a flag: {n}.
+[heather_few]
+heather: The first flags stand. Now who else lives up here? Five pages of heath, then we have a show.
+[heather_show]
+heather: I see flags from here. Well done! Now show my guests how you do it. Three against three.
+[heather_lost]
+heather: The heath has patience, and so have I. Once more?
+[heather_won]
+heather: The lamb has watched the whole time. It has never done that before.
+heather: Now take Thrift by the hand and show her your flags. All six of them.
+[heather_more]
+heather: Doors still without a flag: {n}. Bare ground, warm slopes, and one door is a little clay pot.
+[heather_again]
+heather: The sheep are digesting. Three against three, quietly?
+[thrift_early]
+thrift: Careful, building site! Thrift, boss. This is a hole, and holes get filled. Friday, eight o'clock.
+thrift: Somebody lives in it? In a HOLE? I will believe that when I see a doorbell.
+[thrift_doors]
+thrift: Little flags on my building site? And still {n} to come? I have no time for this.
+[thrift_noflag]
+thrift: Still here? Then bring me proof. Something with a number on it. Or a flag.
+[thrift_broom]
+thrift: Broom is pulling a face again. Has nobody spoken with the boy? I have no time.
+[thrift_heather]
+thrift: What does Heather say to your flags? She has been here longer than the hill.
+[thrift_hello]
+thrift: Six flags. Six doors. I counted twice, I always count twice. And they pay no rent?
+thrift: Lunch break, twelve minutes. Three against three. Convince me!
+[thrift_lost]
+thrift: Three minutes left. That is enough for another one!
+[thrift_won]
+thrift: She dug that hole with her FACE. In ten minutes. My digger needs half a day and a permit.
+thrift: Change of plan! We fill nothing. We put a fence round it, and a sign: TOWN. PLEASE KNOCK.
+[thrift_again]
+thrift: Twelve minutes. No, take twenty. Three against three?
+[thrift_night]
+thrift: I should be at home. But the crickets have not finished, and one does not walk out of a concert.
+[door_who]
+-: A small door in the ground. Somebody lives here. Who could tell you more about it?
+[door_done]
+-: Your little flag. Somebody has walked once round it and gone back inside.
+[door_shut]
+-: Gone inside! Wait a moment, then come back in small steps.
+[door1_see]
+-: A field cricket on his own doorstep, swept clean. He sings, turns round, and shows you his back.
+[door2_see]
+-: A round hole. A flat head fits it like a lid: a young tiger beetle, waiting for lunch to walk by.
+[door3_see]
+-: A sand wasp shuts her door with small stones, looks at it, and changes one stone.
+[door4_see]
+-: A velvet ant walks from door to door. She is a wasp without wings, and none of these doors is hers.
+[door5_see]
+-: A funnel of loose sand. At the bottom two jaws, and behind them a young antlion with a lot of time.
+[door6_see]
+-: Not a hole: a clay pot, small as a cherry stone, stuck to a twig. A potter wasp has just made it.

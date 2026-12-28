@@ -1,0 +1,100 @@
+# The town. Format: see nature.txt. The words are in text/en/species_town.txt; the sources in docs/sources_town.md.
+[firebug]
+hours = day
+plants = lime
+shy = 1
+often = 8
+catch = crawl 18 45 30
+show = sun 6 bigcrowd
+moves = redmask seedstab sunparty hundredfriends
+[leafcutter]
+hours = day
+plants = rosepot
+shy = 2
+often = 8
+catch = hover 28 45 30
+show = sun 5 sunnywall
+moves = orangebelly cutcircle leafroll leafflight
+[hummingmoth]
+hours = day dusk
+plants = windowbox
+shy = 4
+often = 8
+catch = hover 44 40 32
+show = sun 7 motorwings
+moves = hum hover longdrink longjourney
+reared = larva | Bedstraw | Greenfly | Oak leaves
+[commonwasp]
+hours = day
+plants = bin
+shy = 1
+often = 8
+catch = hover 32 40 30
+show = sun 6 paperhouse
+moves = anchorface chewwood paperwall stingagain
+[vapourer]
+hours = day dusk
+plants = parkhedge
+shy = 4
+often = 8
+catch = flutter 44 40 30
+show = sun 5 sunflyer
+moves = zigzag whitespots scenttrail itchybrushes
+reared = larva | Hawthorn leaves | Honey | Greenfly
+[earwig]
+hours = dusk night
+plants = flowerpot
+shy = 2
+often = 8
+catch = scuttle 26 40 32
+show = moon 6 curvedpincers
+moves = crackslip pincergrip potquiet wingorigami
+[silverfish]
+hours = dusk night
+plants = bookcrate
+shy = 4
+often = 8
+catch = scuttle 44 35 30
+show = moon 5 loosescales
+moves = fishwiggle paperfeast quickhide feelerdance
+[cockroach]
+hours = night
+plants = drain
+shy = 3
+often = 8
+catch = scuttle 34 40 32
+show = moon 6 nightowl
+moves = halfcoat nightstroll washing eatsitall
+[housecricket]
+hours = dusk night
+plants = vent
+shy = 3
+often = 8
+catch = hop 36 50 32
+show = moon 6 kneeears
+moves = kitchenhop mycorner warmpipe heatingsong
+[cranefly]
+hours = dusk night
+plants = lamp
+shy = 1
+often = 8
+catch = flutter 18 50 34
+show = moon 5 looselegs
+moves = stiltlegs tothelight loseleg eveningswarm
+[lacewing]
+hours = dusk night
+plants = lamp
+shy = 2
+often = 8
+catch = flutter 16 60 30
+show = moon 5 leafgreen
+moves = goldeneyes wingdrop greenflylion bellysong
+reared = larva | Greenfly | Oak leaves | Sugar water
+[redunderwing]
+hours = dusk night
+plants = brickwall
+shy = 4
+often = 8
+catch = flutter 38 60 34
+show = moon 7 redlining
+moves = gone tothelight brickstill redpetticoat

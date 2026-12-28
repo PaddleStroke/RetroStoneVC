@@ -1,0 +1,126 @@
+# Thistlebridge: signs and things one looks at (the format: see talk.txt).
+[sign_town]
+-: THISTLEBRIDGE. 4000 people, 61 cats. Insects: not counted yet.
+[sign_square]
+-: Lamp works: north. Observatory: east. Park and tram: over the bridge.
+[sign_tram]
+-: Night tram to Little Thistle. Moths ride free, but must not circle the driver.
+[look_cat]
+-: The cat has seen you. The cat has seen everybody. The cat says nothing.
+[look_fountain]
+-: Eleven coins and a very small paper boat. Somebody wished for stars.
+[look_stall]
+-: Plums, pears and one wasp, who was here first.
+[look_books]
+-: In the window: "Knitting for Spiders", second edition. They must have liked the first.
+[look_canal]
+-: Every lamp stands on its head in the water. A leaf sails right through the moon.
+[look_roofs]
+-: The stairs to the roof garden. It smells of tomatoes up there, and of bees asleep.
+# ---- the people
+[town_arrive]
+-: Thistlebridge. It is late, and it is as bright as noon. Not one star.
+[ivy_hello]
+ivy: A net! In the middle of the town! I am Ivy, I garden on roofs. Nobody up there but me and the bees.
+ivy: Since the new lamps, it is noon all night. Moths circle until they drop. My roses do not sleep.
+ivy: Do you really know them? Three against three, by the roses.
+[ivy_ask]
+ivy: Shall we? Three against three.
+[ivy_lost]
+ivy: Even a roof garden takes two summers. The signs change here, rain, wind and sun. Again?
+[ivy_won]
+ivy: You do know them. Then you should have this: the key to the three lamps in the park.
+ivy: But careful, whoever wired them was in love: every lamp switches its neighbours too.
+[ivy_lamps]
+ivy: All three lamps in the park have to be dark at once. Stand at one, and see which ones blink.
+[ivy_basil]
+ivy: Dark! Listen, a cricket! Basil at the cafe has a key for his street. And Rue, at the observatory.
+[ivy_again]
+ivy: The tomatoes are watching. Three against three?
+[basil_hello]
+basil: Pst! Somebody sings behind the ovens in this street, every night. My guests think it is me.
+basil: Find out who it is, and you can have the best thing I own. After my pancakes.
+[basil_known]
+basil: Pst! Somebody sings behind the ovens. You KNOW him? A house cricket! He came for the warmth.
+basil: And stayed for the soup. My band! Three against three?
+[basil_cricket]
+basil: A house cricket! He came for the warmth and stayed for the soup. My band! Three against three?
+[basil_lost]
+basil: Too much salt. We cook that again. Once more?
+[basil_won]
+basil: Bravo! Here, the key to the four lamps in my street. My guests can eat by candle light.
+[basil_lamps]
+basil: Four lamps, and each one switches its neighbours. Like cooking: begin at the edge.
+[basil_rue]
+basil: All out! So beautiful! Rue should see this. She sits by her telescope and sees only fog and lamps.
+[basil_again]
+basil: The soup can wait. Three against three?
+[rue_few]
+rue: Are you a star? No. A child. Come back when you know six of our night people, I collect those too.
+[rue_hello]
+rue: Ninety years old, and for nine years I have not seen a star from here. The sky is full of lamp.
+rue: Moths steer by the moon, did you know? They are the only other astronomers in town.
+rue: Mine against yours. Slowly, please. Three against three.
+[rue_ask]
+rue: Where were we? Ah. Three against three.
+[rue_lost]
+rue: I have practised since 1954. Again?
+[rue_won]
+rue: Oh, that was as good as a comet. Take my key, child, for the five lamps round the observatory.
+rue: They stand in a ring. In a ring, nobody is first and nobody is last. Think about that.
+[rue_lamps]
+rue: Five lamps in a ring. If one is treated like that, all the others want it too.
+[rue_saffron]
+rue: The Swan! And there, the Dolphin! Only the big lamp is left. Saffron will not like it. Be gentle.
+[rue_again]
+rue: One more, before the clouds come. Three against three?
+[saffron_early]
+saffron: Darling! Saffron, director. These are MY lamps. Isn't it wonderful? Never dark again!
+saffron: Moths? But they LOVE my lamps, look how they dance!
+[saffron_streets]
+saffron: Somebody is switching off my streets! Bright ones left: {n}. I am not worried. Do I look worried?
+[saffron_hello]
+saffron: Three streets, dark. And nobody complains. They stand outside and look UP. At what, please?
+saffron: But the big one is mine. My first lamp, my best one. If yours outshine it, I switch it off myself.
+[saffron_lost]
+saffron: You see? Light wins. But they were lovely, for something without a plug. Again?
+[saffron_won]
+saffron: They were not dancing, were they? They were lost. In my light.
+saffron: Give me your hand. We count together: three, two, one...
+[saffron_again]
+saffron: I make small lamps now. They look at the ground, and they go to bed at ten. Three against three?
+[lamp_ivy]
+-: A lamp with a lock. IVY, ROOFS AND PARKS, it says.
+[lamp_basil]
+-: A lamp with a lock. It smells of pancakes. BASIL, says the label.
+[lamp_rue]
+-: A lamp with a lock. RUE, OBSERVATORY. Somebody has knitted it a hat, but it shines through.
+[lamp_dark]
+-: Dark and cool. Something small has gone to sleep on it.
+[lamp_last]
+-: LAMP NUMBER ONE. It is as bright as a goal in a stadium. Only Saffron can put it out.
+[oven]
+-: Warm air, bread and pepper. And there: tirrr, tirrr. Come at night, and look at the grating.
+[oven_night]
+-: Tirrr... and quiet. He has hopped on, but not far. Follow the singing!
+[oven_known]
+-: Warm air, bread and pepper. The best place in town, says a cricket you know.
+[finale]
+sorrel: Tansy! We all came. By tram, on foot, and Broom on his motorbike, with the sheep.
+sorrel: Meadow, wood, stream, heath, town: a green line now, and somebody at home at every end of it.
+teasel: I have brought a white cloth. In case somebody wants to land.
+rue: Quiet now. Look up.
+[tour_early]
+-: THE STUMP TOUR. Every evening, everywhere, open to all! Begins when Thistlebridge goes dark.
+[tour_first]
+-: THE STUMP TOUR! One guest after another, each a little better. How far will you get?
+[tour_ask]
+-: THE STUMP TOUR. Your best row so far: {n}. Another one?
+[tour_over]
+-: The row ends here. Guests in this row: {n}. Everybody claps, some with six legs.
+[wish_ask]
+dot: I have a wish! {sp}! A real one! Can you bring me one? I look, and then it goes home.
+[wish_wait]
+dot: {sp}, that is my wish. Not yet? I can wait. I have waited since breakfast.
+[wish_done]
+dot: OH. Hello, you. Look, it is cleaning its feet! That is wish number {n}. It likes you, I can tell.

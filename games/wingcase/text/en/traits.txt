@@ -1,0 +1,14 @@
+# id = name (16) | what it does (80)
+bitter = Tastes bitter | Who touches it with a strength move loses 1 nerve too.
+drowsy = Sudden eyes | Its first display in a show scares 1 more.
+springy = Springs | Never too cold to hop: its first jump costs nothing.
+furry = Fur coat | It starts warm at any hour.
+wasplike = Looks stinging | The first strength move against it stops short.
+tiny = Tiny | Strength moves against it do 1 less.
+armour = Hard wing cases | Strength moves against it do 1 less.
+keeneyes = Huge eyes | It sees through every bluff.
+ripples = Feels ripples | It sees through every bluff.
+leafgreen = Leaf green | The first display against it finds nobody.
+coldlight = Cold light | In the dark its displays do 1 more.
+warmup = Starry eyes | In the dark its speed moves do 1 more.
+careful = Handle gently | Who touches it with a strength move loses 1 warmth.

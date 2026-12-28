@@ -1,0 +1,491 @@
+# Thistlebridge by night (orders: see meadow.map; gap, gate, camp, title, swap: tools/world.py).
+# North of the canal: the cafe's street (north-west), the quay street (west gate), the square with the lamp works and the camp, the
+# observatory (north-east). Over the one bridge: the park (south-west) and the tram street (south-east) with the way home.
+size 76 60
+zone outside 0 0 76 60
+gap 0,30 2,30 0,36 2,36 0,38 2,38 72,36 74,36 72,38 74,38 66,56 66,58
+rect path 0 4 71 35
+rect path 4 40 71 59
+# ---- the canal
+rect water 0 36 75 39
+rect water 46 36 58 40
+# ---- streets
+rect cobble 4 13 56 16
+rect cobble 0 30 60 32
+rect cobble 23 13 25 32
+rect cobble 4 13 5 32
+rect cobble 35 12 53 28
+rect cobble 33 15 34 25
+rect cobble 55 13 58 32
+rect cobble 36 33 37 35
+rect cobble 36 40 40 54
+rect cobble 36 51 71 54
+rect cobble 64 41 67 59
+blob path 43.5 20 5.4 4 5
+border roofs 0 0 76 60 2
+# ---- the cafe's street
+obj roofs 4 4
+obj roofs 6 4
+obj roofs 8 4
+obj roofs 10 4
+obj roofs 12 4
+obj roofs 14 4
+obj roofs 16 4
+obj roofs 18 4
+obj roofs 20 4
+obj roofs 22 4
+obj roofs 24 4
+obj roofs 26 4
+obj roofs 28 4
+obj roofs 30 4
+obj roofs 32 4
+obj roofs 34 4
+obj roofs 36 4
+obj roofs 38 4
+obj roofs 40 4
+obj roofs 42 4
+obj roofs 44 4
+obj roofs 46 4
+obj roofs 48 4
+obj roofs 50 4
+obj roofs 52 4
+obj roofs 54 4
+obj roofs 56 4
+obj roofs 58 4
+obj townhouse_a 4 5
+obj brickwall 9 6
+obj bookshop 11 6
+obj cafe 16 6
+obj townhouse_b 21 5
+obj brickwall 26 6
+obj townhouse_a 28 5
+obj windowbox 4 11
+obj windowbox 7 11
+obj bin 10 8
+obj cat 9 9
+obj vent 9 11
+obj bookcrate 11 11
+obj bookcrate 12 11
+obj bookcrate 15 11
+obj rosepot 16 10
+obj rosepot 20 10
+obj windowbox 21 11
+obj windowbox 24 11
+obj bin 27 8
+obj bin 26 8
+obj drain 26 10
+obj windowbox 28 11
+obj flowerpot 31 11
+obj flowerpot 32 11
+obj drain 8 14
+obj drain 22 15
+obj bench 14 18
+obj flowerpot 16 18
+obj bin 8 18
+obj rosepot 21 17
+obj vent 7 18
+obj tramstop 29 17
+obj bench 27 18
+# ---- behind it, the houses of the quay
+obj roofs 7 19
+obj roofs 9 19
+obj roofs 11 19
+obj roofs 13 19
+obj roofs 15 19
+obj roofs 17 19
+obj roofs 19 19
+obj roofs 21 19
+rect grass 12 21 17 23
+obj townhouse_b 7 20
+obj brickwall 12 24
+obj brickwall 14 24
+obj brickwall 16 24
+obj lime 13 20
+obj townhouse_a 18 20
+obj roofs 26 19
+obj roofs 28 19
+obj roofs 30 19
+obj townhouse_b 26 20
+obj windowbox 7 26
+obj windowbox 10 26
+obj rosepot 12 25
+obj flowerpot 13 26
+obj bookcrate 17 26
+obj vent 18 26
+obj windowbox 21 26
+obj windowbox 26 26
+obj rosepot 30 25
+obj vent 29 26
+obj bin 31 25
+# ---- the quay
+obj rail_h 7 35
+obj rail_h 8 35
+obj rail_h 9 35
+obj rail_h 10 35
+obj rail_h 11 35
+obj rail_h 12 35
+obj rail_h 13 35
+obj rail_h 15 35
+obj rail_h 16 35
+obj rail_h 17 35
+obj rail_h 18 35
+obj rail_h 19 35
+obj rail_h 20 35
+obj rail_h 21 35
+obj rail_h 23 35
+obj rail_h 24 35
+obj rail_h 25 35
+obj rail_h 26 35
+obj rail_h 27 35
+obj rail_h 28 35
+obj rail_h 29 35
+obj rail_h 31 35
+obj rail_h 32 35
+obj rail_h 33 35
+obj rail_h 34 35
+obj rail_h 39 35
+obj rail_h 40 35
+obj rail_h 41 35
+obj rail_h 42 35
+obj rail_h 43 35
+obj rail_h 44 35
+obj rail_h 45 35
+obj rail_h 47 35
+obj rail_h 48 35
+obj rail_h 49 35
+obj rail_h 50 35
+obj rail_h 51 35
+obj rail_h 52 35
+obj rail_h 53 35
+obj rail_h 55 35
+obj rail_h 56 35
+obj rail_h 57 35
+obj rail_h 58 35
+obj rail_h 59 35
+obj rail_h 60 35
+obj rail_h 61 35
+obj rail_h 63 35
+obj rail_h 64 35
+obj rail_h 65 35
+obj rail_h 66 35
+obj rail_h 67 35
+obj rail_h 68 35
+obj rail_h 69 35
+obj rail_h 70 35
+obj rail_post 6 35
+obj rail_post 14 35
+obj rail_post 22 35
+obj rail_post 30 35
+obj rail_post 35 35
+obj rail_post 38 35
+obj rail_post 46 35
+obj rail_post 54 35
+obj rail_post 62 35
+obj rail_post 71 35
+obj lime 9 31
+obj lime 26 31
+obj lime 45 31
+obj bench 13 34
+obj bench 18 34
+obj bench 42 34
+obj bin 21 34
+obj drain 15 30
+obj drain 29 32
+obj drain 50 30
+# ---- the square
+obj townhouse_b 33 5
+obj lampworks 41 6
+obj townhouse_a 48 5
+obj bookshop 53 6
+obj brickwall 58 6
+obj bin 58 9
+run parkhedge 38 40 6 parkhedge:39
+run parkhedge 45 47 6 parkhedge:46
+obj lime 38 7
+obj lime 45 7
+obj windowbox 33 11
+obj windowbox 36 11
+obj windowbox 48 11
+obj windowbox 51 11
+obj bookcrate 53 11
+obj bookcrate 57 11
+obj showstump 42 18
+obj noticeboard 45 19
+obj stall 34 18
+obj stall 34 23
+obj rosepot 37 18
+obj bin 37 25
+obj bench 39 26
+obj cat 41 26
+obj drain 48 14
+obj drain 38 28
+# ---- the camp on the green
+rect grass 47 20 53 27
+run parkhedge 47 53 18 parkhedge:48,51
+obj camp 47 21
+obj jar_table 50 22
+obj signpost 46 25
+obj rosepot 53 23
+obj bed_pink 47 27
+obj bed_white 48 27
+obj bed_gold 49 27
+obj bed_pink 52 27
+obj bed_gold 53 27
+# ---- the observatory
+rect grass 60 4 71 20
+rect sand 64 11 68 12
+blob sand 66 14.5 5 3.6 9
+rect sand 59 13 63 15
+obj observatory 63 6
+run parkhedge 60 62 4 parkhedge:61
+run parkhedge 68 71 4 parkhedge:69,70
+obj lime 59 5
+obj lime 69 6
+obj bench 67 19
+obj bed_white 62 18
+obj bed_gold 63 18
+obj bed_white 63 19
+obj bed_gold 68 18
+obj bed_white 69 18
+obj bed_white 69 19
+obj flowerpot 63 11
+obj flowerpot 67 11
+obj roofs 60 21
+obj roofs 62 21
+obj roofs 64 21
+obj roofs 66 21
+obj roofs 68 21
+obj roofs 70 21
+obj townhouse_a 60 22
+obj roofs 65 23
+obj brickwall 65 25
+obj townhouse_b 67 22
+obj windowbox 60 28
+obj flowerpot 63 28
+obj drain 65 28
+obj bin 66 28
+obj windowbox 67 28
+obj windowbox 70 28
+obj lime 64 31
+obj bench 67 33
+# ---- the bridge
+obj bridge_vt 36 36
+obj bridge_v 36 37
+obj bridge_v 36 38
+obj bridge_vb 36 39
+# ---- the park
+rect grass 4 43 33 55
+rect sand 16 43 18 47
+blob sand 17.5 49 7 4.6 6
+rect grass 19 53 19 53
+rect sand 5 48 12 49
+rect sand 22 48 35 49
+rect lawn 7 45 10 46
+rect lawn 24 45 27 46
+rect lawn 8 52 10 53
+rect lawn 25 52 28 53
+run parkhedge 4 15 42 parkhedge:6,9,13
+obj parkgate 16 42
+run parkhedge 19 32 42 parkhedge:21,24,28,30
+obj fountain 15 47
+obj roofstairs 4 45
+obj lime 5 50
+obj lime 29 43
+obj lime 21 52
+obj lime 29 50
+obj lime 11 52
+obj tree_small 12 43
+obj tree_small 22 44
+obj bench 12 46
+obj bench 9 50
+obj bench 24 50
+obj flowerpot 6 47
+obj flowerpot 4 48
+obj rosepot 6 44
+obj bed_white 7 45
+obj bed_pink 8 45
+obj bed_white 9 45
+obj bed_pink 10 45
+obj bed_pink 7 46
+obj bed_white 8 46
+obj bed_pink 9 46
+obj bed_white 10 46
+obj bed_gold 24 45
+obj bed_pink 25 45
+obj bed_gold 26 45
+obj bed_pink 27 45
+obj bed_pink 24 46
+obj bed_gold 25 46
+obj bed_pink 26 46
+obj bed_gold 27 46
+obj bed_gold 8 52
+obj bed_white 9 52
+obj bed_gold 10 52
+obj bed_white 8 53
+obj bed_gold 9 53
+obj bed_white 10 53
+obj bed_pink 25 52
+obj bed_white 26 52
+obj bed_pink 27 52
+obj bed_white 28 52
+obj bed_white 25 53
+obj bed_pink 26 53
+obj bed_white 27 53
+obj bed_pink 28 53
+col rail_v 33 44 46
+col rail_v 33 51 54
+obj rail_post 33 43
+obj rail_post 33 47
+obj rail_post 33 50
+obj rail_post 33 55
+# ---- the tram street
+obj roofs 43 43
+obj roofs 45 43
+obj roofs 47 43
+obj roofs 49 43
+obj roofs 51 43
+obj roofs 53 43
+obj roofs 55 43
+obj roofs 57 43
+obj roofs 59 43
+obj roofs 61 43
+obj townhouse_a 43 44
+obj roofs 48 45
+obj brickwall 48 47
+obj cafe 50 45
+obj roofs 55 45
+obj brickwall 55 47
+obj townhouse_b 57 44
+obj windowbox 43 50
+obj windowbox 46 50
+obj vent 48 50
+obj bin 49 50
+obj rosepot 54 49
+obj drain 55 50
+obj windowbox 57 50
+obj windowbox 60 50
+obj brickwall 70 40
+obj brickwall 70 42
+obj brickwall 70 44
+obj brickwall 70 46
+obj lime 68 47
+obj tramstop 68 53
+obj bench 69 54
+obj bin 69 45
+obj bookcrate 69 41
+obj cat 69 42
+obj rosepot 41 41
+obj bench 60 42
+obj drain 65 47
+obj drain 39 52
+obj bench 45 55
+obj flowerpot 47 55
+obj rosepot 51 54
+obj bench 54 55
+obj bin 57 55
+obj rail_h 59 55
+obj rail_h 60 55
+obj rail_h 61 55
+obj rail_h 62 55
+obj rail_h 63 55
+obj rail_h 64 55
+obj rail_h 69 55
+obj rail_h 70 55
+obj rail_post 58 55
+obj rail_post 65 55
+obj rail_post 68 55
+obj rail_post 71 55
+swap open rail_h 66 55 -
+swap open rail_h 67 55 -
+# ---- the lamps of the puzzle
+swap lampa1 lamp 11 44 lamp_out
+thing lampa1 11 46
+swap lampa2 lamp 21 48 lamp_out
+thing lampa2 21 50
+swap lampa3 lamp 15 52 lamp_out
+thing lampa3 15 54
+swap lampb1 lamp 10 10 lamp_out
+thing lampb1 10 12
+swap lampb2 lamp 21 12 lamp_out
+thing lampb2 21 14
+swap lampb4 lamp 12 16 lamp_out
+thing lampb4 12 18
+swap lampb3 lamp 19 16 lamp_out
+thing lampb3 19 18
+swap lampc1 lamp 61 8 lamp_out
+thing lampc1 61 10
+swap lampc2 lamp 70 10 lamp_out
+thing lampc2 70 12
+swap lampc5 lamp 61 16 lamp_out
+thing lampc5 61 18
+swap lampc3 lamp 70 16 lamp_out
+thing lampc3 70 18
+swap lampc4 lamp 65 17 lamp_out
+thing lampc4 65 19
+swap lampd1 lamp 43 10 lamp_out
+thing lampd1 43 12
+# ---- other lamps
+obj lamp 33 26
+obj lamp 54 18
+obj lamp 38 40
+obj lamp 62 48
+obj lamp 6 26
+obj lamp 59 31
+# ---- gates
+gate heath 1 30 75 28
+gate heath 1 31 75 29
+gate meadow 66 57 44 71
+gate meadow 67 57 45 71
+# ---- people
+npc ivy all 7 49 right
+npc basil all 18 12 down
+npc rue all 66 12 down
+npc saffron all 41 11 down
+young hummingmoth 43 50
+young vapourer 24 43
+young lacewing 53 24
+start 6 30
+camp 51 24
+title 48 25
+thing bed 48 23
+thing bed 48 22
+thing jars 50 23
+thing jars 51 23
+thing jars 52 23
+thing tour 45 20
+# ---- the end of the quay
+obj brickwall 70 29
+obj brickwall 70 31
+obj bookcrate 69 30
+obj cat 69 32
+obj rosepot 61 33
+thing oven 9 11
+# ---- things to look at
+obj signpost 8 28
+thing sign_town 8 29
+thing sign_square 46 26
+thing sign_tram 68 54
+thing sign_tram 29 18
+thing look_cat 9 9
+thing look_cat 41 26
+thing look_cat 69 42
+thing look_cat 69 32
+thing look_fountain 15 50
+thing look_fountain 16 50
+thing look_fountain 17 50
+thing look_fountain 18 50
+thing look_stall 34 20
+thing look_stall 35 20
+thing look_stall 36 20
+thing look_stall 34 25
+thing look_stall 35 25
+thing look_stall 36 25
+thing look_books 13 10
+thing look_books 55 10
+thing look_canal 20 35
+thing look_canal 17 35
+thing look_canal 41 35
+thing look_canal 44 35
+thing look_canal 58 35
+thing look_roofs 4 47
+thing look_roofs 5 47

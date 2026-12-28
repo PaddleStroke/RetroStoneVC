@@ -1,0 +1,158 @@
+[firebug]
+name = Firebug
+short = Firebug
+latin = Pyrrhocoris apterus
+size = 7 to 12 mm
+where = On the sunny side of old lime trees, near the ground
+when = Spring to autumn, in the sun
+food = Fallen seeds of limes and mallows
+fact = Some firebugs in America never grew up. Why? The paper in their box was made from a fir tree, and that tree keeps bugs young for ever!
+hint = Look at the foot of the lime tree, where the sun shines.
+hello = Red and black like a mask. And here comes the whole family!
+
+[leafcutter]
+name = Patchwork leafcutter bee
+short = Leaf-|cutter
+latin = Megachile centuncularis
+size = about 13 mm
+where = Sunny gardens with roses, old walls and dead wood
+when = June to August, by day
+food = Nectar and pollen
+fact = She cuts pieces out of rose leaves with her jaws and rolls them into little parcels. In every parcel there is one egg, and lunch for it.
+hint = Look for roses with neat round bites in their leaves.
+hello = She carries her pollen under her belly. Bright orange!
+
+[hummingmoth]
+name = Hummingbird hawk-moth
+short = Humming|hawk-moth
+latin = Macroglossum stellatarum
+size = wingspan 40 to 50 mm
+where = Gardens, balconies and wood edges with deep flowers
+when = May to September; it likes the sun
+food = Nectar; the young eat bedstraw
+fact = It stands still in the air to drink, and you can hear it hum. And it remembers the best flowers, and comes back to them!
+hint = Wait by the window boxes. Listen for a soft hum.
+hello = No, not a bird! A moth with a very long tongue.
+egg = Pale green, round and shiny, like a tiny flower bud. Always one by one on bedstraw.
+larva = Green, with pale stripes along its sides and a small horn at the back.
+pupa = Pale brown, down on the ground. The moth is ready in about 3 weeks.
+larva_food = bedstraw
+time = About six weeks in a warm summer
+
+[commonwasp]
+name = Common wasp
+short = Wasp
+latin = Vespula vulgaris
+size = 12 to 17 mm (worker)
+where = Gardens, roofs, banks; and wherever there is cake
+when = April to October, by day
+food = Nectar and fruit; her small sisters get insects
+fact = Wasps make paper! They chew up old wood, mix it with spit and build a whole house of it, with rooms for thousands of sisters.
+hint = Look near the bins by day. Slowly, please.
+hello = There is a little black anchor on her face. Ahoy!
+
+[vapourer]
+name = Vapourer
+short = Vapourer
+latin = Orgyia antiqua
+size = wingspan 25 to 38 mm
+where = Hedges, parks, gardens and streets with trees
+when = July to October; he flies in the sun
+food = The young eat leaves of many trees and bushes
+fact = The female has no wings to fly with. She sits on her empty cocoon and smells so good that the males come to her, from far away.
+hint = Look for a rusty brown moth in a hurry, along the hedge.
+hello = Rusty brown, with a white spot on each wing: a male!
+egg = Hundreds of eggs, side by side on the mother's old cocoon. They stay there all winter.
+larva = The one with the brushes! Four tufts stand on its back like toothbrushes.
+pupa = In a cocoon of silk, in a crack in the bark or on a fence.
+larva_food = hawthorn leaves
+time = A winter in the egg, one summer to grow
+
+[earwig]
+name = Common earwig
+short = Earwig
+latin = Forficula auricularia
+size = 12 to 18 mm
+where = Gardens: under pots, under bark, in every dry crack
+when = All year, by night
+food = Nearly everything: plants, greenfly, dead insects
+fact = Earwig mothers are the best! She guards her eggs, cleans them one by one, and looks after the little ones when they have hatched.
+hint = Lift the flowerpots after sunset, and put them back.
+hello = Pincers curved like a bow: a male!
+
+[silverfish]
+name = Silverfish
+short = Silverfish
+latin = Lepisma saccharinum
+size = 7 to 12 mm
+where = Damp, dark corners in houses
+when = All year, by night
+food = Paper, glue, sugar and crumbs
+fact = Most insects stop changing their skin when they are grown up. A silverfish never stops! And it can live for several years.
+hint = Look behind the old books when the light is out.
+hello = Silver scales, three tails, and it wriggles like a fish.
+
+[cockroach]
+name = Oriental cockroach
+short = Cockroach
+latin = Blatta orientalis
+size = 18 to 29 mm (male)
+where = Damp, cool, dark places: drains and cellars
+when = Most in May to July, by night
+food = Nearly everything, rubbish too
+fact = It cannot climb a smooth wall! Its feet have no good pads for sticking. So now and then one falls into a bathtub at night and cannot get out again.
+hint = Wait by the drain at night, and keep your feet still.
+hello = Wings, but too short to fly with: a male. What a shine!
+
+[housecricket]
+name = House cricket
+short = House|cricket
+latin = Acheta domesticus
+size = 15 to 21 mm
+where = Warm corners of houses, bakeries and boiler rooms
+when = All year where it is warm, after dusk
+food = Nearly everything, crumbs too
+fact = A cricket has its ears on its front legs, just below the knees! Only the males sing, and they do it with their wings.
+hint = Follow the song to the warm air, after dark.
+hello = Small, brown, with long feelers, and singing by the heating.
+
+[cranefly]
+name = Marsh crane fly
+short = Crane fly
+latin = Tipula oleracea
+size = wings 18 to 28 mm long
+where = Damp meadows, lawns and the lamps near them
+when = April to October, most in early summer
+food = Hardly anything; a little nectar
+fact = People say it is terribly poisonous. That is nonsense! It has no poison, it cannot bite, and it only wants to find a partner and lay eggs.
+hint = Look around the lamps for very, very long legs.
+hello = Six long legs. Please count them before it loses one!
+
+[lacewing]
+name = Common green lacewing
+short = Lacewing
+latin = Chrysoperla carnea
+size = 10 to 20 mm
+where = Gardens, hedges, fields; in winter in attics
+when = Spring to autumn, after dusk
+food = Honeydew, nectar, pollen; the young eat greenfly
+fact = Lacewings sing with their bellies. The belly shakes, the leaf shakes with it, and another lacewing feels the song in its feet.
+hint = Look near the lamps for something green like glass.
+hello = Eyes like gold, and wings like a very fine net.
+egg = Every egg stands on its own long thread, like a tiny balloon on a string.
+larva = The greenfly lion! It grabs them with its long jaws, some hundreds in all.
+pupa = In a small, round, white ball of silk. After about 10 to 14 days it opens.
+larva_food = greenfly
+time = About a month in summer
+
+[redunderwing]
+name = Red underwing
+short = Red|underwing
+latin = Catocala nupta
+size = wingspan 65 to 80 mm
+where = Near poplars and willows; it comes to town for the lamps
+when = August to October, by night
+food = Nectar and other sweet things; the young eat poplar
+fact = Grey as a wall, until you come too close. Then: red! It flies off, sits down, shuts its wings, and the red moth is gone.
+hint = Look closely at the bricks. One of them has feelers.
+hello = Grey, grey, grey, and below it a bright red petticoat!

@@ -1,0 +1,43 @@
+# id | family | warmth | power | effects (explained at the top of moves.txt)
+sandsprint   | speed    | 2 | 4 |
+stopandlook  | calm     | 0 | 0 | warm 2, calm 1
+tigerjaws    | strength | 2 | 4 |
+shortflight  | speed    | 1 | 2 |
+redband      | display  | 1 | 2 |
+hidethedoor  | calm     | 1 | 0 | hide, calm 1
+carryhome    | strength | 2 | 4 |
+numbsting    | strength | 2 | 3 | chill 1
+silverstuds  | display  | 1 | 2 |
+lowflight    | speed    | 1 | 2 |
+sleepover    | calm     | 0 | 0 | calm 2, warm 1
+callants     | strength | 2 | 3 |
+fetchwater   | speed    | 1 | 2 |
+claypot      | calm     | 0 | 0 | guard 3
+caterpillarhunt | strength | 2 | 4 |
+mudball      | strength | 1 | 2 |
+blueflash    | display  | 2 | 3 |
+aboutturn    | speed    | 1 | 2 |
+stonestill   | calm     | 1 | 0 | hide
+eyespot      | display  | 1 | 2 |
+leansun      | calm     | 0 | 0 | warm 3
+courtdance   | display  | 1 | 2 | calm 1
+loopglide    | speed    | 2 | 3 |
+pathrun      | speed    | 1 | 2 |
+squeak       | display  | 1 | 2 |
+hotsting     | strength | 3 | 4 |
+hardback     | calm     | 0 | 0 | guard 3
+armsup       | display  | 1 | 2 | first
+grabarms     | strength | 3 | 4 |
+swaygrass    | calm     | 1 | 0 | hide, calm 1
+batdive      | speed    | 2 | 3 | first
+stagesong    | display  | 2 | 4 |
+homefast     | speed    | 1 | 2 |
+headbutt     | strength | 2 | 3 |
+doorguard    | calm     | 0 | 0 | guard 3
+orangelining | display  | 2 | 3 | first
+raspwings    | display  | 1 | 2 |
+stinkdrops   | strength | 2 | 3 |
+glasswings   | display  | 1 | 2 |
+softflight   | speed    | 1 | 2 |
+oldfunnel    | calm     | 0 | 0 | guard 2, calm 1
+sandthrow    | strength | 2 | 3 | chill 1

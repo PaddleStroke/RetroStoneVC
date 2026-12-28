@@ -1,0 +1,153 @@
+[speckled]
+name = Speckled wood
+short = Speckled|wood
+latin = Pararge aegeria
+size = wingspan 46 to 56 mm
+where = Woodland paths and clearings, hedges and shady gardens
+when = March to October, by day
+food = Honeydew, the sweet juice that greenfly leave on leaves
+fact = A patch of sun is worth a fight. Two males whirl round each other, higher and higher, until one gives up. The other one gets the sunny spot.
+hint = Look where a patch of sun falls on the bracken. It is taken!
+hello = Brown with cream spots, like sunlight falling through the leaves.
+
+[woodant]
+name = Southern wood ant
+short = Wood ant
+latin = Formica rufa
+size = 4 to 10 mm
+where = Sunny clearings in woods, in big mounds of twigs and needles
+when = All year, busiest on summer days
+food = Honeydew from greenfly, caterpillars and other insects
+fact = Jays land on the ants' nest on purpose, spread their feathers and let the ants spray them with acid. It may be a wash against mites and lice!
+hint = Find the great heap of needles in a clearing. Tread softly.
+hello = Red-brown with a dark head, and strong jaws that are always busy.
+
+[nutweevil]
+name = Nut weevil
+short = Nut|weevil
+latin = Curculio nucum
+size = 6 to 8.5 mm
+where = Hazel trees, in hedges and in hazel orchards
+when = May to August
+food = Hazel buds and leaves; the young eat the nut
+fact = Have you found a hazelnut with a neat round hole? A weevil grub grew up in there. It ate the nut, bit its way out and dropped into the soil.
+hint = Search the hazel leaves for somebody with a very long nose.
+hello = A snout as long as all the rest of her! That is a female.
+
+[waspbeetle]
+name = Wasp beetle
+short = Wasp|beetle
+latin = Clytus arietis
+size = 9 to 18 mm
+where = Woodland edges, hedges and gardens with some dead wood
+when = May to July, by day
+food = Pollen from flowers; the young eat dry dead wood
+fact = It does not only look like a wasp, it acts like one: it walks in quick little jerks, the way wasps do. And all the time it has no sting.
+hint = Watch the bramble flowers in the sun. Not every wasp is a wasp.
+hello = Black with bright yellow bands. Look twice: it is a beetle!
+
+[snakefly]
+name = Snakefly
+short = Snakefly
+latin = Phaeostigma notatum
+size = 10 to 15 mm
+where = High up in oaks and other trees, sometimes on the trunk
+when = May and early summer, by day
+food = Greenfly and other small insects
+fact = Snakeflies lived at the time of the dinosaurs, and they looked almost the same as this one does today. People call them living fossils.
+hint = Look at the oak from the bark up to the leaves, by day.
+hello = A long neck, a lifted head and four clear wings, each with a dark spot.
+
+[horntail]
+name = Giant woodwasp
+short = Woodwasp
+latin = Urocerus gigas
+size = 25 to 40 mm
+where = Pine woods, and wherever fresh pine logs are lying
+when = May to August, by day
+food = The young eat pine wood and the fungus that grows in it
+fact = Her young live inside the wood for years. So now and then a grown woodwasp climbs out of a beam or a plank in somebody's house!
+hint = Go to the felled pine logs on a sunny day.
+hello = A spike like a sword! It is no sting. She drills into wood with it.
+
+[emperor]
+name = Purple emperor
+short = Purple|emperor
+latin = Apatura iris
+size = wingspan 70 to 92 mm
+where = The tops of oaks, in big woods with plenty of sallow
+when = July and August, by day
+food = Honeydew and tree sap; the young eat sallow leaves
+fact = This grand butterfly has a strange taste. He comes down from the treetops for dung, and people have even called him down with smelly shrimp paste!
+hint = He comes down to the path in the morning, where it is wet.
+hello = Black and white. Then he turns, and his wings shine purple!
+egg = One by one on the upper side of a sallow leaf, at the height of summer.
+larva = Leaf green, with two horns on its head. It sleeps all winter, brown, in a twig fork.
+pupa = In June it hangs under a sallow leaf, pale green, and looks like a leaf itself.
+larva_food = sallow leaves
+time = Nearly a year, with the winter as a caterpillar
+
+[hornet]
+name = European hornet
+short = Hornet
+latin = Vespa crabro
+size = 18 to 25 mm (worker)
+where = Woods, parks and gardens; it nests in hollow trees
+when = May to November, by day and by night
+food = Tree sap and fruit; it hunts big insects for the young
+fact = Hungry hornet grubs scrape their jaws on the walls of their paper rooms. The grown-ups hear this dinner bell and bring them food.
+hint = Watch the tree with the running sap. Even in the dark!
+hello = Our biggest wasp, and much calmer than she looks.
+
+[dorbeetle]
+name = Woodland dor beetle
+short = Dor|beetle
+latin = Anoplotrupes stercorosus
+size = 12 to 19 mm
+where = Woods and heaths, near droppings and old mushrooms
+when = Spring to autumn, most of all at dusk
+food = Dung, rotting plants and mushrooms
+fact = This beetle can chirp! It rubs two parts of its body together, like a tiny squeaky door. The noise may puzzle an enemy that has caught it.
+hint = Look for droppings on the path when the light fades.
+hello = Black on top, but underneath it shines as blue as a sapphire!
+
+[sexton]
+name = Common sexton beetle
+short = Sexton|beetle
+latin = Nicrophorus vespilloides
+size = 12 to 20 mm
+where = Woods, heaths, fields and gardens
+when = April to October, dusk and night
+food = Dead mice and birds, which it buries for its young
+fact = These beetles feed their children! The grubs beg like chicks in a nest, and mother and father give them chewed food, mouth to mouth.
+hint = Turn over the heap of leaves after sunset. Put it back gently.
+hello = Black and orange, broad and flat, with feelers that are black to the tip.
+
+[peppered]
+name = Peppered moth
+short = Peppered|moth
+latin = Biston betularia
+size = wingspan 44 to 56 mm
+where = Woods, hedges, scrub, parks and gardens
+when = May to August, by night
+food = The young eat leaves of birch, oak and many others
+fact = Its caterpillar sees colours with its skin! Even with its eyes covered, it slowly turns as brown or as green as the twig it sits on.
+hint = Look very, very closely at the white birch bark after dark.
+hello = White, with black dots all over, as if someone dropped the pepper!
+egg = One mother can lay 2000 tiny eggs. They hatch in the middle of summer.
+larva = It stands out stiffly like a twig. Its head has a notch, like a broken end.
+pupa = It spends the whole winter in the soil, just below the ground.
+larva_food = birch leaves
+time = About a year, with the winter as a pupa
+
+[oakcricket]
+name = Oak bush-cricket
+short = Oak|cricket
+latin = Meconema thalassinum
+size = 13 to 17 mm
+where = High up in oaks and other trees, in woods and gardens
+when = July to November, by night
+food = Caterpillars and other small insects
+fact = It cannot sing, so the male drums! He taps one hind leg on a leaf, very fast and so softly that we can hardly hear it.
+hint = Shine your lantern into the oak leaves at night.
+hello = Slim and pale green, with a yellow-brown stripe along its back.

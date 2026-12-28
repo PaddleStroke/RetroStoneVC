@@ -1,0 +1,146 @@
+[tigerbeetle]
+name = Green tiger beetle
+short = Tiger|beetle
+latin = Cicindela campestris
+size = 10 to 15 mm
+where = Sandy paths and bare ground on heaths
+when = April to September, by day
+food = Spiders, caterpillars and ants
+fact = Tiger beetles run so fast that they cannot see any more! In the middle of the hunt they must stop, look where dinner is, and run on.
+hint = Look on the bare sand. It runs, it stops, it runs.
+hello = Green, with cream spots and very long legs. Ready, steady...
+
+[sandwasp]
+name = Red-banded sand wasp
+short = Sand wasp
+latin = Ammophila sabulosa
+size = 15 to 25 mm
+where = Heaths, dunes and other sandy places
+when = June to September, in sunshine
+food = Nectar; her young get caterpillars
+fact = When her nest is full, she shuts the door with little stones, puts sand on top and scatters bits of plants over it. Now nobody can find it.
+hint = Look for a very thin waist on the warm sand.
+hello = A waist like a thread, and a red band around her tail!
+
+[studdedblue]
+name = Silver-studded blue
+short = Studded|blue
+latin = Plebejus argus
+size = wingspan 26 to 32 mm
+where = Heaths, dunes and chalk hills with short plants
+when = June to August, by day
+food = Nectar; the young eat heather and gorse
+fact = As a caterpillar it had bodyguards! Ants kept watch over it, day after day, and it paid them with sweet drops from its back.
+hint = Look low over the heather. It never flies far.
+hello = Blue above, and silver studs below: a male!
+
+[potterwasp]
+name = Heath potter wasp
+short = Potter|wasp
+latin = Eumenes coarctatus
+size = 9 to 15 mm
+where = Heaths with clay and water close by
+when = May to October, in warm weather
+food = Nectar; her young get small caterpillars
+fact = She makes real little pots of clay! It takes her two or three hours and about 25 balls of mud. Then she lays one single egg in it.
+hint = Look for tiny round pots on the gorse and the heather.
+hello = Black and yellow, round behind, and with mud in her jaws.
+
+[bluewing]
+name = Blue-winged grasshopper
+short = Blue-wing
+latin = Oedipoda caerulescens
+size = 15 to 28 mm
+where = Warm, dry, stony ground with few plants
+when = July to October, most in late summer
+food = Grass and other small plants
+fact = When it jumps, it opens bright blue wings. It lands, shuts them, and the blue is gone! And everybody goes on looking for something blue.
+hint = Walk slowly over the bare stones and watch your feet.
+hello = You are a stone. No, wait. You are a stone with blue wings!
+
+[grayling]
+name = Grayling
+short = Grayling
+latin = Hipparchia semele
+size = wingspan 51 to 62 mm
+where = Heaths, dunes and old quarries with bare ground
+when = July to September, by day
+food = Nectar of heather and thistles; the young eat grass
+fact = It lands, shuts its wings, tucks the front pair away, and there is no butterfly any more. Only bark, or sand, or stone.
+hint = Look at the pine trunk. Look again. Look at the stones too.
+hello = Bark, bark, bark, eye spot. Found you!
+
+[velvetant]
+name = Large velvet ant
+short = Velvet|ant
+latin = Mutilla europaea
+size = 10 to 15 mm
+where = Sandy paths on heaths; also chalk hills and woods
+when = May to August, in the warmth
+food = The young grow up in bumblebee nests
+fact = It is not an ant. It is a wasp without wings! And if somebody annoys her, she squeaks.
+hint = Look for something red that runs over the sand. No hands!
+hello = Red, black and furry, with no wings at all: a female.
+
+[mantis]
+name = Praying mantis
+short = Mantis
+latin = Mantis religiosa
+size = 50 to 80 mm
+where = Warm, dry meadows with long grass and bushes
+when = Late July to October
+food = Grasshoppers, flies and other insects
+fact = A mantis has only one ear, and that ear is in the middle of its chest! It is a good one, too: it can hear the bats hunting.
+hint = Look at the grass stems, one by one. One of them looks back.
+hello = It turns its head and looks right at you. Hello up there!
+egg = 100 to 200 eggs in a packet of foam. The foam sets hard and lasts all winter.
+larva = They hatch in May: tiny mantises without wings, but they can hunt already.
+pupa = No pupa! It sheds its skin again and again. After the last time it has wings.
+larva_food = small flies
+time = A winter in the egg, one summer to grow
+
+[fieldcricket]
+name = Field cricket
+short = Field|cricket
+latin = Gryllus campestris
+size = 17 to 26 mm
+where = Dry, sunny meadows and heaths with short grass
+when = April to August
+food = Grass, leaves and roots
+fact = In front of his burrow he keeps a small, tidy stage. There he sits and sings with his wings, and you can hear him 100 metres away.
+hint = Follow the song, then tickle him out with a grass stem.
+hello = Big black head, short wings, and he cannot fly: a singer!
+
+[gardentiger]
+name = Garden tiger
+short = Garden|tiger
+latin = Arctia caja
+size = wingspan 50 to 78 mm
+where = Heaths, dunes, meadows, river banks and gardens
+when = July and August, by night
+food = The young eat nettles, docks and dandelions
+fact = Brown and white on top, that is the coat. Annoy it, and it shows the lining: bright orange with blue spots! It means: I taste horrid.
+hint = Go round the gorse with your lantern in July.
+hello = Brown and white like a giraffe, and so furry. Nice coat!
+egg = Pale green, many together on a leaf. They hatch after about 10 to 14 days.
+larva = The woolly bear! Black with long fur, up to 6 cm, and quick on its feet.
+pupa = In a thin cocoon of silk near the ground. The moth comes out in 3 or 4 weeks.
+larva_food = dandelion leaves
+time = A year; the winter as a small woolly bear
+
+[antlion]
+name = Suffolk antlion
+short = Antlion
+latin = Euroleon nostras
+size = 30 mm; wingspan 70 mm
+where = Dry, loose sand that the rain cannot reach
+when = June to September, by night
+food = The young eat ants
+fact = Its young digs a funnel in the sand and hides at the bottom. If an ant tries to climb out again, it throws sand at it!
+hint = Look near the pine after dark. It flies softly and slowly.
+hello = Four long, spotted wings. Were you really that little monster?
+egg = The mother lays her eggs one by one in the sand.
+larva = Round, hairy, with huge jaws. It walks backwards and digs funnels.
+pupa = In a round ball of silk and sand under the ground. About one month.
+larva_food = ants
+time = About two years, nearly all of it in the sand

@@ -1,0 +1,12 @@
+# id = name (16) | what it does (80) | effect
+bigcrowd = Big crowd | Every third round it gets 1 nerve back. | nest
+sunnywall = Sunny wall | Resting by day warms it by 1 more. | sunny
+motorwings = Motor wings | Never too cold to fly: its first speed move costs nothing. | springy
+paperhouse = Paper house | Every third round it gets 1 nerve back. | nest
+sunflyer = Sun flyer | Resting by day warms it by 1 more. | sunny
+curvedpincers = Curved pincers | Who touches it with a strength move loses 1 warmth. | careful
+loosescales = Loose scales | Strength moves against it do 1 less. | tiny
+nightowl = Out at night | In the dark its speed moves do 1 more. | warmup
+kneeears = Ears on its legs | It sees through every bluff. | keeneyes
+looselegs = Loose legs | The first strength move against it stops short. | wasplike
+redlining = Red lining | Its first display in a show scares 1 more. | drowsy

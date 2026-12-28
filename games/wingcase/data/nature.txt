@@ -1,0 +1,129 @@
+# What each species does in the game. The words are in text/en/species.txt; the sources in docs/sources.md.
+# hours: day dusk night. plants: the map objects it sits on. shy: 1 (calm) .. 5 (gone at once). often: how readily it turns up.
+# catch: style speed(px/16 per frame) rest(frames) ring(radius px). show: sun or moon (when it feels at home), nerve, trait, four moves
+# (the fourth is learnt with the first heart). reared: the stage it is found at (egg or larva) and three foods, the right one first.
+[ladybird]
+hours = day
+plants = nettle_fly
+shy = 1
+often = 8
+catch = crawl 10 50 30
+show = sun 5 bitter
+moves = colours shove playdead bitterdrop
+reared = egg | Greenfly | Grass | Honey
+[peacock]
+hours = day
+plants = knapweed buddleia
+shy = 3
+often = 8
+catch = flutter 20 60 30
+show = sun 6 drowsy
+moves = eyeflash flutter hiss deadleaf
+reared = larva | Nettle leaves | Oak wood | Rose petals
+[grasshopper]
+hours = day
+plants = longgrass
+shy = 2
+often = 8
+catch = hop 40 70 30
+show = sun 6 springy
+moves = hop kick song bigjump
+[bumblebee]
+hours = day
+plants = clover
+shy = 1
+often = 8
+catch = hover 16 50 32
+show = sun 7 furry
+moves = barge legup shiver beeline
+[hoverfly]
+hours = day
+plants = hogweed
+shy = 2
+often = 8
+catch = dart 44 55 30
+show = sun 6 wasplike
+moves = hover stripes dart waspact
+[burnet]
+hours = day
+plants = knapweed trefoil
+shy = 1
+often = 8
+catch = flutter 13 60 32
+show = sun 5 bitter
+moves = redspots drift hold cyanide
+[froghopper]
+hours = day dusk
+plants = foamgrass
+shy = 2
+often = 8
+catch = hop 60 80 28
+show = sun 5 tiny
+moves = superjump sidestep coats ram
+[chafer]
+hours = day
+plants = roses
+shy = 1
+often = 8
+catch = crawl 14 40 30
+show = sun 5 armour
+moves = shove shine closedflight burrow
+[dragonfly]
+hours = day
+plants = reeds
+shy = 4
+often = 8
+catch = patrol 24 40 34
+show = sun 5 keeneyes
+moves = basket zip mypatch backwards
+reared = larva | Tadpoles | Pond weed | Nectar
+[skater]
+hours = day dusk
+plants = lily
+shy = 2
+often = 8
+catch = dart 34 45 30
+show = sun 6 ripples
+moves = row wavelets grab longleap
+[cricket]
+hours = dusk night
+plants = bramble
+shy = 3
+often = 8
+catch = hop 44 90 30
+show = moon 5 leafgreen
+moves = longsong nip leap stillgreen
+[glowworm]
+hours = night
+plants = longgrass
+shy = 1
+often = 8
+catch = crawl 7 80 28
+show = moon 6 coldlight
+moves = glow nudge tuckin beacon
+[hawkmoth]
+hours = dusk night
+plants = honeysuckle
+shy = 3
+often = 8
+catch = hover 30 40 30
+show = moon 7 warmup
+moves = zoom bump pinkflash shiver
+reared = larva | Willowherb | Greenfly | Rose petals
+[stag]
+hours = dusk night
+plants = old_oak
+shy = 1
+often = 8
+catch = crawl 12 46 34
+show = moon 6 armour
+moves = jawgrip rearup throw standfirm
+reared = larva | Rotting oak wood | Nettle leaves | Honey
+[bombardier]
+hours = day dusk night
+plants = stone
+shy = 3
+often = 8
+catch = scuttle 34 30 30
+show = moon 5 careful
+moves = spray scuttle nipper warnpop

@@ -1,0 +1,146 @@
+[demoiselle]
+name = Banded demoiselle
+short = Demoiselle
+latin = Calopteryx splendens
+size = about 45 mm
+where = Slow streams, rivers and canals with plants on the bank
+when = May to September, in sunshine
+food = Small flies and other flying insects
+fact = To please a female he goes boating: he drops onto the stream and floats along with open wings, to show her a good place for her eggs.
+hint = Look for dark blue wings over the irises, in the sun.
+hello = Blue as metal, and a wide dark band on every wing: a male!
+
+[mayfly]
+name = Green drake mayfly
+short = Mayfly
+latin = Ephemera danica
+size = 15 to 25 mm
+where = Clean rivers and lakes with sand or gravel on the bed
+when = April to September, most in May and June
+food = Grown ones never eat; the young eat scraps in the water
+fact = It gets its wings twice! A day or two after its first flight it slips out of its skin once more, wings and all. No other insects do that.
+hint = Look over the meadowsweet, quite close to the water.
+hello = Three long tails, and wings that stand up like a sail.
+egg = The mother dips her tail into the water, and there she leaves her eggs.
+larva = It digs a tunnel in the river bed and lives in it. It can grow to 3 cm.
+pupa = No pupa! It leaves the water with dull wings, then sheds its skin again and shines.
+larva_food = scraps of dead plants
+time = One to three years, mostly under water
+
+[caddis]
+name = Caddis fly
+short = Caddis fly
+latin = Limnephilus lunatus
+size = 10 to 15 mm
+where = Streams, ponds, lakes and marshes
+when = May to November, at dusk and by night
+food = The young eat dead leaves and water plants
+fact = Its young builds a house and wears it, stuck together with silk that holds under water. An artist gave some gold and pearls: they built with those!
+hint = Wait by the alders until the light fades.
+hello = A moth with a roof? No. Anglers call this one the cinnamon sedge.
+egg = Many together in a clump of clear jelly, near the water or in it.
+larva = A soft body in a strong house: a tube of leaf bits, which it drags about.
+pupa = It locks its house and changes inside. Then it bites its way out and swims up.
+larva_food = dead leaves
+time = About a year, nearly all of it under water
+
+[divingbeetle]
+name = Great diving beetle
+short = Diving|beetle
+latin = Dytiscus marginalis
+size = 27 to 35 mm
+where = Ponds and slow water with plenty of plants
+when = All year; it flies by night
+food = Water insects, tadpoles and even small fish
+fact = It dives like a diver with an air bottle. It pokes its tail end out of the water, fills the space under its wing cases with air, and off it goes.
+hint = Dip the net among the water plants after sunset.
+hello = A male! He has round suction pads on his front feet.
+
+[waterscorpion]
+name = Water scorpion
+short = Water|scorpion
+latin = Nepa cinerea
+size = 17 to 25 mm without tail
+where = The shallow edges of ponds, lakes and slow streams
+when = All year
+food = Water insects, tadpoles and tiny fish
+fact = That long tail is not a sting. It is a snorkel! The water scorpion holds the tip out of the water and breathes, while it waits for dinner.
+hint = Dip the net where the water is shallow and full of plants.
+hello = Flat and brown like a dead leaf, with front legs made for grabbing.
+
+[backswimmer]
+name = Common backswimmer
+short = Back-|swimmer
+latin = Notonecta glauca
+size = 13 to 16 mm
+where = Ponds, ditches, canals and even water butts
+when = All year
+food = Insects, tadpoles and small fish
+fact = It swims on its back all its life, and rows with two long legs. It can fly too! On warm days it moves from one pond to the next.
+hint = Dip the net by day. Let nobody hold it: its beak hurts!
+hello = Belly up, silver with air, and two long legs like oars.
+
+[stonefly]
+name = Large stonefly
+short = Stonefly
+latin = Dinocras cephalotes
+size = up to 30 mm
+where = Cold, fast, clean streams with a stony bed
+when = Late spring and early summer
+food = The young hunt water insects; grown ones hardly eat
+fact = Stoneflies send messages with their tail ends! One drums on the ground, and somewhere on the bank another one feels it and drums back.
+hint = Search the wet stones, right beside the wild water.
+hello = Dark head, dark collar, and wings folded flat along its back.
+
+[whirligig]
+name = Whirligig beetle
+short = Whirligig
+latin = Gyrinus substriatus
+size = 5 to 7 mm
+where = On top of the water, on ponds and slow rivers
+when = All year, most from spring to autumn
+food = Small insects that fall on the water
+fact = Its eyes are cut in two! One half looks up into the air, the other half looks down into the water, both at the same time.
+hint = Watch the quiet corner of the stream for tiny whirling dots.
+hello = Small, black and shiny. It stops whirling just to look at you.
+
+[goldenring]
+name = Golden-ringed dragonfly
+short = Golden|ring
+latin = Cordulegaster boltonii
+size = 74 to 84 mm
+where = Small streams on moors and heaths and in the hills
+when = May to September, by day
+food = Large insects, even wasps, beetles and dragonflies
+fact = For up to five years it is a hairy hunter, buried in the bed of the stream. And then it has one single summer in the air.
+hint = Wait by the rushes along the stream on a fine day.
+hello = Black with golden rings, all the way down that very long body!
+
+[muskbeetle]
+name = Musk beetle
+short = Musk|beetle
+latin = Aromia moschata
+size = 13 to 35 mm
+where = Wet woods and river banks with old willows
+when = June to August, by day
+food = Pollen and tree sap; the young eat willow wood
+fact = Scare it, and it smells like perfume! It gives off a scent like musk, which people once put into their perfumes. So that is its name.
+hint = Look on the trunks of the old willows by day.
+hello = Shining green, with feelers longer than all of him: a male!
+
+[poplarhawk]
+name = Poplar hawk-moth
+short = Poplar|hawk-moth
+latin = Laothoe populi
+size = wingspan 65 to 90 mm
+where = Woods, gardens, heaths and fens with poplars or willows
+when = May to August, by night
+food = Grown ones never eat; the young eat poplar and willow
+fact = It wears its wings the wrong way round! The back pair sticks out in front of the front pair, and so it looks like a bunch of dead leaves.
+hint = Shine your lantern on the trunk of the poplar.
+hello = Big, grey and quite still. Is that a moth or a few old leaves?
+egg = Round, pale green and glossy, on the underside of a leaf. Hatches in 1 or 2 weeks.
+larva = Fat and bright green, with slanting yellow stripes and a spike on its tail.
+pupa = It climbs down from the tree and spends the winter just under the ground.
+larva_food = poplar leaves
+time = Nearly a year, with the winter as a pupa

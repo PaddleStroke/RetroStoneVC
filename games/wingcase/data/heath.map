@@ -1,0 +1,398 @@
+# The red heath and its sand pit (orders: see meadow.map; gap, gate, camp, title, swap: tools/world.py).
+# One loop: the stream's gate (north-west), the heather, the shepherd's lawn (north-east), the town road (east), the pit (south-east),
+# the drygrass, the bog (south-west), the pine ridge (west). The camp stands in the middle, a way leads to it from every side.
+size 80 60
+zone outside 0 0 80 60
+gap 10,0 10,2 76,28 78,28
+# ---- the bog
+blob water 12 47 7 4.4 7
+blob water 19 51 3.4 2.4 3
+# ---- the bare ground under the ways
+blob sand 22 11 4.6 2.8 3
+blob sand 8 28 5.4 4.2 8
+blob sand 34 43 6 4.4 5
+blob sand 60 27 6.6 3.8 12
+blob sand 44 8 3.4 2.4 14
+blob sand 42 47 5 4 6
+blob lawn 63 11 12 7 4
+blob lawn 34 21 9.6 4.4 9
+# ---- the pit
+rect cobble 54 38 66 54
+rect cobble 48 40 73 54
+rect cobble 44 42 75 53
+rect grass 44 53 49 54
+rect grass 72 52 75 54
+# ---- ways
+line path 2 10,0 10,7 14,13 24,14 33,12 44,13 52,17 62,19 69,22 71,28 79,28
+line path 2 14,13 17,21 14,30 18,36 22,41 22,48 30,50 38,48 42,46
+line path 2 71,28 66,33 56,33 47,34 42,39 41,47
+line path 2 17,21 26,24 34,25 43,22 51,17
+line path 2 34,25 37,32 42,38
+line path 2 38,12 38,7
+line path 2 60,18 60,15 66,10
+line path 2 19,37 11,40
+border pinewood 0 0 80 60 2
+# ---- the pit's walls and what works in it
+run cliff 54 66 36
+run cliff 48 53 38
+run cliff 67 71 38
+run cliff 44 47 40
+run cliff 72 75 40
+col fence_v 44 42 44
+col fence_v 44 50 55
+obj warnsign 43 41
+obj digger 60 41
+obj sandheap 66 41
+obj sandheap 68 42
+obj sandheap 56 39
+obj sandheap 72 50
+obj ramp 54 47
+obj motorbike 50 50
+# ---- the camp
+obj camp 28 19
+obj jar_table 32 20
+obj showstump 38 18
+obj noticeboard 41 19
+obj signpost 36 22
+# ---- the shepherd
+obj hut 65 5
+obj sheep 60 9
+obj sheep_graze 64 14
+obj sheep 68 13
+obj sheep_graze 57 14
+obj sheep 71 10
+# ---- the stones
+obj standingstone 24 30
+obj standingstone 30 29
+obj standingstone 32 34
+obj standingstone 25 36
+# ---- six doors
+obj burrow 56 10
+swap door1 - 57 10 doorflag
+obj doorhole 22 12
+swap door2 - 23 12 doorflag
+obj doorhole 34 43
+swap door3 - 35 43 doorflag
+obj sandbank 59 25
+swap door4 - 62 26 doorflag
+obj antpit 9 28
+swap door5 - 10 28 doorflag
+obj gorse 44 28
+swap door6 - 46 29 doorflag
+thing door1 56 10
+thing door2 22 12
+thing door3 34 43
+thing door4 59 26
+thing door4 60 26
+thing door4 61 26
+thing door5 9 28
+thing door6 44 29
+thing door6 45 29
+# ---- the gate to the town
+swap open gate_shut 73 27 gate_open
+gate stream 10 2 76 57
+gate stream 11 2 77 57
+gate town 77 28 5 30
+gate town 77 29 5 31
+# ---- people
+npc heather all 61 12 down
+npc thrift all 45 44 left
+npc broom all 53 49 right
+start 10 6
+camp 33 22
+title 34 20
+thing bed 29 21
+thing bed 29 20
+thing jars 32 21
+thing jars 33 21
+thing jars 34 21
+thing tour 41 20
+# ---- the wood's edge comes in here and there
+obj pinewood 4 4
+obj pinewood 6 4
+obj pinewood 4 6
+obj pinewood 4 8
+obj pinewood 14 4
+obj pinewood 16 4
+obj pinewood 26 4
+obj pinewood 28 4
+obj pinewood 30 4
+obj pinewood 28 6
+obj pinewood 48 4
+obj pinewood 50 4
+obj pinewood 50 6
+obj pinewood 74 4
+obj pinewood 72 4
+obj pinewood 74 6
+obj pinewood 74 18
+obj pinewood 74 20
+obj pinewood 72 20
+obj pinewood 74 34
+obj pinewood 74 36
+obj pinewood 72 36
+obj pinewood 74 16
+obj pinewood 74 30
+obj pinewood 58 4
+obj pinewood 60 4
+obj pinewood 20 54
+obj pinewood 18 54
+obj pinewood 4 34
+obj pinewood 4 36
+obj pinewood 4 38
+obj pinewood 4 40
+obj pinewood 6 38
+obj pinewood 4 54
+obj pinewood 6 54
+obj pinewood 4 52
+obj pinewood 26 54
+obj pinewood 28 54
+obj pinewood 42 54
+obj pinewood 40 54
+# ---- the pine ridge
+obj pinetrunk 8 24
+obj pinetrunk 4 26
+obj pinetrunk 5 11
+obj pinetrunk 9 14
+obj pinetrunk 11 18
+obj pinetrunk 5 18
+obj pinetrunk 11 31
+obj pinetrunk 6 32
+obj pinetrunk 13 33
+obj pinetrunk 4 14
+obj antpit 6 30
+obj antpit 11 28
+obj antpit 5 24
+obj barestone 12 26
+patch bilberry 7 17 3 3 45 3
+patch bilberry 12 24 2 2 50 4
+patch bilberry 9 36 4 2 45 5
+patch bilberry 6 9 2 2 45 6
+obj stump 8 22
+obj rock 8 8
+# ---- pines elsewhere
+obj pinetrunk 46 6
+obj pinetrunk 19 25
+obj pinetrunk 54 21
+obj pinetrunk 67 23
+obj pinetrunk 23 51
+obj pinetrunk 71 14
+obj pinetrunk 51 29
+obj birch 33 6
+obj birch 36 4
+obj birch 18 41
+obj birch 7 38
+obj birch 40 27
+# ---- heather in drifts
+patch heather_pink 24 7 5 2 16 211
+patch heather_white 24 7 5 2 7 311
+patch heather 24 7 5 2 52 11
+patch heather_pink 20 8 3 2 16 212
+patch heather_white 20 8 3 2 7 312
+patch heather 20 8 3 2 52 12
+patch heather_pink 19 6 3 1 60 13
+patch heather 33 10 4 1 58 14
+patch heather 42 11 3 1 58 15
+patch heather_pink 47 11 3 2 16 216
+patch heather_white 47 11 3 2 7 316
+patch heather 47 11 3 2 52 16
+patch heather_pink 45 11 3 1 60 17
+patch heather_pink 21 18 3 3 16 218
+patch heather_white 21 18 3 3 7 318
+patch heather 21 18 3 3 52 18
+patch heather_pink 24 17 4 2 16 219
+patch heather_white 24 17 4 2 7 319
+patch heather 24 17 4 2 52 19
+patch heather_white 20 16 2 1 50 20
+patch heather_pink 47 26 4 3 16 221
+patch heather_white 47 26 4 3 7 321
+patch heather 47 26 4 3 52 21
+patch heather_pink 50 24 3 3 16 222
+patch heather_white 50 24 3 3 7 322
+patch heather 50 24 3 3 52 22
+patch heather_pink 53 27 3 3 60 23
+patch heather_pink 43 25 3 2 16 224
+patch heather_white 43 25 3 2 7 324
+patch heather 43 25 3 2 52 24
+patch heather_pink 28 32 5 3 16 225
+patch heather_white 28 32 5 3 7 325
+patch heather 28 32 5 3 52 25
+patch heather_pink 23 28 4 2 16 226
+patch heather_white 23 28 4 2 7 326
+patch heather 23 28 4 2 52 26
+patch heather_pink 30 36 4 3 55 27
+patch heather_pink 22 34 2 4 16 228
+patch heather_white 22 34 2 4 7 328
+patch heather 22 34 2 4 52 28
+patch heather_white 28 38 3 1 45 29
+patch heather_pink 46 31 4 2 16 230
+patch heather_white 46 31 4 2 7 330
+patch heather 46 31 4 2 52 30
+patch heather_pink 43 34 2 2 60 31
+patch heather_pink 60 21 5 2 16 232
+patch heather_white 60 21 5 2 7 332
+patch heather 60 21 5 2 52 32
+patch heather_pink 65 24 3 2 60 33
+patch heather_pink 60 35 6 1 16 234
+patch heather_white 60 35 6 1 7 334
+patch heather 60 35 6 1 52 34
+patch heather 51 36 3 1 58 35
+patch heather_white 67 35 2 1 60 36
+patch heather_pink 54 13 3 2 16 237
+patch heather_white 54 13 3 2 7 337
+patch heather 54 13 3 2 52 37
+patch heather_pink 27 45 2 2 58 38
+patch heather_pink 25 43 2 3 16 239
+patch heather_white 25 43 2 3 7 339
+patch heather 25 43 2 3 52 39
+# ---- gorse, juniper
+obj gorse 27 8
+obj gorse 17 9
+obj gorse 49 28
+obj gorse 41 31
+obj gorse 57 22
+obj gorse 66 27
+obj gorse 34 38
+obj gorse 20 30
+obj gorse 51 9
+obj gorse 25 46
+obj gorse 69 19
+obj gorse 74 22
+patch juniper 53 7 2 3 25 41
+patch juniper 16 26 1 3 25 42
+patch juniper 68 32 4 1 40 43
+patch juniper 37 28 1 3 30 44
+# ---- dry grass
+patch drygrass 34 53 5 2 75 51
+patch drygrass 38 51 3 1 70 52
+patch drygrass 42 51 2 2 70 53
+patch drygrass 30 46 2 2 60 54
+patch drygrass 64 30 4 2 60 55
+patch drygrass 56 31 3 1 70 56
+patch drygrass 38 16 5 1 65 57
+patch drygrass 54 17 2 1 60 58
+patch drygrass 20 45 1 3 60 59
+# ---- the bog
+patch cottongrass 12 42 6 1 45 61
+patch cottongrass 19 48 2 1 70 62
+patch cottongrass 14 53 5 1 55 63
+patch cottongrass 6 44 1 2 60 64
+patch bilberry 16 54 3 1 50 65
+# ---- sand and stones
+obj sandpatch 27 11
+obj sandpatch 39 40
+obj sandpatch 48 32
+obj sandpatch 17 33
+obj sandpatch 69 28
+obj sandpatch 52 15
+obj sandpatch 32 46
+obj barestone 20 10
+obj barestone 43 7
+obj barestone 45 10
+obj barestone 32 41
+obj barestone 37 45
+obj barestone 57 28
+obj barestone 63 28
+obj barestone 40 45
+obj sandbank 42 5
+obj sandbank 31 39
+obj sandbank 69 51
+obj rock 45 53
+obj rock 36 9
+obj stone 64 26
+obj stone 36 42
+# ---- burrows
+obj burrow 59 7
+obj burrow 68 11
+obj burrow 70 8
+obj burrow 66 15
+obj burrow 31 17
+obj burrow 40 22
+# ---- the shepherd's fence
+obj fence_post 53 6
+col fence_v 53 7 11
+obj fence_post 53 12
+obj bench 39 5
+# ---- in the pit: a second step of sand, heaps, the riders' round, the first gorse
+run cliff 62 65 46
+run cliff 66 71 48
+obj cliff_l 60 48
+obj cliff_r 61 48
+obj sandheap 73 43
+obj sandheap 70 44
+obj sandheap 48 42
+obj gorse 73 46
+obj gorse 58 38
+obj gorse 46 50
+obj stone 52 46
+obj stone 56 45
+obj stone 58 49
+obj stone 56 52
+obj stone 51 53
+obj stone 48 48
+obj rock 63 52
+obj barestone 65 50
+obj barestone 60 51
+obj barestone 50 43
+obj barestone 63 39
+obj stone 64 39
+# ---- the fold
+obj fence_post 56 17
+row fence_h 57 59 17
+obj fence_post 62 17
+row fence_h 63 69 17
+obj fence_post 70 17
+obj stone 72 8
+obj rock 55 6
+patch cottongrass 73 12 1 2 40 91
+# ---- the young ones
+obj drygrass 36 52
+obj bilberry 13 22
+young mantis 36 52
+young gardentiger 13 22
+young antlion 11 28
+# ---- things to look at
+obj signpost 13 8
+obj signpost 73 24
+obj gorse 74 25
+obj signpost 14 37
+obj bench 9 41
+thing sign_heath 13 9
+thing sign_cross 36 23
+thing sign_tothetown 73 25
+thing sign_bog 14 38
+thing sign_pit 43 42
+thing look_stones 24 32
+thing look_stones 25 32
+thing look_stones 30 31
+thing look_stones 31 31
+thing look_stones 32 36
+thing look_stones 33 36
+thing look_stones 25 38
+thing look_stones 26 38
+thing look_hut 66 8
+thing look_sheep 60 9
+thing look_sheep 64 14
+thing look_sheep 68 13
+thing look_sheep 57 14
+thing look_sheep 71 10
+thing look_digger 60 43
+thing look_digger 61 43
+thing look_digger 62 43
+thing look_digger 63 43
+thing look_bike 50 50
+thing look_bike 51 50
+# ---- round the camp, in the bog
+obj juniper 27 16
+obj juniper 26 18
+obj heather_white 31 19
+obj bilberry 27 21
+obj bench 28 15
+obj stone 35 19
+obj birch 43 14
+obj rock 11 45
+obj stone 9 48
+obj birch 9 51
+obj juniper 5 49
+obj rock 21 52
+thing sign_shut 73 28
+thing sign_shut 73 29
