@@ -414,9 +414,21 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
     free(b);
 }
 
+/* a level's tile: its regions, no star yet */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    sbx_puz p;
+    bench_geo g = {0};
+    uint8_t *b = sbx_decode(sbx_levels[level], &p) ? bench_mini_open(&g, p.n, size) : NULL;
+    if (!b) return;
+    paint_board(b, g.w, g.fr, &p, (float)g.cs, g.ox, g.oy);
+    bench_mini_close(&g, b, size, rgba);
+}
+
 static const game starbattle_game = {
     .id = "starbattle", .order = 416, .variants = SBX_VARIANTS,
-    .levels = SBX_STAGES, .chapters = SBX_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
+    .levels = SBX_STAGES, .chapters = SBX_CHAPTERS, .chapter_icon = chapter_icon, .level_thumb = level_thumb,
+    .start_random = start_random,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .players = 1u << 1,

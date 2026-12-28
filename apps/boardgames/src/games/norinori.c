@@ -81,17 +81,7 @@ static void dot_pic(int size, uint8_t *o)
 static void paint_grid(const bench_geo *g, const nrn_puzzle *p, uint8_t *o)
 {
     bench_paint_grid(g, o);
-    int n = p->n, q = g->cs;
-    float t = fmaxf(2, 0.09f * q), x0 = g->ox, y0 = g->oy, x1 = x0 + n * q, y1 = y0 + n * q;
-    for (int c = 0; c < n * n; c++) {           /* each wall a little longer, to meet the next; never past the rim */
-        float x = g->ox + c % n * q, y = g->oy + c / n * q;
-        if (c % n < n - 1 && p->region[c] != p->region[c + 1])
-            puz_ink_rect(o, g->w, g->h, x + q - t / 2, fmaxf(y0, y - t / 2), x + q + t / 2, fminf(y1, y + q + t / 2),
-                         PUZ_INK, 0.9f);
-        if (c / n < n - 1 && p->region[c] != p->region[c + n])
-            puz_ink_rect(o, g->w, g->h, fmaxf(x0, x - t / 2), y + q - t / 2, fminf(x1, x + q + t / 2), y + q + t / 2,
-                         PUZ_INK, 0.9f);
-    }
+    bench_walls(g, p->region, fmaxf(2, 0.09f * g->cs), o);
 }
 
 static void paint_board(const bench_geo *g, uint8_t *o) { paint_grid(g, &G.p, o); }
@@ -420,13 +410,26 @@ static void chapter_icon(int chapter, int size, uint8_t *rgba)
     paint_puzzle(&p, T.sol, 0, size, (int)(0.92f * size), 1, rgba);
 }
 
+/* a level's tile: its regions, their walls thick, for they are all that tells one level from another */
+static void level_thumb(int level, int size, uint8_t *rgba)
+{
+    nrn_puzzle p;
+    bench_geo g = {0};
+    uint8_t *b = nrn_decode(nrn_levels[level], &p) ? bench_mini_open(&g, p.n, size) : NULL;
+    if (!b) return;
+    bench_paint_grid(&g, b);
+    bench_walls(&g, p.region, fmaxf(3, 0.12f * g.cs), b);
+    bench_mini_close(&g, b, size, rgba);
+}
+
 static const game norinori_game = {
     .id = "norinori", .order = 428, .variants = NRN_VARIANTS,
     .thumb = thumb, .token = token, .start = start, .layout = layout, .draw = draw,
     .press = press, .motion = motion, .release = release, .undo = undo, .turn = turn, .status = status,
     .bar = bar, .script = script, .busy = busy, .key = key, .players = 1u << 1,
     .axes = {NRN_SIZES, 3}, .axis_pic = {size_pic, NULL},
-    .levels = NRN_LEVELS, .chapters = NRN_CHAPTERS, .chapter_icon = chapter_icon, .start_random = start_random,
+    .levels = NRN_LEVELS, .chapters = NRN_CHAPTERS, .chapter_icon = chapter_icon, .level_thumb = level_thumb,
+    .start_random = start_random,
     .score = score, .level_stars = stars, .fill = 1, .tools = TOOLS,
 };
 REGISTER_GAME(norinori_game)

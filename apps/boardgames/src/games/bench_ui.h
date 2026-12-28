@@ -245,6 +245,64 @@ static inline void bench_stain(const bench_geo *g, uint8_t *o, int c, float k)
     bench_shade(o, g->w, g->h, x + in, y + in, x + g->cs - in, y + g->cs - in, k);
 }
 
+/* the walls between the regions of a puzzle (each cell's region, row by row) in thick ink, t wide, over the grid's
+ * lines: each a little longer, to meet the next; never past the rim */
+static inline void bench_walls(const bench_geo *g, const uint8_t *region, float t, uint8_t *o)
+{
+    int n = g->cols, m = g->rows, q = g->cs;
+    float x0 = g->ox, y0 = g->oy, x1 = x0 + n * q, y1 = y0 + m * q;
+    for (int c = 0; c < n * m; c++) {
+        float x = g->ox + c % n * q, y = g->oy + c / n * q;
+        if (c % n < n - 1 && region[c] != region[c + 1])
+            puz_ink_rect(o, g->w, g->h, x + q - t / 2, fmaxf(y0, y - t / 2), x + q + t / 2, fminf(y1, y + q + t / 2),
+                         PUZ_INK, 0.9f);
+        if (c / n < m - 1 && region[c] != region[c + n])
+            puz_ink_rect(o, g->w, g->h, fmaxf(x0, x - t / 2), y + q - t / 2, fminf(x1, x + q + t / 2), y + q + t / 2,
+                         PUZ_INK, 0.9f);
+    }
+}
+
+/* ---- a level's tile (game.level_thumb): the start of a puzzle, readable at a third of a finger's width ----------- */
+/* an n x n grid (its clues' room lm, tm, rm, bm set before) laid out as big as a size x size tile allows, with a thin
+ * frame; its plank's picture, cleared, to paint into (NULL: too small), then for bench_mini_close */
+static inline uint8_t *bench_mini_open(bench_geo *g, int n, int size)
+{
+    float cw = n + g->lm + g->rm, ch = n + g->tm + g->bm;
+    g->cols = g->rows = n;
+    g->fr = (int)fmaxf(1, size * BENCH_FRAME);
+    g->cs = n < 1 ? 0 : (int)((size - 2 * g->fr) / fmaxf(cw, ch));
+    if (g->cs < 3) return NULL;
+    g->w = (int)(cw * g->cs) + 2 * g->fr;
+    g->h = (int)(ch * g->cs) + 2 * g->fr;
+    g->ox = g->fr + floorf(g->lm * g->cs);
+    g->oy = g->fr + floorf(g->tm * g->cs);
+    return calloc((size_t)g->w * g->h, 4);
+}
+
+/* the picture set in the tile's middle, and freed */
+static inline void bench_mini_close(const bench_geo *g, uint8_t *b, int size, uint8_t *rgba)
+{
+    art_blend(rgba, size, size, b, g->w, g->h, (size - g->w) / 2, (size - g->h) / 2);
+    free(b);
+}
+
+/* a number given in the cell c: bench_mini in its middle */
+static inline void bench_mini_cell(const bench_geo *g, uint8_t *o, int size, int c, int value, const uint8_t rgb[3])
+{
+    bench_mini(o, g->w, g->h, size, value, g->ox + (c % g->cols + 0.5f) * g->cs, g->oy + (c / g->cols + 0.5f) * g->cs,
+               (float)g->cs, rgb);
+}
+
+/* a row's or a column's count beside the grid (q: a cell; below 0: not told): its digits, or where they would be too
+ * small to read, a short bar */
+static inline void bench_mini_count(uint8_t *o, int w, int h, int size, int value, float cx, float cy, float q,
+                                    const uint8_t rgb[3])
+{
+    if (value < 0) return;
+    if (q >= BENCH_MINI_DIGIT * size) puz_digits(o, w, h, value, cx, cy, 0.7f * q, rgb, 1, 1);
+    else puz_ink_rect(o, w, h, cx - 0.2f * q, cy - 0.09f * q, cx + 0.2f * q, cy + 0.09f * q, BENCH_MINI_INK, 0.8f);
+}
+
 static inline void bench_cell_xy(const bench_geo *g, int c, float *x, float *y)   /* a cell's top left corner */
 {
     *x = g->gx + (float)(c % g->cols) * g->cs;
