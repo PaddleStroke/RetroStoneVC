@@ -1,0 +1,18 @@
+# Save states (tools/state_audit.py): the mutable statics that are NOT saved, and why.
+# Everything else is registered in the game's state functions (main.c game_state(), draw.c draw_state(),
+# the house kit's hu_state() and ha_state()).
+main.snd_buf        sound_init(): the synthesis buffer (the samples are made at start-up, not saved)
+main.SV             the battery save's copy (levels done, calves, times): stays in the .srm, a state never takes it back
+main.text_buf       scratch: a level's text or the bot's routes while they are parsed
+draw.r_top          per frame: what the raster needs, set by draw_frame before every picture: the sky's colours
+draw.r_low          ... the same
+draw.r_deck         ... the line where a tall screen's board for the thumbs begins
+draw.r_pin          ... how the UI layer is pinned
+draw.r_ui           ... its scroll
+draw.r_uiy          ... the same
+draw.r_sky          ... how many lines the sky's shades take
+draw.r_mid          ... the line where the near hills' layer begins
+draw.r_far          ... the far hills'
+draw.r_y            ... where the first row of ground begins
+draw.r_earth        ... the rows that solid ground fills from side to side
+level.grid          scratch: a level's text put together while it is parsed; cleared at the start of every parse
