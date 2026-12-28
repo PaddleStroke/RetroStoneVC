@@ -1,0 +1,12 @@
+# Save states (tools/state_audit.py): the mutable statics that are NOT saved, and why.
+# Everything else is registered in the game's state functions (main.c game_state(), draw.c draw_state(),
+# the house kit's hu_state() and ha_state()).
+main.snd_buf        sound_init(): the synthesis buffer (the samples are made at start-up, not saved)
+main.SV             the battery save's copy (best scores, medals): stays in the .srm, a state never takes it back
+draw.stroll         draw_frame(): the title's scene, made from the world every frame before it is drawn
+bot.ways            bot.c find_way(): a cache of the ways already looked for; each is checked against its key, and made again
+bot.uses            ... which of them is the oldest
+bot.cost            ... the one in use: find_way() sets it before each look
+bot.queue           find_way(): its work space
+bot.in              ... the same
+bot.toll            ... the same
