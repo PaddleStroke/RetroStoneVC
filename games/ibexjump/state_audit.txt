@@ -1,0 +1,7 @@
+# Save states (tools/state_audit.py): the mutable statics that are NOT saved, and why.
+# Everything else is registered in the game's state functions (main.c game_state(), draw.c draw_state(),
+# the house kit's hu_state() and ha_state()).
+main.snd_buf        sound_init(): the synthesis buffer (the samples are made at start-up, not saved)
+play.H              hill_get(): the tables of one hill, made again from its number when another one is asked for
+play.way            hill_get(): scratch (the in-run's places, to find the three flags)
+main.SV             the battery save's copy (best scores, records, medals): stays in the .srm, a state never takes it back
