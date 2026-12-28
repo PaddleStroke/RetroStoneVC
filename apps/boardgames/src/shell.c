@@ -5193,6 +5193,7 @@ static void draw_cards(void)
 /* ---- the level screen -------------------------------------------------------------------------------------------- */
 /* a level's picture (game.level_thumb) at the size shown, kept for the chapter shown (a texture a tile); made again
  * when the level's best changes (a puzzle solved may show its picture), the theme or the way the screen is held */
+#define LV_PIC_LEAST 24                         /* smaller (a tiny window): no picture, the number alone */
 static SDL_Texture *lv_pic[CHAPTER_MAX];
 static int lv_key[CHAPTER_MAX][5];
 
@@ -5211,7 +5212,7 @@ static SDL_Texture *level_pic_ex(int i, int level, int size, int ahead)
 {
     SDL_Texture **t = lv_pic;
     int (*key)[5] = lv_key;
-    if (size < 4 || i < 0 || i >= CHAPTER_MAX) return NULL;
+    if (size < LV_PIC_LEAST || i < 0 || i >= CHAPTER_MAX) return NULL;
     if (level_pic_made(i, level, size)) return t[i];
     if (!ahead && !paint_may()) return NULL;
     double t0 = perf_now();
@@ -5454,7 +5455,7 @@ static int paint_ahead(void)
         if (n > CHAPTER_MAX) n = CHAPTER_MAX;
         for (int i = 0; i < n; i++) {
             int ps = (int)floorf(0.8f * LV.tiles[i].w);
-            if (ps < 4 || level_pic_made(i, first + i, ps)) continue;
+            if (ps < LV_PIC_LEAST || level_pic_made(i, first + i, ps)) continue;
             level_pic_ex(i, first + i, ps, 1);
             need_frame = 1;                     /* a tile shown: drawn with it */
             return 1;

@@ -77,7 +77,7 @@ int main(void)
     int with = 0;
     for (int g = 0; g < ngames; g++) {
         const game *G = games[g];
-        if (!G->levels) continue;
+        if (!G->levels || strstr(G->id, "demo")) continue;   /* (DEMO=1: the level screen's own test games) */
         with++;
         CHECK(G->level_thumb != NULL, "%s has levels and no picture of them (game.level_thumb)", G->id);
         if (!G->level_thumb) continue;
@@ -87,7 +87,7 @@ int main(void)
         for (int i = 0; i < 5; i++) {
             was[i] = picture(G, at[i], 160);
             CHECK(was[i] != 0, "%s %d: a blank picture", G->id, at[i] + 1);
-            picture(G, at[i], 23 + 50 * i);     /* (other screens' sizes) */
+            picture(G, at[i], LV_PIC_LEAST + 50 * i);     /* (other screens' sizes) */
         }
         if (locked(g) || level_locked(1)) continue;
         cur = g;
@@ -100,8 +100,9 @@ int main(void)
         uint64_t f0 = frame(s), f1 = frame(s);
         for (int i = 0; i < 5; i++) CHECK(picture(G, at[i], 160) == was[i], "%s %d: its picture changes with the game in "
                                                                             "progress", G->id, at[i] + 1);
-        layout();
         CHECK(f0 != f1 || frame(s) == f0, "%s: the game in progress changed", G->id);
+        layout();
+        CHECK(f0 != f1 || frame(s) == f0, "%s: the game in progress changed (laid out again)", G->id);
         if (f0 != f1) printf("(%s: its frames differ at rest: not compared)\n", G->id);
         CHECK(score == (G->score ? G->score() : 0) && par == (G->par ? G->par() : 0) &&
               stars == (G->level_stars ? G->level_stars() : 0), "%s: its score, par or stars changed", G->id);
