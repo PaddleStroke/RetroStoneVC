@@ -1,0 +1,14 @@
+Crokinole
+# The aim
+Flick your discs to the middle of the round board. The hole is worth 20, the rings round it 15, 10 and 5. Ivory starts. With four players, partners sit opposite each other.
+# A shot
+- Drag your disc along the line in your quarter.
+- Pull back anywhere on the board and let go: a long pull is a strong shot. Or push your disc forward, or tap where to aim, then the power gauge. The gold mark is the power that rolls to the middle.
+- Your hand sways: let go when the dots point where you want.
+# What a shot must do
+- The other side has discs on the board: touch one, directly or with another disc of yours.
+- It has none: end in the hole, in the inner ring or on its line.
+- Otherwise your disc is lost, with every disc of yours it moved.
+- A disc on the outer line is lost too. A disc in the hole is safe.
+# The count
+When all discs are shot, each one counts; on a line, the lower points. The sides take turns to start a round. The most points after the last round win; if equal, the most discs in the hole.
