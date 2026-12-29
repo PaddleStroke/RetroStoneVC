@@ -1,0 +1,20 @@
+Smuggler's Night
+# The aim
+A boat slips into the bay at night. Only its smuggler sees it. Two nights: each player smuggles once and keeps the lighthouse once. Most crates ashore wins.
+# A round
+The smuggler comes in at the open sea, then rows up to two squares a round.
+- Ending in an empty cove lands a crate there.
+- Rowing two squares leaves foam: the keeper sees it, and any crate, a round later.
+Tap a square, then tap it again or the tick. To stay, tap your own boat twice. Pieces can be dragged.
+# The keeper
+The keeper then does one thing:
+- turns the beam, up to a quarter turn: tap where it should look;
+- moves the patrol boat one square;
+- or waits.
+A boat in the light is seen: the patrol may then move two squares. Rocks cast shadows.
+The mist shows everywhere the boat could be. The lamp shows or hides it.
+# The end
+- The patrol catches the boat on its own square or the four beside it: the night is over, but landed crates count.
+- The hourglass counts the rounds left.
+- The second night stops once its smuggler leads.
+- If level, the earlier last crate wins, then the first smuggler. No crates: a draw.
