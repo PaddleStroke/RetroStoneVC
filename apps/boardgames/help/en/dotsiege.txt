@@ -1,0 +1,17 @@
+Dot Siege
+# The aim
+Fence in the other player's dots. The most dots taken wins.
+# A turn
+Put a dot on a free point. Blue starts.
+# Fences
+- A closed ring of your dots is a fence. Each dot must be next to the last one, straight or diagonal. The edge of the paper is not a fence.
+- Close a fence round enemy dots and they are yours. Nobody can play inside it any more.
+- Your own dots taken in there earlier come back to life.
+# Traps
+A ring with no enemy dot inside takes nothing yet. An enemy dot put into it later is taken at once, unless it closes a fence of its own.
+# The end
+- Nothing left to win? Stop with the round button in your bar. When both players stop in a row, the game ends.
+- It also ends when no dot can be taken any more.
+- As many dots each: red wins, because blue started. A gold light on the count shows who is ahead.
+# Good to know
+Keep your finger down to see what a dot would do. Slide off the paper to change your mind.
