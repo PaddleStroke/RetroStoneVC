@@ -1,0 +1,16 @@
+Yoté
+# The aim
+Take all the other player's men. Twelve pebbles play first, against twelve sticks.
+# A turn
+The holes start empty. Do one of these:
+- Set one of your men in any empty hole.
+- Move a man one hole across or up and down.
+- Jump over an enemy man right next to yours, into the empty hole just beyond.
+# One jump, two men
+A jump takes the man you jumped over. Then take a second one: tap any enemy man on the ground. Men in the hand are safe. You make one jump a turn, and never have to.
+# The end of the game
+- A player with no men left loses.
+- With three men or fewer each and no jump to make, it is a draw.
+- After thirty steps with no man placed or taken, or when a player cannot move, the men are counted: more men wins; with as many each, whoever jumped last. An hourglass shows the last steps, gold light who is ahead.
+# Good to know
+Look behind your men: with an empty hole there, an enemy can jump. A man in the hand is a move saved for later.
