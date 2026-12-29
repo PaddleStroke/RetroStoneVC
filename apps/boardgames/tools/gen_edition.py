@@ -12,6 +12,8 @@ app); for the Settings page: APP_VERSION_NAME, APP_ID, REVIEW_URL (Leave a revie
 page), SUPPORT_URL (Leave a tip when no store sells tips; empty: no row), REPORT_URL (Report a problem; default
 mailto:AppBugReport@8bcraft.com?subject=<APP_NAME>), SOURCE_URL (Star on GitHub), PRIVACY_URL (the policy's web
 page; empty: the in-app page only), TIP_PRODUCTS (the store's three consumable tip products, ids between spaces; empty: none).
+NUMBERS (number:id ..., app-newgames.conf): only these games are built in, their cards numbered (read by the Makefile
+and gen_text.py, gen_arcade.py too: numbers()).
 Plain KEY=value lines, '#' a comment line. A FREE_GAMES id that no game registers stops the build. The
 file is written only when it changes, so the app is rebuilt only then.
 MIT licence, (c) 2026 Pierre-Louis Boyer (8BCraft).
@@ -35,6 +37,21 @@ def read_conf(path):
                 k, v = line.split("=", 1)
                 conf[k.strip()] = v.strip()
     return conf
+
+
+def numbers(conf):
+    """NUMBERS=3:crokinole 21:sheepdogdash ... as [(3, "crokinole", False), (21, "sheepdogdash", True)], by number;
+    True: an arcade game (games/<id>/)"""
+    out = []
+    for word in conf.get("NUMBERS", "").split():
+        n, _, gid = word.partition(":")
+        if not n.isdigit() or not re.match(r"^[a-z][a-z0-9]*$", gid) or any(int(n) == m or gid == g for m, g, _ in out):
+            sys.exit("NUMBERS: not number:id, or twice the same: " + word)
+        arcade = os.path.isdir(os.path.join(APP, "..", "..", "games", gid))
+        if not arcade and gid not in game_ids():
+            sys.exit("NUMBERS names no game: " + gid)
+        out.append((int(n), gid, arcade))
+    return sorted(out)
 
 
 def c_string(s):
@@ -81,6 +98,8 @@ def main():
         "const char ed_free_games[] = %s;" % c_string(" ".join(free)),
         "const int ed_free_levels = %d;" % int(levels),
         "const int ed_free = %d;" % (1 if free or int(levels) else 0),
+        "const char ed_numbers[] = %s;" % c_string(" ".join(
+            "%d:%s%s" % (n, "arcade_" if arc else "", g) for n, g, arc in numbers(conf))),
         "const char ed_paid_name[] = %s;" % c_string(conf.get("PAID_APP_NAME", "")),
         "const char ed_paid_id[] = %s;" % c_string(paid_id),
         "const char ed_paid_url[] = %s;" % c_string(conf.get("PAID_STORE_URL", "")),

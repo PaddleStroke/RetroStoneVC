@@ -1,14 +1,16 @@
 /*
- * The physics of the table games (carrom, pool), no SDL: discs and balls rolling on a flat table, slowed by friction,
- * bouncing off each other (elastic, with a little loss) and off the cushions, dropping into pockets. A fixed step
- * (CUE_HZ a second), so the same shot always ends the same way: the rules run it to the end at once, the screen runs
- * the same steps as it draws them, and the bots and the tests try shots by running them.
+ * The physics of the table games (carrom, pool, crokinole), no SDL: discs and balls rolling on a flat table, slowed
+ * by friction, bouncing off each other (elastic, with a little loss) and off the cushions, dropping into pockets. A
+ * fixed step (CUE_HZ a second), so the same shot always ends the same way: the rules run it to the end at once, the
+ * screen runs the same steps as it draws them, and the bots and the tests try shots by running them.
  * Prefix cue_. MIT licence, (c) 2026 Pierre-Louis Boyer (8BCraft).
  *
  * The table: 0..w across, 0..h down (y down, as the screen). Its cushions are its four edges, but for the pockets'
  * mouths (pool: stretches of an edge with no cushion, their two ends the jaws a ball can strike; a ball whose centre
- * passes the edge's line by `drop` falls in the nearest pocket) and the holes (carrom: a disc whose centre comes over
- * a hole falls in it). Angles: centi-degrees, 0 along +x, 9000 along +y (down the table).
+ * passes the edge's line by `drop` falls in the nearest pocket) and the holes (carrom: a disc whose centre comes
+ * over a hole falls in it). A round table (crokinole: `edge`, its radius about the square's middle) has no cushions:
+ * a disc whose centre passes the edge falls off; posts stand on it, and a disc too fast flies over a hole. Angles:
+ * centi-degrees, 0 along +x, 9000 along +y (down the table).
  */
 #ifndef CUETABLE_H
 #define CUETABLE_H
@@ -17,7 +19,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#define CUE_MAX 20                              /* balls or discs on a table, at most */
+#define CUE_MAX 25                              /* balls or discs on a table, at most */
 #define CUE_HZ 480                              /* steps a second */
 #define CUE_DT (1.0f / CUE_HZ)
 #define CUE_STOP 0.6f                           /* slower than this (units a second): at rest */
@@ -38,6 +40,10 @@ typedef struct {
     float drop;
     int npockets;                               /* pool: the pockets' centres (which one a ball fell in) */
     float px[6], py[6];
+    float edge;                                 /* crokinole: a round table's radius (0: the four cushions) */
+    float hole_v;                               /* there: from this speed on a disc flies over a hole */
+    int nposts;                                 /* there: the posts, all of radius post_r */
+    float post_x[8], post_y[8], post_r, e_post;
 } cue_table;
 
 typedef struct {
@@ -114,6 +120,33 @@ static inline void cue_point(const cue_table *t, cue_ball *b, float px, float py
     if (e) e->rail |= 1u << i;
 }
 
+/* a round table's step for one disc: the posts, the holes (the faster, the truer it must be), the edge (a disc off it:
+ * down = nholes) */
+static inline void cue_round(const cue_table *t, cue_ball *b, int i, cue_events *e)
+{
+    for (int k = 0; k < t->nposts; k++) {
+        float dx = b->x - t->post_x[k], dy = b->y - t->post_y[k], R = b->r + t->post_r, d2 = dx * dx + dy * dy;
+        if (d2 >= R * R || d2 <= 1e-12f) continue;
+        float d = sqrtf(d2), nx = dx / d, ny = dy / d, vn = b->vx * nx + b->vy * ny;
+        b->x = t->post_x[k] + nx * R;
+        b->y = t->post_y[k] + ny * R;
+        if (vn < 0) {
+            b->vx -= (1 + t->e_post) * vn * nx;
+            b->vy -= (1 + t->e_post) * vn * ny;
+        }
+        if (e) e->rail |= 1u << i;
+    }
+    for (int k = 0; k < t->nholes; k++) {
+        float dx = b->x - t->hx[k], dy = b->y - t->hy[k], v = sqrtf(b->vx * b->vx + b->vy * b->vy);
+        if (v < t->hole_v && dx * dx + dy * dy < t->hr[k] * t->hr[k] * (1 - v / t->hole_v)) {
+            cue_fall(b, k, i, e);
+            return;
+        }
+    }
+    float ox = b->x - t->w / 2, oy = b->y - t->h / 2;
+    if (ox * ox + oy * oy > t->edge * t->edge) cue_fall(b, t->nholes, i, e);
+}
+
 /* one step of CUE_DT; returns the hardest knock between two balls in it (for the clicks' loudness), 0 none */
 static inline float cue_step(const cue_table *t, cue_world *w, cue_events *e)
 {
@@ -159,6 +192,7 @@ static inline float cue_step(const cue_table *t, cue_world *w, cue_events *e)
     for (int i = 0; i < n; i++) {               /* the cushions, the mouths, the pockets */
         cue_ball *b = &w->b[i];
         if (b->down >= 0) continue;
+        if (t->edge > 0) { cue_round(t, b, i, e); continue; }
         float r = b->r;
         int hit = 0;
         if (b->x < r && !cue_in_mouth(t, CUE_LEFT, b->y)) {

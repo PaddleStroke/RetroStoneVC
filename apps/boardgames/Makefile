@@ -15,13 +15,20 @@
 .DEFAULT_GOAL := host
 D      := apps/boardgames
 B      ?= build/boardgames
-GAMES  ?= all
+# the edition's .conf (more on it below); one with NUMBERS (app-newgames.conf) builds only the games it names
+EDITION ?= board
+CONF   ?= apps/android/app-$(EDITION).conf
+$(if $(wildcard $(CONF)),,$(error no edition $(EDITION): $(CONF) is missing))
+NUMBERED := $(shell sed -n 's/^NUMBERS=//p' $(CONF) | tr ' ' '\n' | sed 's/.*://')
+GAMES  ?= $(if $(NUMBERED),$(NUMBERED),all)
 # a game built on another one's rules: NEEDS_<id> := those files, built with it when it is built alone (GAMES="id")
 NEEDS_chesspuzzles := $(D)/src/games/chess.c
 NEEDS_goproblems := $(D)/src/games/go_rules.c
 NEEDS_shogimate := $(D)/src/games/shogi_rules.c
 NEEDS_defuse := $(D)/src/games/logicgates_rules.c
 BOT_NEEDS_chess := $(D)/src/games/chess.c
+BOT_NEEDS_people1 := $(foreach g,crokinole papersoccer smugglers pencilgp puckduel goofspiel yut alleycats tidepools \
+                       dotsiege,$(D)/src/games/$(g)_rules.c $(D)/src/games/$(g)_bot.c)
 GAME_SRC := $(if $(filter all,$(GAMES)),$(wildcard $(D)/src/games/*.c),\
               $(sort $(foreach g,$(GAMES),$(wildcard $(D)/src/games/$(g).c $(D)/src/games/$(g)_*.c) $(NEEDS_$(g)))))
 GEN    := $(B)/gen
@@ -31,12 +38,11 @@ TEXT   := $(GEN)/text_data.c
 # the pictures (art/: the tarot's 1898 faces, JPEG) as bytes: tools/gen_art.py (python3)
 # ART_FILES=1 (apps/android/build.sh): the pictures stay files in the APK's assets, one copy for every ABI; the table
 # only names them (art_files.c)
+# (a numbered edition has neither tarot nor jigsaw: the table only)
+ART_FILES ?= $(if $(NUMBERED),1)
 ART    := $(GEN)/$(if $(ART_FILES),art_files.c,art_data.c)
 # the edition: the app's name, the games and levels playable, the paid app (tools/gen_edition.py, from its .conf;
 # written only when it changes)
-EDITION ?= board
-CONF   ?= apps/android/app-$(EDITION).conf
-$(if $(wildcard $(CONF)),,$(error no edition $(EDITION): $(CONF) is missing))
 EXE_NAME := $(shell sed -n 's/^EXE_NAME=//p' $(CONF))
 ED     := $(GEN)/edition.c
 # the in-app purchase's backend (apps/common/iap.h): none on the desktop (iap_none.c: the edition decides, the panel
@@ -76,8 +82,8 @@ arc_link = $(if $(ARCADE),$(ARC_DATA) $(ARC)/$(1)/arcade_play.o \
 arc_deps = $(if $(ARCADE),$(ARC_DATA) $(ARC)/$(1)/arcade_play.o $(ARC)/$(1)/libarcade_core.a)
 
 $(TEXT): $(wildcard $(D)/help/*/*.txt $(D)/help/*.txt) $(D)/tools/gen_text.py \
-         $(if $(ARCADE),$(ARC_DATA) $(wildcard $(ARC_GEN)/text/*/*.txt))
-	python3 $(D)/tools/gen_text.py --out $(GEN) $(TEXT_EXTRA)
+         $(if $(NUMBERED),$(CONF)) $(if $(ARCADE),$(ARC_DATA) $(wildcard $(ARC_GEN)/text/*/*.txt))
+	python3 $(D)/tools/gen_text.py --out $(GEN) $(TEXT_EXTRA) $(if $(NUMBERED),--conf $(CONF))
 $(ART): $(wildcard $(D)/art/*/*.jpg) $(D)/tools/gen_art.py
 	python3 $(D)/tools/gen_art.py --out $(GEN) $(if $(ART_FILES),--files)
 # looked at on every build (the edition asked for may differ from the last one); its date moves only when it changes
@@ -207,7 +213,7 @@ MAKEOVERRIDES := $(filter-out GAMES=%,$(MAKEOVERRIDES))
 $(ARC)/%/libarcade_core.a: $(ARC_DATA) FORCE
 	@mkdir -p $(ARC)/bundle-gen
 	+flock $(ARC)/bundle-gen/lock sh -c 'skip=; [ -f $(ARC_STAMP) ] && \
-	    [ -z "$$(find games tools sdk -newer $(ARC_STAMP) -print -quit)" ] && skip=SKIP_ASSETS=1; \
+	    [ -z "$$(find games tools sdk $(B)/arcade/gen/arcade.conf -newer $(ARC_STAMP) -print -quit)" ] && skip=SKIP_ASSETS=1; \
 	    touch $(ARC_STAMP).new && $(MAKE) --no-print-directory -f apps/launcher/bundle.mk board-lib \
 	    CONF=$(ARC_GEN)/arcade.conf PLATFORM=$* BD=$(ARC)/$* GEN=$(ARC)/bundle-gen NDK=$(NDK) $$skip && \
 	    mv $(ARC_STAMP).new $(ARC_STAMP)'

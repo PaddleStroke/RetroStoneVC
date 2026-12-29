@@ -30,8 +30,8 @@ the solved puzzle's card, levels with random play; never shipped).
 | `src/cards_spanish.c` | the Spanish pack of 40 or 48 (`DECK_SPANISH`), drawn by code. |
 | `src/cards_families.c` | the family deck's animals (`games/families_deck.h`, `fam_deck()`: a deck of the kit's own), drawn by code. |
 | `src/cards_table.c` `cards_table.h` | the shared card table (prefix `ct_`): what card games draw round their cards, written once (see "Card and tile games"). |
-| `src/sound.c` | the sounds, made by code: `ui_sound(SND_MOVE / CAPTURE / PLACE / DROP / CHECK / END / TAP / DENY)`. |
-| `src/text.c` `text.h`, `help/<lang>/<id>.txt`, `tools/gen_text.py` | the texts: each game's rules (the ? button) and name (the menu card) in 22 languages, the device's language; Noto Sans CJK (and DejaVu Sans for the letters it lacks) cut down at build time to the characters used, drawn with stb_truetype. `help/<lang>/_app.txt`: how the app plays (Settings, How to play). |
+| `src/sound.c` | the sounds, made by code: `ui_sound(SND_MOVE / CAPTURE / PLACE / DROP / CHECK / END / TAP / DENY)`; `snd_play_own()`: a game's own samples in the same mix. |
+| `src/text.c` `text.h`, `help/<lang>/<id>.txt`, `tools/gen_text.py` | the texts: each game's rules (the ? button) and name (the menu card) in 22 languages (the newest 20 board games: English so far), the device's language; Noto Sans CJK (and DejaVu Sans for the letters it lacks) cut down at build time to the characters used, drawn with stb_truetype. `help/<lang>/_app.txt`: how the app plays (Settings, How to play). |
 | `src/ai.c` `ai.h` | the AI kit, without SDL: alpha-beta (`ai_ab`, `ai_expecti` with dice), Monte Carlo tree search (`ai_mcts`, hidden hands too), the levels' budgets (see "Bots"). |
 | `src/bots.c` `bots.h`, `src/ai_worker.c` | the bots' registry (`REGISTER_BOT`) and the worker thread that runs one while the screen draws (see "Bots"). |
 | `src/games/<id>.c` | a game: its board on the screen, its input; registers itself (`REGISTER_GAME`). |
@@ -92,7 +92,7 @@ One look across the app, like the Arcade games' house kit:
   it), in its walnut frame, on the shell's green table. The shared headers draw the boards of a kind: `grid.h` (go's
   points; `grid_lines` and `grid_ink` for any plank ruled in squares: makruk, shogi), `lines.h` (lines and points,
   square or wider than tall, `lines_arc` for round lines: morris, alquerque, fanorona, surakarta), `palace.h`
-  (xiangqi, janggi), `dicecup.h` (the felt's dice games); inlays and hops are `art_inlay`, `ui_ease`, `ui_hop`.
+  (xiangqi, janggi), `dicecup.h` (the felt's dice games), `paper.h` (the pencil games' squared paper and crayons); inlays and hops are `art_inlay`, `ui_ease`, `ui_hop`.
 - **Pieces** from `art.c` (`art_piece`, `art_counter`), with `ui_shadow()` under the standing ones and
   `ui_shadow_flat()` under the flat ones (discs, stones, men); `ui_flat_at()` draws a flat piece with its shadow,
   faded or turned round.
@@ -100,6 +100,8 @@ One look across the app, like the Arcade games' house kit:
   points), `ui_mark_dot` (where a piece can go: a dark dot in a thin cream rim, readable on light wood, dark wood and
   a dark point), `ui_mark_ring` (a capture), `ui_mark_glow` (danger), `ui_mark_gold` (a success: a mill, a winning
   line; `ui_mark_gold_a` fainter, a light coming or pulsing).
+- **The first move** of a game people do not know: the white glove of `games/ghosthand.h` shows it (a tap, a tap that
+  looks and one that plays, a drag), and never comes back once a person has made it. No other demonstration.
 - **Numbers**: `ui_number()` (cream or dark), `ui_number_rot`, `ui_number_signed`; `ui_number_ex` in any colour and
   alpha, regular or bold, set tight (a number in a cell); `ui_number_w` its width. `ui_number_table` for digits on
   the table itself (beside the board, not on it): cream on the dark theme's green, the dark ink on the light theme's
@@ -109,7 +111,8 @@ One look across the app, like the Arcade games' house kit:
   `ui_bar_box(player, &upside)`: where a player's bar is (something flying to it). `ui_bar_fit(box, counts, n,
   buttons)`: counts (`ui_count`: a small picture or NULL, a number) and room for round buttons at the right end, fitted
   to a narrow bar (the first picture goes, then all is set smaller); it returns the buttons' size, `ui_bar_spot` each
-  one's centre. `ui_bar_countdown(box, left)`: the turns left before a draw (an hourglass, the number) at the bar's
+  one's centre. `ui_bar_wins(box, piece, won, goal)`: a match's rounds or points won, in the game's own piece beside the
+  token, those still to win dim (`ui_bar_win_at`: where one of them is). `ui_bar_countdown(box, left)`: the turns left before a draw (an hourglass, the number) at the bar's
   right end; it returns the room left of it. `ui_tokens_changed()`: `token()` now paints other pictures (banqi's
   colours, given at the first flip).
 - **Buttons** of a game's own (on its table, in its bar): `ui_button(cx, cy, d, ICON_*, how)` the shell's disc with
@@ -313,6 +316,8 @@ levels (`shell/levels/<id>`: a byte a level, 0 not solved, else 1 + its stars).
   level starts again instead of taking moves made on another one. Changing a level then needs nothing more. A game
   that gets the hook later says itself which levels changed since the saves without a stamp (Defuse the Bomb:
   `df_was_other`).
+  A real-time game with thumbs on the table for minutes gives `snapshot()` instead: its whole position, in `script()`'s
+  notation, is kept as it leaves the screen, and no input at all (Ember Puck, `puckduel`).
 - **Where**: `board.sav` in `SDL_GetPrefPath("8BCraft", "RetroStoneBoard")`: Windows `%APPDATA%\8BCraft\RetroStoneBoard`,
   Linux `~/.local/share/8BCraft/RetroStoneBoard`, Android the app's own files. `--save DIR` another folder.
 - **The file**: 20 bytes (`RSBS`, the version 1, three zeros, the records' count, their length, their CRC-32; little-

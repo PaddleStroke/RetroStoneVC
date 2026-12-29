@@ -126,6 +126,8 @@ typedef struct rsb_input {
     float aspect;                       /* the display's width / height (the pause and back buttons) */
     int gamepad;                        /* a gamepad is connected (or the keyboard was used): the launcher shows the
                                          * pad's glyph hints (A, B); touch-only players never see them */
+    int touch_screen;                   /* the device has a touch screen: the games ask for a finger until a pad is used
+                                         * (rs_touch_ask) */
 } rsb_input;
 typedef struct rsb_view {               /* where the screen is drawn in the display (0..1), for the touch mapping */
     float x, y, w, h;

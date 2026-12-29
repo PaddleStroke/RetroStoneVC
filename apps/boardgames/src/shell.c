@@ -52,7 +52,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define MAX_GAMES 256
+#define MAX_GAMES 320
 #define MAX_VARIANTS 15                         /* a picker card each (the thumbnails: one more, the menu's) */
 
 struct ui ui = {.players = 2, .level = -1};
@@ -88,6 +88,7 @@ static unsigned winners_of(int st);
  * kept), the seats given back to the people in the game in play (a move refused), and what that makes of the game on
  * the screen: its bot (NULL: none, or a game of levels), the seats the device plays (botmask) */
 static uint8_t seat_lv[MAX_GAMES][MAX_PLAYERS];
+static uint8_t seats_set[MAX_GAMES];            /* the picker's seats were touched (kept for game.bots_first only) */
 static unsigned bot_off[MAX_GAMES];
 static const bot *cbot;
 static unsigned botmask;
@@ -131,7 +132,7 @@ static int sec_rank(int s)                      /* its place in the row */
  * sections by game.order. */
 static const struct { const char *id; int section; } SECTION_OF[] = {
     {"chess", SEC_CHESS}, {"makruk", SEC_CHESS}, {"shogi", SEC_CHESS}, {"xiangqi", SEC_CHESS},
-    {"janggi", SEC_CHESS}, {"jungle", SEC_CHESS}, {"backgammon", SEC_RACE}, {"ur", SEC_RACE}, {"ludo", SEC_RACE},
+    {"janggi", SEC_CHESS}, {"jungle", SEC_CHESS}, {"backgammon", SEC_RACE}, {"ur", SEC_RACE}, {"yut", SEC_RACE}, {"ludo", SEC_RACE},
     {"pachisi", SEC_RACE}, {"snakes", SEC_RACE}, {"shutthebox", SEC_RACE}, {"yacht", SEC_RACE},
     {"farkle", SEC_RACE}, {"fourtwoone", SEC_RACE}, {"liarsdice", SEC_RACE}, {"golf", SEC_CARDS},
     {"tilerummy", SEC_CARDS}, {"tarot", SEC_CARDS}, {"belote", SEC_CARDS}, {"crazyeights", SEC_CARDS},
@@ -152,7 +153,7 @@ static const struct { const char *id; int section; } SECTION_OF[] = {
     {"clock", SEC_CARDS}, {"banqi", SEC_CHESS}, {"mexico", SEC_RACE}, {"pig", SEC_RACE}, {"shipcaptain", SEC_RACE},
     {"senet", SEC_RACE}, {"scorpion", SEC_CARDS}, {"bakersdozen", SEC_CARDS}, {"accordion", SEC_CARDS},
     {"whist", SEC_CARDS}, {"pinochle", SEC_CARDS}, {"spy", SEC_GUESS}, {"werewolves", SEC_GUESS},
-    {"drawguess", SEC_GUESS}, {"carrom", SEC_STRATEGY}, {"pool", SEC_STRATEGY}, {"mapquiz", SEC_GUESS},
+    {"goofspiel", SEC_CARDS}, {"fairshares", SEC_CARDS}, {"drawguess", SEC_GUESS}, {"smugglers", SEC_GUESS}, {"alleycats", SEC_GUESS}, {"carrom", SEC_STRATEGY}, {"pool", SEC_STRATEGY}, {"puckduel", SEC_STRATEGY}, {"mapquiz", SEC_GUESS},
     /* the puzzles: the casual ones first (a move or two to learn, satisfying at once), the problems of chess, go and
      * shogi last */
     {"rollblock", SEC_PUZZLE}, {"diceroll", SEC_PUZZLE}, {"paintroller", SEC_PUZZLE},
@@ -190,9 +191,21 @@ static int section_line(const game *g)          /* its line of SECTION_OF (-1: n
     return -1;
 }
 
+/* the game's number (ed_numbers, edition.h: the new games' test app), 0: none */
+static int number_of(const game *g)
+{
+    size_t n = strlen(g->id);
+    for (const char *s = ed_numbers; *s; s += strcspn(s, " "), s += strspn(s, " ")) {
+        const char *id = strchr(s, ':');
+        if (id && !strncmp(id + 1, g->id, n) && (id[n + 1] == 0 || id[n + 1] == ' ')) return atoi(s);
+    }
+    return 0;
+}
+
 static int section_of(const game *g)
 {
     if (arcade_of(g) >= 0) return SEC_ARCADE;
+    if (ed_numbers[0]) return SEC_STRATEGY;     /* numbered: one tab */
     int i = section_line(g);
     return i >= 0 ? SECTION_OF[i].section : SEC_STRATEGY;
 }
@@ -393,6 +406,8 @@ static int by_order(const void *a, const void *b)
     const game *ga = *(const game *const *)a, *gb = *(const game *const *)b;
     int sa = section_of(ga), sb = section_of(gb);
     if (sa != sb) return sec_rank(sa) - sec_rank(sb);   /* the sections in the tabs' order */
+    int na = number_of(ga), nb = number_of(gb);
+    if (na != nb) return na - nb;
     int la = locked_game(ga), lb = locked_game(gb);
     if (la != lb) return la - lb;               /* the free edition: the playable games first */
     if (is_puzzle_sec(sa) && section_line(ga) != section_line(gb))   /* the puzzles: SECTION_OF's order */
@@ -1183,6 +1198,30 @@ void ui_bar_count(box b, SDL_Texture *piece, int n)
     if (n > 0) ui_bar_number(b, piece, n);
 }
 
+box ui_bar_win_at(box b, int goal, int i)
+{
+    float step = fminf(0.66f * ui.unit, fminf(0.9f * b.h, b.w / (goal > 0 ? goal : 1))), d = 0.91f * step;
+    return (box){b.x + i * step + d / 2, b.y + b.h / 2, d, d};
+}
+
+float ui_bar_wins(box b, SDL_Texture *piece, int won, int goal)
+{
+    float x = b.x;
+    for (int i = 0; piece && i < goal; i++) {
+        box p = ui_bar_win_at(b, goal, i);
+        Uint8 c = i < won ? 255 : 170;          /* (seen on the dark table and on the ivory one) */
+        SDL_SetTextureColorMod(piece, c, c, c);
+        SDL_SetTextureAlphaMod(piece, i < won ? 255 : 90);
+        ui_put_c(piece, p.x, p.y, p.w, p.h);
+        x = p.x + p.w / 2;
+    }
+    if (piece) {
+        SDL_SetTextureColorMod(piece, 255, 255, 255);
+        SDL_SetTextureAlphaMod(piece, 255);
+    }
+    return x;
+}
+
 box ui_bar_countdown(box b, int left)
 {
     float u = ui.unit, dh = 0.42f * u, id = 0.5f * u, cy = b.y + b.h / 2;
@@ -1260,15 +1299,20 @@ static int has_bot(int g);
  * also plays at random: the variant picked for it, and which way it was last played; a game with a bot: who plays
  * each seat (bytes 5..10: 0 a person, else 1 + the bot's level) */
 #define SAVE_GAME (5 + MAX_PLAYERS)
+#define SAVE_SEATS (SAVE_GAME + 1)              /* game.bots_first: and 1 once its seats were chosen */
+/* the level (1 + it) of the bots in the seats after the first until they are chosen, 0: people. The new games' test app:
+ * the easy bot in every game, so that somebody trying a game alone doesn't play both sides */
+static int bots_first(int g) { return ed_numbers[0] ? 1 + AI_EASY : games[g]->bots_first; }
 static void remember_game(int g)
 {
     char k[96];
     game_key(g, k, sizeof k);
     int v = chosen[g] ? variant[g] + 1 : 0;
-    uint8_t b[SAVE_GAME] = {(uint8_t)v, (uint8_t)(v >> 8), (uint8_t)nplayers[g], (uint8_t)(rvariant[g] + 1),
+    uint8_t b[SAVE_SEATS] = {(uint8_t)v, (uint8_t)(v >> 8), (uint8_t)nplayers[g], (uint8_t)(rvariant[g] + 1),
                             (uint8_t)rnd_mode[g]};
     memcpy(b + 5, seat_lv[g], MAX_PLAYERS);
-    ui_save_set(k, b, has_bot(g) ? SAVE_GAME : has_random(g) ? 5 : 3);
+    b[SAVE_GAME] = seats_set[g];
+    ui_save_set(k, b, has_bot(g) ? bots_first(g) ? SAVE_SEATS : SAVE_GAME : has_random(g) ? 5 : 3);
 }
 
 static void remember_mute(void)
@@ -1277,10 +1321,17 @@ static void remember_mute(void)
     ui_save_set("shell/mute", &b, 1);
 }
 
-/* each game's variant before one is chosen (game.variant_first) */
+/* who sits where before the seats are chosen (bots_first) */
+static void seats_first(int g)
+{
+    for (int p = 1; bots_first(g) && has_bot(g) && p < MAX_PLAYERS; p++) seat_lv[g][p] = (uint8_t)bots_first(g);
+}
+
+/* each game's variant before one is chosen (game.variant_first), and its seats */
 static void variants_first(void)
 {
     for (int g = 0; g < ngames; g++) {
+        seats_first(g);
         int v = games[g]->variant_first;
         if (v <= 0 || v >= games[g]->variants) continue;
         if (games[g]->levels) rvariant[g] = v;
@@ -1291,13 +1342,13 @@ static void variants_first(void)
 /* the kept settings, each checked (a game gone, fewer variants: left as new) */
 static void settings_load(void)
 {
-    uint8_t b[SAVE_GAME];
+    uint8_t b[SAVE_SEATS];
     if (ui_save_get("shell/mute", b, 1) == 1) snd_muted = b[0] == 1;
     if (ui_save_get("shell/tab", b, 1) == 1 && b[0] < SECTIONS) menu.tab = b[0];
     for (int g = 0; g < ngames; g++) {
         char k[96];
         game_key(g, k, sizeof k);
-        int len = ui_save_get(k, b, SAVE_GAME);
+        int len = ui_save_get(k, b, SAVE_SEATS);
         if (len < 3) continue;
         int v = (b[0] | b[1] << 8) - 1, most = games[g]->levels ? nlevels(g) : games[g]->variants;
         if (v >= 0 && v < most) {
@@ -1309,6 +1360,8 @@ static void settings_load(void)
             rvariant[g] = b[3] - 1;
             rnd_mode[g] = b[4] == 1;
         }
+        if (bots_first(g) && (len < SAVE_SEATS || !b[SAVE_GAME])) continue;   /* (never chosen: the default) */
+        seats_set[g] = 1;
         for (int p = 0; len >= SAVE_GAME && has_bot(g) && p < MAX_PLAYERS; p++)
             seat_lv[g][p] = b[5 + p] <= 1 + AI_HARD ? b[5 + p] : 0;
     }
@@ -3104,12 +3157,15 @@ static void view_to(int player)
 
 /* the start button: the cover lifts, the view is the player's */
 static void jr_mark_uncover(void);
+static void cover_check(void);
 static void uncover(void)
 {
     jr_mark_uncover();                          /* (kept in the game's record) */
     hand.up = 0;
     ui.viewer = view_of[cur] = hand.player;
     if (screen == SCR_GAME) layout();
+    cover_check();                              /* (its EV_BACK before the next event: the picture mode draws no frame
+                                                 * in between) */
 }
 
 void ui_handoff(int player)
@@ -3180,6 +3236,7 @@ enum { EV_PRESS = 1, EV_MOTION, EV_RELEASE, EV_FINGER, EV_KEY, EV_PASS, EV_UNDO,
  * frame drawn under it); a record kept before, played again, draws under it as it did. */
 /* Version 5: EV_STAMP, right after the head, for a game with stamp() (played the same way as version 4). */
 #define JR_VERSION 5
+#define JR_HEAD (7 + MAX_PLAYERS + 9)            /* the record's head, bytes */
 #define JR_EVERY 1000                           /* the record kept at most this often (ms) while a finger moves */
 static struct jrec {
     uint8_t *b;
@@ -3239,6 +3296,27 @@ static void jr_xy(struct jrec *r, float x, float y)   /* quarter pixels */
     jr_u16(r, (unsigned)clampf(y * 4 + 0.5f, 0, 65535));
 }
 
+/* a game that keeps its position instead of its input (game.snapshot): its record is only its head and one EV_SCRIPT,
+ * the position, written anew each time it is kept */
+#define JR_SNAP 8192
+static void jr_snap(int g)
+{
+    struct jrec *r = &J[g];
+    static char s[JR_SNAP];
+    if (!games[g]->snapshot || !r->ok || r->n < JR_HEAD || !started[g] || games[g]->status() != GS_PLAY) return;
+    int n = games[g]->snapshot(s, sizeof s);
+    if (n <= 0 || n >= JR_SNAP) return;
+    r->n = JR_HEAD - 5;                         /* the screen it is on now (the head's last five bytes) */
+    jr_u16(r, (unsigned)(g == cur ? ui.w : r->w));
+    jr_u16(r, (unsigned)(g == cur ? ui.h : r->h));
+    jr_u8(r, (unsigned)(g == cur ? ui.flipped | ui.f2f << 1 : r->flipped | r->f2f << 1));
+    jr_u8(r, EV_SCRIPT);
+    jr_var(r, 0);
+    jr_u8(r, 255);
+    jr_u16(r, (unsigned)n);
+    for (int i = 0; i < n; i++) jr_u8(r, (uint8_t)s[i]);
+}
+
 static void jr_key(int g, int k, char *s, size_t n) { snprintf(s, n, "shell/run/%s/%d", games[g]->id, k); }
 
 /* the record kept in the store (the game on), or taken out of it (over, or none) */
@@ -3246,6 +3324,7 @@ static void jr_keep(int g)
 {
     struct jrec *r = &J[g];
     char k[96];
+    jr_snap(g);
     int on = JR_ON && r->ok && started[g] && games[g]->status() == GS_PLAY;
     int pieces = on ? (r->n + JR_PIECE - 1) / JR_PIECE : 0;
     for (int i = 0; i < pieces; i++) {
@@ -3287,6 +3366,16 @@ static void jr_flush_due(void)
     if (jr_dirty >= 0 && (jr_soon || SDL_GetTicks() - jr_kept_at >= JR_EVERY)) jr_flush();
 }
 
+/* the app perhaps closed next (the window's focus lost, quit): a game that keeps its position (snapshot) as it is now */
+static void jr_flush_last(void)
+{
+    if (JR_ON && !jr_quiet && cur >= 0 && games[cur]->snapshot && J[cur].ok && started[cur]) {
+        if (jr_dirty >= 0 && jr_dirty != cur) jr_flush();
+        jr_dirty = cur;
+    }
+    jr_flush();
+}
+
 /* the start of an event of the game on the screen: the screen and the random state first, if they changed; NULL:
  * nothing kept */
 static void jr_view_mark(struct jrec *r)       /* the screen, if it changed (turned, flipped, face to face) */
@@ -3313,6 +3402,11 @@ static struct jrec *jr_event(int type)
     if (!r->ok) return NULL;
     if (jr_dirty >= 0 && jr_dirty != cur) jr_flush();
     if (r->back && type != EV_BACK) jr_back(r);   /* back, and an event before any frame: EV_BACK first */
+    if (games[cur]->snapshot) {                 /* its position, not its input: kept as it leaves the screen (or a bot
+                                                 * or a script did something), never for a finger */
+        if (type != EV_PRESS && type != EV_MOTION && type != EV_RELEASE && type != EV_FINGER) jr_dirty = cur, jr_soon = 1;
+        return NULL;
+    }
     Uint32 now = ui_ms();
     if (r->frames != frames_drawn) {            /* the last frame drawn since the last event */
         Uint32 f = frame_at - r->last <= now - r->last ? frame_at : r->last, df = f - r->last;
@@ -3408,7 +3502,6 @@ static void jr_begin(int v, int card)
     jr_dirty = cur;
     jr_soon = 1;
 }
-#define JR_HEAD (7 + MAX_PLAYERS + 9)            /* the record's head, bytes */
 static void jr_mark_uncover(void) { jr_done(jr_event(EV_UNCOVER)); }
 
 /* the board flipped, face to face turned: kept at once (not with the next event: a game closed right after it) */
@@ -3921,6 +4014,7 @@ static void bar_content(int p, box b)
     const game *g = games[cur];
     int st = g->status(), turn = st == GS_PLAY && g->turn() == p;
     int won = (ui.players > 1 && (winners_of(st) >> p & 1)) || (ui.players == 1 && st == GS_WIN0);
+    if (won && g->busy && g->busy()) won = 0;   /* (the last move still moving: it tells who won) */
     int narrow = b.w < 1.9f * ui.unit;          /* five bars side by side: closer, the token smaller */
     float tk = narrow ? 0.6f * ui.unit : L.tk;
     float cy = b.y + b.h / 2, tx = b.x + (narrow ? 0.04f : 0.15f) * ui.unit + tk / 2;
@@ -5105,6 +5199,14 @@ static void draw_tabs(void)
     }
 }
 
+/* a numbered edition's number on a card (number_of): the game is spoken of by it */
+static void number_badge(int n, float cx, float cy, float d)
+{
+    if (n <= 0) return;
+    ui_put_c(btn_tex(paint_badge, 0, (int)d), cx, cy, d, d);
+    ui_number_ex(cx, cy, (n >= 10 ? 0.5f : 0.58f) * d, n, CREAM, 255, UI_NUM_TIGHT);
+}
+
 static void draw_cards(void)
 {
     int n = screen == SCR_MENU ? ngames : games[cur]->variants;
@@ -5169,6 +5271,7 @@ static void draw_cards(void)
             if (lk && lb) SDL_SetTextureAlphaMod(lb, 170);
             ui_put(lb, c.x, c.y + c.w - 0.04f * c.w, c.w, (float)L.label);
             if (lk && lb) SDL_SetTextureAlphaMod(lb, 255);
+            if (ed_numbers[0]) number_badge(number_of(games[i]), c.x + 0.14f * c.w, c.y + 0.14f * c.w, 0.26f * c.w);
             if (lk) lock_badge(c.x + 0.83f * c.w, c.y + 0.17f * c.w, 0.25f * c.w);
         } else {
             card_name(i, c);
@@ -5648,6 +5751,7 @@ static void press(float x, float y)
             started[cur] = 0;                   /* (a game in progress: left) */
             jr_touch(cur);
             seat_lv[cur][k] = (uint8_t)((seat_lv[cur][k] + 1) % (2 + AI_HARD));
+            seats_set[cur] = 1;
             remember_game(cur);
             bots_update();
             seats_view();
@@ -7474,7 +7578,7 @@ int main(int argc, char **argv)
                 case SDL_WINDOWEVENT:
                     if (e.window.event == SDL_WINDOWEVENT_FOCUS_GAINED) pages_foreground();
                     if (e.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {   /* (the record kept now: closed next?) */
-                        jr_flush();
+                        jr_flush_last();
                         save_flush();
                     }
                     break;
@@ -7523,7 +7627,7 @@ int main(int argc, char **argv)
         jr_flush_due();                         /* the record: at a release, else once a second */
         save_flush();                           /* what changed, written at once (nothing: no write) */
     }
-    jr_flush();
+    jr_flush_last();
     save_flush();
     bot_stop();
     worker_park();                              /* no picture half painted */

@@ -13,6 +13,7 @@
  *     --shot F:FILE.png  screenshot after frame F (repeatable); --png FILE.png after the last frame
  *     --opt KEY=VALUE    a runtime option (rs_option), as on the desktop runners
  *     --touch-log        print the pad buttons the touches hold, when they change ("touch: LEFT A")
+ *     --touch-screen     the device has a touch screen (the games ask for a finger until a pad event)
  *     --gamepad          a gamepad is connected from the start (the launcher's glyph hints; a pad event in the
  *                        script connects one too)
  *
@@ -116,7 +117,7 @@ static void log_line(const char *line) { printf("%s\n", line); }
 
 int main(int argc, char **argv)
 {
-    int frames = 60, width = 320, fresh = 0, gamepad = 0;
+    int frames = 60, width = 320, fresh = 0, gamepad = 0, touch_screen = 0;
     const char *saves = "build/bundle/saves/", *start = NULL, *png = NULL;
     for (int i = 1; i < argc; i++) {
         const char *a = argv[i], *v = i + 1 < argc ? argv[i + 1] : NULL;
@@ -127,6 +128,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--fresh")) fresh = 1;
         else if (!strcmp(a, "--touch-log")) rsb_touch_log(1);
         else if (!strcmp(a, "--gamepad")) gamepad = 1;
+        else if (!strcmp(a, "--touch-screen")) touch_screen = 1;
         else if (!strcmp(a, "--input") && v) { if (load_script(argv[++i])) return 1; }
         else if (!strcmp(a, "--opt") && v) rsd_option(argv[++i]);
         else if (!strcmp(a, "--lang") && v) rsd_lang_arg(argv[++i]);
@@ -163,6 +165,7 @@ int main(int argc, char **argv)
     in.device[1] = RS_DEVICE_KEYBOARD2;
     in.aspect = 4.0f / 3.0f;
     in.gamepad = gamepad;
+    in.touch_screen = touch_screen;
     rsb_view view = {0, 0, 1, 1};
     int e = 0, finger = 0, lift = 0;
     for (int f = 0; f < frames && !rsb_wants_quit(); f++) {

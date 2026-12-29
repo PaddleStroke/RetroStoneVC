@@ -33,6 +33,9 @@ from fontTools.ttLib import TTFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 APP = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+import gen_edition  # noqa: E402
+
 LANGS = ["en", "cs", "da", "de", "el", "es", "fi", "fr", "id", "it", "ja", "ko", "nb", "nl", "pl", "pt_BR",
          "pt_PT", "ru", "sv", "tr", "uk", "zh_CN"]
 NOTO = "/usr/share/fonts/opentype/noto/NotoSansCJK-%s.ttc"
@@ -121,8 +124,19 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--extra", help="more texts: <dir>/<lang>/<key>.txt (the RetroStone app's Arcade games)")
+    ap.add_argument("--conf", help="the edition's .conf: its NUMBERS (only these games' texts) and TEXT_LANGS (only "
+                                   "these languages)")
     a = ap.parse_args()
     texts = read_texts(a.extra)
+    conf = gen_edition.read_conf(a.conf) if a.conf else {}
+    if conf.get("NUMBERS"):
+        ids = [("arcade_" if arc else "") + g for _, g, arc in gen_edition.numbers(conf)]
+        texts = {l: {k: t for k, t in v.items() if k.startswith("_") or any(k == g or k.startswith(g + "_") for g in ids)}
+                 for l, v in texts.items()}
+        texts["en"]["_menu"] = texts["en"]["_menu"].replace("Strategy", "Board games")   # their one tab (shell.c)
+    if conf.get("TEXT_LANGS"):
+        LANGS[:] = [l for l in LANGS if l in conf["TEXT_LANGS"].split()]
+        texts = {l: texts[l] for l in LANGS}
     if "en" not in texts or not texts["en"]:
         sys.exit("gen_text: no English texts in apps/boardgames/help/en")
     group = groups_of(texts)
@@ -138,7 +152,7 @@ def main():
     for g in SOURCES:
         if g.startswith("glyphs"):
             continue
-        caps = {"İ"} if g == group["tr"] else set()
+        caps = {"İ"} if g == group.get("tr") else set()
         for c in chars[g]:
             u = c.upper()
             if len(u) == 1 and ord(u) < 0x1000:   # (the alphabets: not the CJK scripts, not Hangul's syllables)

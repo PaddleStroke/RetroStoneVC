@@ -44,6 +44,20 @@ static rsb_input in;
 static int mouse_down, keyboard_used;
 static char base_dir[1024];
 
+/* the device has a touch screen: the games ask for a finger, not PRESS A (rsb_input.touch_screen). A phone or tablet
+ * says so from the start; a desktop once its screen is touched (a laptop may have one that nobody uses) */
+static int screen_touched;
+static int has_touch_screen(void)
+{
+#if defined(__IPHONEOS__)
+    return 1;
+#elif defined(__ANDROID__)
+    return screen_touched || SDL_GetNumTouchDevices() > 0;
+#else
+    return screen_touched;
+#endif
+}
+
 /* fingers: kept one frame after they are lifted, so that a quick tap is seen */
 static struct { long id; float x, y; int up; } fingers[RSB_FINGERS];
 static int nfingers;
@@ -624,6 +638,7 @@ int main(int argc, char **argv)
             case SDL_FINGERUP:
             {
                 float fx = e.tfinger.x, fy = e.tfinger.y;
+                screen_touched = 1;
 #ifdef __IPHONEOS__
                 to_safe(&fx, &fy);
 #endif
@@ -697,6 +712,7 @@ int main(int argc, char **argv)
                 in.finger[i].y = fingers[i].y;
             }
             in.aspect = wh > 0 ? (float)ww / wh : 16.0f / 9;
+            in.touch_screen = has_touch_screen();
             in.gamepad = keyboard_used;                     /* the glyph hints: a pad connected, or keys used */
             for (int p = 0; p < RS_PAD_MAX; p++) in.gamepad |= pads[p] != NULL;
             int ran = rsb_frame(&in, &view);

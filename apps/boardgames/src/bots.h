@@ -72,7 +72,7 @@ typedef struct bot {
 } bot;
 
 #define BOT_MOVE_CAP 64                         /* a move's notation, at most (the worker's buffer) */
-#define BOT_MAX 128
+#define BOT_MAX 192
 
 void bot_register(const char *id, const bot *b);
 #define REGISTER_BOT(id, b) \

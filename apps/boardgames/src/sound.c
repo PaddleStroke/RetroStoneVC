@@ -19,6 +19,8 @@ static void *extra_u;
 static float *clip[SNDS];
 static int len[SNDS];
 static struct { int s, pos; float vol; } voice[VOICES];
+#define OWN 10
+static struct { const float *b; int n, wait; float at, step, vol; } own[OWN];   /* the games' own (snd_play_own) */
 
 /* a sine at f Hz from t0 (s), its amplitude decaying by e every `decay` seconds */
 static void tone(float *b, int n, float t0, float f, float amp, float decay)
@@ -106,6 +108,15 @@ static void mix(void *u, Uint8 *stream, int bytes)
             v += clip[voice[k].s][voice[k].pos++] * voice[k].vol;
             if (voice[k].pos >= len[voice[k].s]) voice[k].s = -1;
         }
+        for (int k = 0; k < OWN; k++) {
+            if (!own[k].b) continue;
+            if (own[k].wait > 0) { own[k].wait--; continue; }
+            int j = (int)own[k].at;
+            if (j + 1 >= own[k].n) { own[k].b = NULL; continue; }
+            float f = own[k].at - (float)j;
+            v += (own[k].b[j] * (1 - f) + own[k].b[j + 1] * f) * own[k].vol;
+            own[k].at += own[k].step;
+        }
         v = v > 1 ? 1 : v < -1 ? -1 : v;
         out[i] = (int16_t)(v * 30000);
     }
@@ -137,6 +148,7 @@ void snd_open(int on)
         if (dev) SDL_CloseAudioDevice(dev);
         dev = 0;
         for (int k = 0; k < VOICES; k++) voice[k].s = -1;
+        for (int k = 0; k < OWN; k++) own[k].b = NULL;
         return;
     }
     if (dev || !SDL_WasInit(SDL_INIT_AUDIO)) return;
@@ -173,5 +185,23 @@ void snd_play_at(int s, float volume, int delay_ms)
     voice[k].s = s;
     voice[k].pos = delay_ms > 0 ? -(delay_ms * RATE / 1000) : 0;
     voice[k].vol = volume > 1 ? 1 : volume;
+    SDL_UnlockAudioDevice(dev);
+}
+
+void snd_play_own(const float *pcm, int n, float volume, float pitch, int delay_ms)
+{
+    if (!dev || snd_muted || !pcm || n < 2 || volume <= 0) return;
+    SDL_LockAudioDevice(dev);
+    int k = 0;
+    for (int i = 0; i < OWN; i++) {             /* a free voice, else the one nearest its end */
+        if (!own[i].b) { k = i; break; }
+        if (own[i].at / (float)own[i].n > own[k].at / (float)own[k].n) k = i;
+    }
+    own[k].b = pcm;
+    own[k].n = n;
+    own[k].wait = delay_ms > 0 ? delay_ms * RATE / 1000 : 0;
+    own[k].at = 0;
+    own[k].step = pitch < 0.25f ? 0.25f : pitch > 4 ? 4 : pitch;
+    own[k].vol = volume > 1 ? 1 : volume;
     SDL_UnlockAudioDevice(dev);
 }

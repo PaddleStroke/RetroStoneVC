@@ -189,6 +189,7 @@ int arcade_play(const char *id, SDL_Renderer *r)
             case SDL_FINGERUP:
             {
                 float fx = e.tfinger.x, fy = e.tfinger.y;
+                screen_touched = 1;
 #ifdef __IPHONEOS__
                 to_safe(&fx, &fy);              /* (the picture and the buttons are in the safe area) */
 #endif
@@ -245,6 +246,7 @@ int arcade_play(const char *id, SDL_Renderer *r)
                 in.finger[i].y = fingers[i].y;
             }
             in.aspect = wh > 0 ? (float)ww / wh : 16.0f / 9;
+            in.touch_screen = has_touch_screen();
             in.gamepad = keyboard_used;
             for (int p = 0; p < RS_PAD_MAX; p++) in.gamepad |= pads[p] != NULL;
             int ran = rsb_frame(&in, &view);

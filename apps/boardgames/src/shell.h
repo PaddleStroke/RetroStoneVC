@@ -146,6 +146,15 @@ typedef struct game {
      * without a number (before the game had this hook): 0 when the level is another one since, else any other value.
      * NULL: the moves are always played again. */
     uint32_t (*stamp)(int unstamped);
+    /* optional, a real-time game (finger(): two thumbs moving all the time, minutes on end): the game in progress is
+     * kept as its position, not as its input (too long, and not to be played again to the millisecond). Writes the
+     * whole of it in script()'s notation into out (its length; 0: nothing to keep); asked as the game leaves the
+     * screen, never while it is played: no write to the disk in a rally. Opened again: start(variant), then script()
+     * of it. NULL: the input is recorded, as every other game's. */
+    int (*snapshot)(char *out, int cap);
+    /* optional, a game with a bot: who sits in the seats after the first until the picker's seats are touched for this
+     * game: 1 + the bot's level (0: people). For a game that somebody alone would else play against nobody. */
+    int bots_first;
 } game;
 
 enum { VIEW_BOARD, VIEW_OPEN, VIEW_HIDDEN };
@@ -210,6 +219,11 @@ float ui_number_w(int value, float h);          /* how wide ui_number draws it *
 void ui_bar_count(box b, SDL_Texture *piece, int n);
 /* the same showing 0 too (a move counter), the piece optional (NULL); returns the x after the number */
 float ui_bar_number(box b, SDL_Texture *piece, int n);
+/* in a player's bar: the rounds or points won in a match to `goal`, from the left beside the token: the game's own piece
+ * once for each, those still to win dim; a long row is set smaller to fit. Returns the x after the last one.
+ * ui_bar_win_at: where piece i of that row is, its centre and its width (one flying there) */
+float ui_bar_wins(box b, SDL_Texture *piece, int won, int goal);
+box  ui_bar_win_at(box b, int goal, int i);
 /* the turns left before a draw (a quiet stretch counted, the count of an endgame), at the bar's right end: a small
  * hourglass and the number, in soft cream (the rules say when to show it: the player to move, the last twenty or
  * so); returns the bar's room left of it */
@@ -465,6 +479,9 @@ void shell_set_mute(int muted);
 void snd_play(int s);
 void snd_play_vol(int s, float volume);
 void snd_play_at(int s, float volume, int delay_ms);
+/* a game's own sound (n samples at 44100, -1..1, kept by the game for good) in the app's mix: volume 0..1, pitch 1 as it
+ * is (2: an octave up), after delay_ms; the oldest of its kind goes when too many play. Muted with the others. */
+void snd_play_own(const float *pcm, int n, float volume, float pitch, int delay_ms);
 extern int snd_muted;
 
 /* save.c (the shell's side of ui_save_*): open the store in a folder (NULL: the device's, SDL_GetPrefPath; the

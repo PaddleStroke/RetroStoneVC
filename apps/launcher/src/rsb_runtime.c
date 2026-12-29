@@ -586,6 +586,9 @@ int rsb_frame(const rsb_input *in, const rsb_view *view)
     unlock_poll();
     back_now = in->back;
     gamepad_now = in->gamepad;
+    uint16_t pads = 0;                          /* (the real ones: not the buttons made from touches) */
+    for (int p = 0; p < RS_PAD_MAX; p++) pads |= in->pad[p];
+    rs_host_set_touch_ask(in->touch_screen, in->nfingers > 0, pads);
     forget_lifted(in);
     remember_fingers(in);
     pointer_update(in, view);

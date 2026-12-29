@@ -32,6 +32,8 @@ sys.path.insert(0, os.path.join(ROOT, "apps", "launcher", "tools"))
 import cards  # noqa: E402  (the Arcade's cards: the table, the screens)
 import gen_catalog  # noqa: E402  (the Arcade's catalogue: its games, their names)
 import gen_credits  # noqa: E402  (the Arcade's components and their licences)
+sys.path.insert(0, HERE)
+import gen_edition  # noqa: E402  (NUMBERS)
 
 SIDE = 96                                       # the picture: 96 x 96 pixels of the game's screen at 1x
 LANGS = ["en", "cs", "da", "de", "el", "es", "fi", "fr", "id", "it", "ja", "ko", "nb", "nl", "pl", "pt_BR",
@@ -145,6 +147,13 @@ def main():
     # the games the tab leaves out: the edition's own ARCADE_HIDDEN when it has one (the RetroStone app), else the
     # Arcade's HIDDEN_GAMES
     hidden = " ".join(conf["ARCADE_HIDDEN"].split()) if "ARCADE_HIDDEN" in conf else aconf.get("HIDDEN_GAMES", "")
+    if conf.get("NUMBERS"):                     # only the arcade games it names
+        shown = [g for _, g, arc in gen_edition.numbers(conf) if arc]
+        every = [g for g, _ in gen_catalog.list_games({"FREE_GAMES": "all"})]
+        for g in shown:
+            if g not in every:
+                sys.exit(f"{a.conf}: NUMBERS: {g} has no docs/screenshots/title.png or game.mk")
+        hidden = " ".join(g for g in every if g not in shown)
     # the bundle's .conf: this app's identity, every game of the Arcade's catalogue but its hidden ones; nothing sold
     # (no IAP, no IAP_PRODUCT: the app's own store backend, the shell's, is the one linked)
     keep = [l for l in conf_lines if not re.match(r"\s*(FREE_GAMES|HIDDEN_GAMES|IAP_PRODUCT|IAP)\s*=", l)]
