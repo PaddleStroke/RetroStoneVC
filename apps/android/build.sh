@@ -7,6 +7,7 @@
 #     board                RetroStone Board, the board games (apps/android/app-board.conf): dist/android/RetroStoneBoard-debug.apk
 #     boardfree            RetroStone Board Free, its free edition (apps/android/app-boardfree.conf: FREE_GAMES, FREE_LEVELS):
 #                          dist/android/RetroStoneBoardFree-debug.apk
+#     newgames             the new games alone, numbered, to try them (apps/android/app-newgames.conf)
 #                          (any other name: apps/android/app-<name>.conf)
 #     --release            also <EXE_NAME>-release.aab (Google Play) and <EXE_NAME>-release.apk (sideloading), signed with
 #                          YOUR upload key: ~/.retrostone-keys/arcade.properties (apps/android/make-keystore.sh makes it;
@@ -28,7 +29,6 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
 SDK_ROOT=${ANDROID_APP_SDK:-$HOME/android-app-sdk}
-ABIS="arm64-v8a armeabi-v7a x86_64"
 SDL_V=2.32.10
 RELEASE=0
 PROFILE=free
@@ -60,9 +60,12 @@ NAME=$(conf EXE_NAME)
 NATIVE=$(conf NATIVE); NATIVE=${NATIVE:-launcher}
 TAG=$([ "$PROFILE" = free ] && echo "" || echo "-$PROFILE")
 OUT=build/android/$PROFILE
-JOBS=$(nproc 2>/dev/null || echo 4)
+JOBS=${JOBS:-$(nproc 2>/dev/null || echo 4)}
+ABIS=${ABIS:-$(conf ABIS)}                   # (ABIS=x86_64 in the environment: an emulator build)
+ABIS=${ABIS:-arm64-v8a armeabi-v7a x86_64}
 say() { printf '\n== %s\n' "$*"; }
 mkdir -p "$OUT" dist/android
+rm -rf "$OUT/jniLibs"                        # (another build's ABIs)
 
 # ---- 1. SDL2 ----------------------------------------------------------------------------------------------------------
 sh tools/fetch_sdl2_src.sh build/deps
@@ -100,7 +103,7 @@ for abi in $ABIS; do
 done
 # the board games' pictures (ART_FILES=1): once in the APK's assets, read by cards_jpeg_bytes, not in each libmain.so
 rm -rf "$OUT/assets"
-if [ "$NATIVE" = boardgames ]; then
+if [ "$NATIVE" = boardgames ] && [ -z "$(conf NUMBERS)" ]; then   # (a numbered edition: neither tarot nor jigsaw)
     mkdir -p "$OUT/assets/art"
     cp -r apps/boardgames/art/tarot apps/boardgames/art/jigsaw "$OUT/assets/art/"
 fi
@@ -108,7 +111,7 @@ fi
 # ---- 3. icons, Gradle, checks ----------------------------------------------------------------------------------------------
 say "icons"
 ART=()
-if [ "$(conf ICON_STYLE)" = board ] || [ "$(conf ICON_STYLE)" = retrostone ]; then   # the app's own pictures, drawn by its code (apps/boardgames/android/icon_art.c)
+if [ "$(conf ICON_STYLE)" = board ] || [ "$(conf ICON_STYLE)" = retrostone ] || [ "$(conf ICON_STYLE)" = newgames ]; then   # the app's own pictures, drawn by its code (apps/boardgames/android/icon_art.c)
     make --no-print-directory -f apps/boardgames/Makefile icon-art B="$OUT/native" CONF="$CONF" ICON_DIR="$OUT/icon-art" \
         > "$OUT/icon-art.log" 2>&1 || { tail -20 "$OUT/icon-art.log"; exit 1; }
     ART=(--art "$OUT/icon-art")

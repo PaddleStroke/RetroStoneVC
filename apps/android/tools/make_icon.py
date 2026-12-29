@@ -163,12 +163,36 @@ def retrostone_icon(art, hero="crabcoconut"):
     return im
 
 
+def newgames_icon(art):
+    """RetroStone New Games (ICON_STYLE=newgames): RetroStone's icon with a red NEW badge on its corner"""
+    im = retrostone_icon(art)
+    w, h, glyphs = 212, 96, {"N": ["#...#", "##..#", "#.#.#", "#..##", "#...#"],
+                             "E": ["####", "#...", "###.", "#...", "####"],
+                             "W": ["#...#", "#...#", "#.#.#", "##.##", "#...#"]}
+    big = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
+    _rounded(w, (0, 0, w - 1, h - 1), 30, OUT + (255,), big)
+    _rounded(w, (6, 6, w - 7, h - 7), 25, (214, 48, 58, 255), big)
+    badge = big.resize((w, h), Image.LANCZOS)
+    d, x = ImageDraw.Draw(badge), 21
+    for ch in "NEW":
+        for r, row in enumerate(glyphs[ch]):
+            for c, on in enumerate(row):
+                if on == "#":
+                    d.rectangle((x + c * 11, 20 + r * 11, x + c * 11 + 10, 20 + r * 11 + 10), fill=(255, 250, 238, 255))
+        x += len(glyphs[ch][0]) * 11 + 9
+    im.alpha_composite(badge, (TILE - w - 4, 4))
+    return im
+
+
+BOARD_ICONS = {"board": board_icon, "retrostone": retrostone_icon, "newgames": newgames_icon}
+
+
 def store_icon(games, full=False, art=None, style="board"):
     """the 512 x 512 store icon: the tile on its colour (Google Play rounds the corners itself); art: RetroStone
     Board's pictures (board_icon, or retrostone_icon with style="retrostone")"""
     bg = TABLE if art else RUBY if full else NAVY
     store = Image.new("RGBA", (512, 512), bg + (255,))
-    t = (retrostone_icon(art) if style == "retrostone" else board_icon(art)) if art else tile_icon(games, full)
+    t = BOARD_ICONS[style](art) if art else tile_icon(games, full)
     store.alpha_composite(t, (16, 16))
     return store.convert("RGB")
 
@@ -183,10 +207,10 @@ def main():
     a = ap.parse_args()
     games, full = conf_games(a.conf)
     style = read_conf(a.conf).get("ICON_STYLE")
-    board = style in ("board", "retrostone")
+    board = style in BOARD_ICONS
     if board and not a.art:
         ap.error(f"ICON_STYLE={style} needs --art")
-    icon = (retrostone_icon(a.art) if style == "retrostone" else board_icon(a.art)) if board else tile_icon(games, full)
+    icon = BOARD_ICONS[style](a.art) if board else tile_icon(games, full)
     bg = TABLE if board else RUBY if full else NAVY
     dens = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
     for name, k in dens.items():
