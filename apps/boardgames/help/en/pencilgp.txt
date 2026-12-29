@@ -1,0 +1,16 @@
+Pencil Grand Prix
+# The aim
+Drive once round the circuit and cross the chequered line in as few turns as you can.
+# A turn
+- Your car repeats its last move. You may change that move by one square each way: tap one of the nine dots. The middle one goes on at the same speed.
+- Tap a dot on the circuit or on the big view. Hold your finger down to see where you could go next, then let go to play.
+- Cars pass through each other, but a dot under another car is taken.
+# The grass
+- A crossed-out dot is off the road. Brake before the bends!
+- A dot with a red rim is too fast: from there you end in the grass.
+- If every dot is off the road, a red cross shows where you spin into the grass: tap anywhere. You start again from rest and miss two turns.
+# The finish
+Everyone gets the same number of turns. If several cars cross the line in the last round, the one that goes farthest past it wins.
+# Alone
+- The flag shows the turns of a perfect lap. One turn more still earns three stars.
+- Play the same circuit again to race a grey ghost: your best lap.
