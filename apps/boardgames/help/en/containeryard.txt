@@ -1,0 +1,18 @@
+Container Yard
+# The aim
+Fill three secret orders first (two in the short shift). An order is three colours in a row on one ship, in that order.
+# A turn
+Two crane moves. Lift the top container of a stack onto:
+- a ship, on its next place, for good
+- or another stack, up to five high.
+At least one of the two must load a ship. The very first turn is one move.
+# Orders
+- An order is filled as its third container lands, whoever loaded them. You draw a new one.
+- Coins on the hull show who loaded what: guess what the other player wants, and bury it.
+# Ships
+- The fifth container sends a ship off. The same five colours drop back into the yard, each on the lowest stack.
+- The number on the quay: ships still to sail. After the last, most orders win. If level, the earlier last order wins.
+# Playing
+- Tap a stack, then a ship or a stack. Or drag.
+- Small containers on a ship show what your orders want next. A gold frame: loading there helps an order.
+- Two people: hold the eye to look at your cards.
