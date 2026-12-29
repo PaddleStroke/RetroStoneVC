@@ -1,0 +1,16 @@
+Cut and Join
+# The aim
+Two goats, one cabbage in the middle. Be the first to bridge your half of the canyon and reach it.
+# No turns
+Both goats work at the same time. Do one thing, get your breath back, do the next.
+- Tap a rope of your own half: your goat lays planks and walks over. It must start where the goat can stand. Planks can never be cut.
+- Tap a rope of the other half: your shears cut it. It is gone. This takes a little longer.
+The ring round a goat shows when it is ready. Tap early and it waits for you.
+# Winning
+- Reach the meadow, or leave the other goat without a way: the round is yours, and the cabbage too.
+- Three cabbages win the match. Every round has a new map, the same for both goats.
+# Two players
+Tap your own half for planks. To cut, swipe across a rope in the other half.
+# Good to know
+- When the cabbage shakes, somebody is one rope away from it.
+- Only planks, or only cuts, seldom win.
