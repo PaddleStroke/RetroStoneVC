@@ -1,0 +1,16 @@
+Pebble Football
+# The aim
+Bring the ball to the other end of the beach. The ivory flags play first, towards the dark sand.
+# A turn
+Do one of these:
+- Lay a pebble on any free point: tap it, then tap it again.
+- Hop the ball over a line of pebbles, one or more without a gap, straight or diagonally. Those pebbles leave.
+# The ball
+- Tap the ball to see every place it can reach. Tap one, or drag the ball there.
+- It may hop on and on in one turn. To stop where it could still hop, press the tick or tap the ball.
+# Goals
+- The ball on the other player's end line, or past it, wins at once.
+- It may touch your own end line on its way. Stuck there, or past it, you lose.
+- In a long game an hourglass counts the last turns. At zero, the ball in the other player's half wins; on the middle line, a draw.
+# Good to know
+Every pebble helps you both. Before you lay one, look at the dots: the ball could go there next. A red run is a goal against you. To defend, lay a pebble where the ball would land.
