@@ -1,0 +1,18 @@
+Bud to Bud
+# The aim
+Draw the last stem. Whoever can't draw one any more loses.
+# A turn
+- Put your finger on a bud and draw a stem to another bud, or round and back to the same one.
+- Stems never cross. Draw roughly: the pen finds its way beside the lines, and the drawing makes room.
+- A new bud grows in the middle of your stem.
+# Buds
+- A bud carries three stem ends at most. Its petals show how many it can still take.
+- The new bud already has two: one petal left.
+- A bud in gold light is one your stem can end on. Let go near it.
+# Closed spaces
+A space where nobody can draw any more turns the colour of dry paper. A bud shut in there turns pale: it sleeps.
+# Without drawing
+Tap a bud, tap the paper where the stem should pass, then tap its last bud.
+# Good to know
+- Stems and spaces are not points: only the last stem counts. It takes the whole page.
+- Each sleeping bud makes the game one stem shorter. Shut one in, or save one, to change who draws last.
