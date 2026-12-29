@@ -1,0 +1,19 @@
+River Bend
+# The aim
+Two springs, one valley. Win the most points with your mills. Red moves first.
+# A turn
+Do one of these:
+- Lay a tile at the mouth of either river. The water runs on at once, through every old bed it meets.
+- Build one of your three mills on a free corner.
+# Points
+- Water that bends round a mill turns it, whoever laid the tile. The first bend gives the mill's owner 1 point, the second 2, the third 3.
+- A mill built beside wet bends gets their points at once.
+- Straight water turns nothing. You have only two crossing tiles.
+# The end
+- Let a river run out of the valley and the other player gets 3 points. That river is over.
+- If the two rivers meet, both are over.
+- No river left: the most points win. On equal points, whoever ended the game loses.
+# Playing
+- The gold frame is where you lay. Tap the other mouth to change.
+- Tap a tile to see where the water would go and who would score. Tap it again to lay it.
+- Or draw the river from its mouth with your finger.
