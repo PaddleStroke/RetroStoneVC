@@ -1,0 +1,15 @@
+Attic Auction
+# The aim
+Thirteen lots from the attic, worth 1 to 13 points, come up one at a time. Everyone holds the same cards, 1 to 13. Win the most points.
+# A lot
+- Look at the lot, then bid one card in secret: tap it, then tap it again. Or drag it up.
+- When every bid is in, the hammer falls and the cards turn over.
+- The highest card takes the lot. Cards bid are gone for good.
+# Ties
+If the highest bids are equal, the lot stays and goes with the next one.
+With "Ties cancel out", equal highest bids are struck out and the next highest takes the lot. If no bid is left, the lot is gone.
+# What you can see
+The rows at the top show the cards each player has left. The coins show the lots still to come; a coin turns into the chip of the player who won it.
+# The end
+The last card is bid by itself. The game stops as soon as nobody can catch the leader. A lot still tied at the end is lost.
+The quick sale has seven lots and seven cards.
