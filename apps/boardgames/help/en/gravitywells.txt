@@ -1,0 +1,13 @@
+Crooked Sky
+# The aim
+Two space stations, planets between them, and no straight way. Hit the other station with a probe.
+# A probe
+- Drag anywhere to turn the knob before your station: its side is the way, its distance the power. A short drag moves it by a hair. A tap points there.
+- The dots show the start of the path. The planets bend the rest.
+- Press the rocket button, or tap your station, to fire.
+- Every trail stays in the sky, and your aim stays too: correct it from there.
+- If a probe comes back to your own station, the other player wins the round!
+# The moon
+Every fifth turn, you move the moon instead: the dots in your bar count down to it. Drag it to a free place, then press the button. It pulls only inside its ring: put it on the other player's best trail.
+# The rounds
+A hit wins the round: the station you hit lights up in your bar. A new sky comes, and the loser starts. Each time the moon moves, the rings round both stations grow, and are easier to hit. The first to win two or three rounds, as many as your bar shows, wins.
