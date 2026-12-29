@@ -1,0 +1,17 @@
+Ember Puck
+# The aim
+Knock the puck into the other player's goal. The first to seven goals wins. There are no turns!
+# Play
+- Put a thumb on your mallet. When every player has one there, three lamps light up and the match begins.
+- The mallet follows your thumb, on your own half only. Flick to hit hard, or hold still to block.
+- A goal gives the puck to the player who let it in.
+# The ember
+Each time the puck changes hands it glows hotter and can fly faster, until somebody misses.
+Don't keep it: when it has been on your half for five seconds, red lamps light up. At eight seconds it hops over to the other player.
+# The tables
+- Classic: a plain table.
+- Bumpers: two bumpers on the middle line throw the puck back. Go between them, or off the side.
+- The hill: the middle is higher. A soft hit rolls back to you.
+- Sliding goals: both goals move from side to side.
+# Good to know
+Leave the match or open this page, and it waits: thumbs down again, and it goes on where it was.
