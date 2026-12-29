@@ -1,0 +1,16 @@
+Pencil Football
+# The aim
+A football match drawn as one long line. Put the ball in the goal with the other player's colour. Blue plays first.
+# A turn
+- Move the ball one step along a square's side or its diagonal: tap a dot, or drag the ball. It draws a line.
+- A line can be used only once, and the ball can't run along the edge of the pitch.
+# Bounces
+- If the ball comes to a point that a line already touches, or to the edge, it bounces: you draw again.
+- Points in gold light bounce. Drag the ball through them to draw a whole run in one stroke.
+- Your turn ends on a point nobody has touched yet.
+# The end of the game
+- The ball in a goal ends the match, whoever put it there. Mind your own goal!
+- If the ball is stuck after your line, with no line left to draw, you lose. The corners are traps.
+- A crossed-out point in red light loses at once.
+# Good to know
+Every line you draw is a wall to bounce on, for both of you. Before you end your turn, look at the run you leave.
