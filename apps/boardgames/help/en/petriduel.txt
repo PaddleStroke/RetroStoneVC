@@ -1,0 +1,19 @@
+Petri Duel
+# The aim
+Grow your colony to the number by the flag. The beads round the dish count your cells; the gold one is the goal.
+# A turn
+Put a cell on a free place. Then the whole dish lives one step, all at once:
+- A cell with four or more neighbours dies.
+- A free place with exactly three neighbours gets a new cell, in the colour that has more of the three.
+- Everything else stays.
+Neighbours of both colours count.
+# Look first
+Tap a place to see what would happen: pale cells with crossed eyes would die, small sleeping ones would be born. Short lines show the neighbours that do it. Tap it again to play. A gold bead in red light: after that move, the other player could win at once.
+# The end
+- Reach the goal and you win. If both do, the larger colony wins.
+- A colony with no cells loses.
+- After 60 turns the larger colony wins. If equal, rose wins.
+# Good to know
+- Teal starts, so rose has one cell more.
+- Lines are safe. Clumps burst: one cell beside a thick spot can kill many.
+- Nothing grows on the paper disc: it is penicillin.
