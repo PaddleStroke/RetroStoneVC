@@ -1,0 +1,17 @@
+Cutlass and Choose
+# The aim
+Scarlet and Barnacle share a loot. One cuts it in two, the other chooses. The most points wins. Level: the first divider wins.
+# A round
+- Six treasures come out of the sack, one in a shut box. Only the divider may look inside: tap the box, or keep a finger on it.
+- The divider makes two piles: tap a treasure to send it to the other chest. Then tap the cutlass.
+- The other pirate takes a chest: tap it to see what it would bring, tap again to take it.
+- The box opens. Whoever chose divides next.
+# What it is worth
+- Coins 2, bars 4, the crown 9.
+- Pearls: 1, 4, 9, 16, 25: each one is worth as many as you have.
+- A map: 8 for both halves, nothing for one.
+- Medals: sun, moon and star together 10, two different ones 3, one 1.
+- Parrots: 7 for the pirate who has more.
+- Skulls: an odd number costs 6. An even number costs nothing.
+# Good to know
+The scroll shows these prices and what the sack still holds. A few treasures never come out. The two arrows show the last round again.
