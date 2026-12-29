@@ -1,7 +1,7 @@
 #!/bin/sh
 # The games' generated assets (build/gen/<id>/, made by the root Makefile) copied into the bundle's build folder.
 #   game_assets.sh <dest dir> <id>...        each game's files go to <dest dir>/<id>/
-# The root Makefile's tree is shared with other work: its makes run under the lock /tmp/rsvc-build.lock, taken ONCE
+# The root Makefile's tree is shared with other work: its makes run under the lock /tmp/rsvc-build.lock (RSVC_LOCK=<file>: another), taken ONCE
 # for all the games (the lock is busy: one wait, not one per game), and the files are copied while it is held (only
 # the files that changed, so the bundle rebuilds only what it must).
 # STANDALONE=<dir> (the bundle's tests): each game's standalone headless build too (build/host/<id>_headless), copied
@@ -14,7 +14,7 @@ shift
 mkdir -p "$DEST"
 [ -n "${STANDALONE:-}" ] && mkdir -p "$STANDALONE" && STANDALONE=$(cd "$STANDALONE" && pwd)
 export STANDALONE
-flock /tmp/rsvc-build.lock sh -c '
+flock "${RSVC_LOCK:-/tmp/rsvc-build.lock}" sh -c '
     dest=$1
     shift
     for id in "$@"; do
