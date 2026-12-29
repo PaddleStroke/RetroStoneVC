@@ -1,0 +1,17 @@
+Ebb and Claw
+# The aim
+Have the most pearls when the table ends. If level, the player with fewer crabs afloat wins. Coral moves first. Each game deals new pools and tides.
+# A turn
+Slide one crab straight, any distance, over dry squares. Every pool it crosses takes your colour. Then the tide moves one step.
+- End on a rival crab to shove it one square, if the square behind it is free. Shoved into the water, it floats off.
+- A crab that floated off comes back on any free square of your edge. That is a turn.
+# The tide
+- Low sand floods first. Edges and rocks stay dry.
+- When the sea covers a pool, its colour wins the pearls. Then the pool is washed clean.
+- A crab the sea covers floats off.
+# Reading the beach
+- A blue drop with 1, 2 or 3: the sea comes in that many moves. 1 is your next move.
+- A little sun: the square dries in that many moves.
+- Dots over the tide table: whose move brings each step.
+- A blue dot: the sea takes your crab there before you can move it again.
+- +2 in your colour: that slide takes pools with two more pearls.
