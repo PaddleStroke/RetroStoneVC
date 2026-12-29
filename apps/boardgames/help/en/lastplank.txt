@@ -1,0 +1,20 @@
+Tipping Tide
+# The aim
+Get the best places on the plank, and never be the one who tips it.
+# A turn
+Tap one of your crew, then a free place. Or drag it there: the plank leans as it would.
+- A member scores its weight times the number on its place.
+- The same number pulls that side down.
+- Most turns, the sea rises to the dotted line.
+# The end of the game
+- An end of the plank touches the sea on your turn: you lose at once.
+- Everybody aboard and dry: the higher score wins.
+A red dot would tip the plank. It asks for a second tap.
+# The odd crew
+- The gull lifts its side instead. It scores as the others do.
+- The skunk: the other crew's members next to it score nothing.
+- The penguin slides down the slope as far as it can.
+# Good to know
+- Heavy on one end makes room for heavy on the other: for them.
+- Keep a safe place for your last members.
+- The white marks on the posts show every tide to come.
